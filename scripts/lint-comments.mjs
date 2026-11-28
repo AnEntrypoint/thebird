@@ -47,7 +47,7 @@ function codeComments(text, sourceType = 'module') {
 function htmlComments(text) {
   const found = [];
   for (const match of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    if (/\bsrc=/.test(match[1])) continue;
+    if (/\bsrc=/.test(match[1]) || /type\s*=\s*"(?:importmap|application\/json|speculationrules)"/.test(match[1])) continue;
     const module = /type\s*=\s*"module"/.test(match[1]);
     const bodyStart = match.index + match[0].indexOf('>') + 1;
     for (const comment of codeComments(match[2], module ? 'module' : 'script')) found.push({ start: bodyStart + comment.start, value: comment.value });
