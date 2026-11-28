@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createThebirdHandler, DEFAULT_HOST, DEFAULT_PORT, DEFAULT_ROOT, resolveSiteRoot } from './web-host.js';
+import { cacheControlFor, createThebirdHandler, DEFAULT_HOST, DEFAULT_PORT, DEFAULT_ROOT, resolveSiteRoot } from './web-host.js';
 import { buildSite, siteProblem, startManagedHost, stopManagedHost } from './web-host-manager.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +43,8 @@ async function serve(handler, req, res) {
   }
   try {
     const bytes = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    const cache = cacheControlFor(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', ...(cache === 'no-store' ? {} : { 'cache-control': cache }) });
     res.end(req.method === 'HEAD' ? undefined : bytes);
   } catch {
     res.writeHead(404);

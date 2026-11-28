@@ -1,0 +1,27 @@
+{
+  "sharedPin": {
+    "engine": "edge.js",
+    "version": "0.2.5",
+    "commit": "57af3635598b30ab50fa163328c1ece5d373dc91",
+    "recordedIn": "gm tools/edgejs/pins.json"
+  },
+  "package": {
+    "name": "syrusakbary/edgejs",
+    "version": "0.2.5-gfbc0e8e",
+    "builtFromCommit": "fbc0e8e09dd1ad9006fd37bf76e0a6c096710ca9",
+    "commitsBehindSharedPin": 9,
+    "url": "https://cdn.wasmer.io/webcimages/6ce2b9bea44cb116faa0c869612a156b23d40d2b18d6fb210192e5155d61ff2a.webc",
+    "bytes": 69334681,
+    "sha256": "6ce2b9bea44cb116faa0c869612a156b23d40d2b18d6fb210192e5155d61ff2a",
+    "gap": "The engine-free Wasmer package is built from fbc0e8e, nine commits before the shared pin 57af3635. Plan: build the browser webc from the pinned source with wasixcc and replace this entry; until then this package is the interim, named by digest."
+  },
+  "sdk": {
+    "name": "@wasmer/sdk",
+    "version": "0.19.1",
+    "sha256": "624318b597cc9539ab3615c4aba3bc2a428916ae5d04635736cfdd3ccfd93399"
+  },
+  "brotli": {
+    "quality": 11,
+    "window": 24
+  }
+}

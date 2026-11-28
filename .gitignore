@@ -9,3 +9,4 @@ runs/
 web/vendor/bashkit/
 _site/
 .playwriter/
+web/vendor/edge/

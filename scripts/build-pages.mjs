@@ -15,7 +15,7 @@ export async function buildPages(out = join(root, '_site')) {
   if (!existsSync(join(root, 'web', 'vendor', 'floosie', 'browser.js'))) await vendorFloosie();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  cpSync(join(root, 'web'), join(out, 'web'), { recursive: true, filter: (source) => !source.startsWith(join(root, 'web', 'vendor', 'floosie')) });
+  cpSync(join(root, 'web'), join(out, 'web'), { recursive: true, filter: (source) => !source.startsWith(join(root, 'web', 'vendor', 'floosie')) && !source.startsWith(join(root, 'web', 'vendor', 'edge')) });
   cpSync(join(root, 'sdk'), join(out, 'sdk'), { recursive: true });
   copyFileSync(join(root, 'web', 'terminal.html'), join(out, 'index.html'));
   writeFileSync(join(out, 'package.json'), '{"sideEffects": true}\n');
