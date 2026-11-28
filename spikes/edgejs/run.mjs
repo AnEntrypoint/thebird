@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startBrowser } from '../../scripts/browser-driver.mjs';
+import { handleWispUpgrade } from '../../src/wisp.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -42,6 +43,7 @@ try {
     }
     res.writeHead(200, { ...headers, 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(body);
   });
+  server.on('upgrade', (req, socket, head) => handleWispUpgrade(req, socket, head, { policy: { loopback: true, private: false } }));
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const chosen = process.env.EDGEJS_SPIKE_PACKAGE === undefined ? pin.packages : [pin.packages[Number(process.env.EDGEJS_SPIKE_PACKAGE)]];
   const url = 'http://127.0.0.1:' + server.address().port + '/page.html?packages=' + encodeURIComponent(JSON.stringify(chosen));

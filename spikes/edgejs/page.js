@@ -5,6 +5,8 @@ const packages = JSON.parse(params.get('packages'));
 const steps = await (await fetch('steps.json')).json();
 const fetchUrl = new URL('fetch.txt', location.href).href;
 
+const networkOf = () => (params.get('net') === 'http' ? { mode: 'http' } : { mode: 'wisp', url: new URL('/__thebird/wisp', location.href).href.replace(/^http/, 'ws') });
+
 const timed = async (work) => {
   const started = performance.now();
   try {
@@ -21,7 +23,7 @@ const runStep = (sandbox, step) => timed(async () => {
 });
 
 const runPackage = async (wasmer, name) => {
-  const loaded = await timed(() => wasmer.sandboxes.create({ packages: [name], network: { mode: 'http' } }).then((sandbox) => ({ sandbox })));
+  const loaded = await timed(() => wasmer.sandboxes.create({ packages: [name], network: networkOf() }).then((sandbox) => ({ sandbox })));
   if (loaded.error) return { name, loadMs: loaded.ms, error: loaded.error, steps: [] };
   const results = [];
   for (const step of steps) results.push({ name: step.name, ...(await runStep(loaded.sandbox, step)) });
