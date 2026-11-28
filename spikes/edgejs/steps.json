@@ -1,0 +1,34 @@
+[
+ {
+  "name": "print",
+  "code": "console.log('spike-print-ok')",
+  "expect": "spike-print-ok"
+ },
+ {
+  "name": "fs",
+  "code": "const fs = require('node:fs'); fs.writeFileSync('/tmp/spike.txt', 'spike-fs-ok'); console.log(fs.readFileSync('/tmp/spike.txt', 'utf8'))",
+  "expect": "spike-fs-ok"
+ },
+ {
+  "name": "timer",
+  "code": "setTimeout(() => console.log('spike-timer-ok'), 50)",
+  "expect": "spike-timer-ok"
+ },
+ {
+  "name": "fetch-shape",
+  "code": "console.log('shape', typeof fetch, typeof globalThis.fetch, typeof require('node:http').get, process.version)",
+  "expect": "shape function"
+ },
+ {
+  "name": "fetch",
+  "code": "fetch(process.argv[1]).then((res) => res.text()).then((body) => console.log(body.trim()), (error) => console.log('FETCH-ERR', error.name, error.message, 'cause', error.cause && (error.cause.code || error.cause.message || String(error.cause))))",
+  "expect": "spike-fetch-ok",
+  "fetch": true
+ },
+ {
+  "name": "http-get",
+  "code": "require('node:http').get(process.argv[1], (res) => { let text = ''; res.on('data', (chunk) => { text += chunk; }); res.on('end', () => console.log('http', res.statusCode, text.trim())); }).on('error', (error) => console.log('HTTP-ERR', error.code, error.message))",
+  "expect": "http 200 spike-fetch-ok",
+  "fetch": true
+ }
+]
