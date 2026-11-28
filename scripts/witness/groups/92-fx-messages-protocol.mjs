@@ -61,20 +61,27 @@ group('fx-messages-protocol', async () => {
   const runCase = async (mode, expected, waitMs) => {
     const init = `window.THEBIRD_FX = ${JSON.stringify({ model: 'stub/model', provider: { name: 'stubm', protocol: 'anthropic-messages', models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192, supportsToolUse: true } } } }).replace('"models"', '"baseUrl": location.origin + "/__thebird/port/" + ' + stub.port + ' + "/v1", "models"')};`;
     const result = { welcome: false, reached: false, screen: '' };
-    await terminal([], {
+    const before = stub.streams.length;
+    const run = await terminal([], {
       initScript: init,
       interact: async ({ type, press, evaluate, settle }) => {
         const hasText = (text) => `globalThis.thebird.text().split('\\n').some((line) => line.includes(${JSON.stringify(text)}))`;
         await type('fx');
         await press('Enter');
-        result.welcome = await settle(`globalThis.thebird.text().includes('Welcome to fx')`, 120000);
+        await settle(`globalThis.thebird.text().includes('Welcome to fx') || globalThis.thebird.text().includes('fx exited with status')`, 120000);
+        result.welcome = await evaluate(`globalThis.thebird.text().includes('Welcome to fx')`);
+        if (!result.welcome) {
+          result.screen = await evaluate(TUI_SCREEN);
+          return;
+        }
         await type('[cut:' + mode + '] build it');
         await press('Enter');
         result.reached = await settle(hasText(expected), waitMs);
         result.screen = await evaluate(TUI_SCREEN);
       },
     });
-    result.stream = stub.streams.filter((record) => record.mode === mode || record.mode === 'answer').map((record) => ({ mode: record.mode, bytes: record.bytesWritten, ended: record.ended, clientClosed: record.clientClosed }));
+    result.logs = run.logs.filter((line) => /console\.(error|warn)|exception|fx/i.test(line) && !/net-(request|response|headers|finished)/.test(line)).slice(-8).map((line) => line.slice(0, 300));
+    result.stream = stub.streams.slice(before).map((record) => ({ mode: record.mode, bytes: record.bytesWritten, ended: record.ended, clientClosed: record.clientClosed }));
     cases[mode] = result;
   };
   await runCase('none', 'tool-result=seen', 120000);
@@ -83,7 +90,7 @@ group('fx-messages-protocol', async () => {
   await runCase('hold', 'incomplete stream', 60000);
   await stub.close();
 
-  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, screenTail: cases[name].screen.split('\n').filter(Boolean).slice(-6) });
+  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, logs: cases[name].logs, screenTail: cases[name].screen.split('\n').filter(Boolean).slice(-6) });
   check('fx completes a tool call over the messages protocol through the relay: the tool result reaches the model and its answer prints', cases.none.reached === true && !cases.none.screen.includes('incomplete stream'), summary('none'));
   check('a stream cut after a tool_use block is reported by fx as incomplete stream, and the page stays usable', cases['after-tool'].reached === true, summary('after-tool'));
   check('a stream cut inside an event is reported by fx as incomplete stream', cases['mid-delta'].reached === true, summary('mid-delta'));
