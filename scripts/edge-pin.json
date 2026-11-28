@@ -23,5 +23,13 @@
   "brotli": {
     "quality": 11,
     "window": 24
+  },
+  "wispClient": {
+    "name": "@mercuryworkshop/wisp-js",
+    "version": "0.4.1",
+    "tarballSha256": "695f50a5aed0f5329f52c70989005d0b391d4e8ccf8b3c37c1e0e77864313cb8",
+    "file": "dist/wisp-client.mjs",
+    "sha256": "ba2edbde3925b1e5d7e9b379c2fe2db30076b9d856484f07b2b1a7483a7e664a",
+    "specifier": "@mercuryworkshop/wisp-js/client"
   }
 }

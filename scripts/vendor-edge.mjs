@@ -12,11 +12,59 @@ const out = join(root, 'web', 'vendor', 'edge');
 const cache = join(tmpdir(), 'thebird-edge-cache');
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const sdkDir = `sdk-${pin.sdk.sha256.slice(0, 12)}`;
+const wispDir = 'wisp-js';
+const wispFile = join(wispDir, 'client.mjs');
+
+const readManifest = () => {
+  try {
+    return JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const fileMatches = (path, bytes, digest) => existsSync(path) && statSync(path).size === bytes && sha256(readFileSync(path)) === digest;
+
+const pack = (name, version, digest) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'thebird-edge-pack-'));
+  const result = spawnSync('npm', ['pack', `${name}@${version}`, '--silent', '--pack-destination', scratch], { encoding: 'utf8' });
+  const tarball = join(scratch, result.stdout.trim());
+  if (result.status !== 0 || sha256(readFileSync(tarball)) !== digest) {
+    rmSync(scratch, { recursive: true, force: true });
+    throw new Error(`${name}@${version} tarball is not the pinned ${digest}`);
+  }
+  spawnSync('tar', ['xzf', tarball, '-C', scratch]);
+  return { scratch, root: join(scratch, 'package') };
+};
+
+const vendorSdk = () => {
+  const { scratch, root: unpacked } = pack(pin.sdk.name, pin.sdk.version, pin.sdk.sha256);
+  try {
+    for (const folder of ['dist', 'pkg']) cpSync(join(unpacked, folder), join(out, sdkDir, folder), { recursive: true });
+    cpSync(join(unpacked, 'LICENSE'), join(out, sdkDir, 'LICENSE'));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
+
+const vendorWispClient = () => {
+  const wisp = pin.wispClient;
+  const { scratch, root: unpacked } = pack(wisp.name, wisp.version, wisp.tarballSha256);
+  try {
+    const bytes = readFileSync(join(unpacked, wisp.file));
+    if (sha256(bytes) !== wisp.sha256) throw new Error(`${wisp.name} client is not the pinned ${wisp.sha256}`);
+    mkdirSync(join(out, wispDir), { recursive: true });
+    writeFileSync(join(out, wispFile), bytes);
+    cpSync(join(unpacked, 'LICENSE'), join(out, wispDir, 'LICENSE'));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
 
 const download = async () => {
   mkdirSync(cache, { recursive: true });
   const file = join(cache, `${pin.package.sha256}.webc`);
-  if (existsSync(file) && statSync(file).size === pin.package.bytes && sha256(readFileSync(file)) === pin.package.sha256) return readFileSync(file);
+  if (fileMatches(file, pin.package.bytes, pin.package.sha256)) return readFileSync(file);
   const res = await fetch(pin.package.url);
   if (!res.ok) throw new Error(`engine package download answered ${res.status}`);
   const bytes = Buffer.from(await res.arrayBuffer());
@@ -25,25 +73,37 @@ const download = async () => {
   return bytes;
 };
 
-const vendorSdk = () => {
-  const scratch = mkdtempSync(join(tmpdir(), 'thebird-edge-sdk-'));
-  try {
-    const pack = spawnSync('npm', ['pack', `${pin.sdk.name}@${pin.sdk.version}`, '--silent', '--pack-destination', scratch], { encoding: 'utf8' });
-    const tarball = join(scratch, pack.stdout.trim());
-    if (pack.status !== 0 || sha256(readFileSync(tarball)) !== pin.sdk.sha256) throw new Error(`sdk tarball is not the pinned ${pin.sdk.sha256}`);
-    spawnSync('tar', ['xzf', tarball, '-C', scratch]);
-    for (const folder of ['dist', 'pkg']) cpSync(join(scratch, 'package', folder), join(out, sdkDir, folder), { recursive: true });
-    cpSync(join(scratch, 'package', 'LICENSE'), join(out, sdkDir, 'LICENSE'));
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
+const engineIsCurrent = (manifest) => manifest?.webc?.sha256 === pin.package.sha256
+  && manifest.engine?.brotli?.quality === pin.brotli.quality
+  && manifest.engine?.brotli?.window === pin.brotli.window
+  && fileMatches(join(out, manifest.engine.file), manifest.engine.bytes, manifest.engine.sha256);
+
+const sdkIsCurrent = () => existsSync(join(out, sdkDir, 'dist', 'index.js')) && existsSync(join(out, sdkDir, 'pkg'));
+
+const vendorEngine = async () => {
+  const webc = await download();
+  const compressed = brotliCompressSync(webc, { params: { [constants.BROTLI_PARAM_QUALITY]: pin.brotli.quality, [constants.BROTLI_PARAM_LGWIN]: pin.brotli.window, [constants.BROTLI_PARAM_SIZE_HINT]: webc.length } });
+  const digest = sha256(compressed);
+  const file = `engine.${digest.slice(0, 12)}.webc.br`;
+  writeFileSync(join(out, file), compressed);
+  return { file, bytes: compressed.length, sha256: digest, brotli: pin.brotli, webcBytes: webc.length };
 };
 
+const manifestFor = (engine) => ({
+  generator: 'scripts/vendor-edge.mjs',
+  sharedPin: pin.sharedPin,
+  package: { name: pin.package.name, version: pin.package.version, builtFromCommit: pin.package.builtFromCommit, commitsBehindSharedPin: pin.package.commitsBehindSharedPin },
+  webc: { bytes: engine.webcBytes, sha256: pin.package.sha256 },
+  engine: { file: engine.file, bytes: engine.bytes, sha256: engine.sha256, brotli: engine.brotli },
+  sdk: { name: pin.sdk.name, version: pin.sdk.version, sha256: pin.sdk.sha256, dir: sdkDir },
+  wispClient: { name: pin.wispClient.name, version: pin.wispClient.version, sha256: pin.wispClient.sha256, file: wispFile, specifier: pin.wispClient.specifier },
+});
+
 export function verifyVendorEdge() {
-  const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
-  const engine = readFileSync(join(out, manifest.engine.file));
-  if (engine.length !== manifest.engine.bytes || sha256(engine) !== manifest.engine.sha256) throw new Error('edge vendor engine does not match its manifest');
-  if (manifest.webc.sha256 !== pin.package.sha256 || manifest.sdk.sha256 !== pin.sdk.sha256) throw new Error('edge vendor does not match scripts/edge-pin.json');
+  const manifest = readManifest();
+  if (!manifest || !engineIsCurrent(manifest)) throw new Error('edge vendor engine does not match its manifest and the pin');
+  if (!sdkIsCurrent() || manifest.sdk?.sha256 !== pin.sdk.sha256) throw new Error('edge vendor sdk does not match scripts/edge-pin.json');
+  if (!existsSync(join(out, wispFile)) || sha256(readFileSync(join(out, wispFile))) !== pin.wispClient.sha256 || manifest.wispClient?.sha256 !== pin.wispClient.sha256) throw new Error('edge vendor wisp client does not match scripts/edge-pin.json');
   return { out, manifest };
 }
 
@@ -51,28 +111,26 @@ export async function vendorEdge() {
   try {
     return verifyVendorEdge();
   } catch {
-    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
   }
+  const previous = readManifest();
+  if (!sdkIsCurrent()) {
+    rmSync(join(out, sdkDir), { recursive: true, force: true });
+    vendorSdk();
+  }
+  if (!existsSync(join(out, wispFile)) || sha256(readFileSync(join(out, wispFile))) !== pin.wispClient.sha256) vendorWispClient();
+  const engine = engineIsCurrent(previous) ? { file: previous.engine.file, bytes: previous.engine.bytes, sha256: previous.engine.sha256, brotli: previous.engine.brotli, webcBytes: previous.webc.bytes } : await vendorEngine();
+  writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifestFor(engine), null, 2)}\n`);
+  return verifyVendorEdge();
+}
+
+export function vendorWisp() {
   mkdirSync(out, { recursive: true });
-  vendorSdk();
-  const webc = await download();
-  const compressed = brotliCompressSync(webc, { params: { [constants.BROTLI_PARAM_QUALITY]: pin.brotli.quality, [constants.BROTLI_PARAM_LGWIN]: pin.brotli.window, [constants.BROTLI_PARAM_SIZE_HINT]: webc.length } });
-  const engineHash = sha256(compressed);
-  const file = `engine.${engineHash.slice(0, 12)}.webc.br`;
-  writeFileSync(join(out, file), compressed);
-  const manifest = {
-    generator: 'scripts/vendor-edge.mjs',
-    sharedPin: pin.sharedPin,
-    package: { name: pin.package.name, version: pin.package.version, builtFromCommit: pin.package.builtFromCommit, commitsBehindSharedPin: pin.package.commitsBehindSharedPin },
-    webc: { bytes: webc.length, sha256: pin.package.sha256 },
-    engine: { file, bytes: compressed.length, sha256: engineHash, brotli: pin.brotli },
-    sdk: { name: pin.sdk.name, version: pin.sdk.version, sha256: pin.sdk.sha256, dir: sdkDir },
-  };
-  writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  return { out, manifest };
+  if (!existsSync(join(out, wispFile)) || sha256(readFileSync(join(out, wispFile))) !== pin.wispClient.sha256) vendorWispClient();
+  return join(out, wispFile);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const result = process.argv.includes('--verify') ? verifyVendorEdge() : await vendorEdge();
-  console.log(`edge vendor ready at ${result.out}: ${result.manifest.engine.file} ${result.manifest.engine.bytes} bytes (webc ${result.manifest.webc.bytes})`);
+  console.log(`edge vendor ready at ${result.out}: ${result.manifest.engine.file} ${result.manifest.engine.bytes} bytes (webc ${result.manifest.webc.bytes}), wisp client ${result.manifest.wispClient.sha256.slice(0, 12)}`);
 }

@@ -7,6 +7,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startBrowser } from '../../scripts/browser-driver.mjs';
 import { handleWispUpgrade } from '../../src/wisp.js';
+import { vendorWisp } from '../../scripts/vendor-edge.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -32,7 +33,7 @@ try {
   const sdk = join(scratch, 'package');
   server = createServer((req, res) => {
     const path = normalize(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '');
-    const file = path.startsWith('sdk/') ? join(sdk, path.slice(4)) : path === 'fetch.txt' ? null : join(here, path);
+    const file = path.startsWith('sdk/') ? join(sdk, path.slice(4)) : path === 'fetch.txt' ? null : path === 'wisp-client.mjs' ? vendorWisp() : join(here, path);
     const headers = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' };
     if (file === null) return res.writeHead(200, { ...headers, 'content-type': 'text/plain' }).end('spike-fetch-ok\n');
     let body;
@@ -49,7 +50,7 @@ try {
   const url = 'http://127.0.0.1:' + server.address().port + '/page.html?packages=' + encodeURIComponent(JSON.stringify(chosen));
   if (process.env.EDGEJS_SPIKE_DRY) {
     const origin = 'http://127.0.0.1:' + server.address().port;
-    const probes = await Promise.all(['/page.html', '/page.js', '/steps.json', '/sdk/dist/index.js', '/sdk/pkg/wasmer_sdk_js_bg.wasm', '/fetch.txt'].map(async (path) => { const res = await fetch(origin + path); return [path, res.status, res.headers.get('cross-origin-opener-policy'), res.headers.get('cross-origin-embedder-policy')]; }));
+    const probes = await Promise.all(['/page.html', '/page.js', '/steps.json', '/sdk/dist/index.js', '/sdk/pkg/wasmer_sdk_js_bg.wasm', '/fetch.txt', '/wisp-client.mjs'].map(async (path) => { const res = await fetch(origin + path); return [path, res.status, res.headers.get('cross-origin-opener-policy'), res.headers.get('cross-origin-embedder-policy')]; }));
     await finish(probes.every(([, status, opener, embedder]) => status === 200 && opener === 'same-origin' && embedder === 'require-corp') ? 0 : 1, { probes });
   }
   browser = await startBrowser({ chrome: process.env.CHROME_BIN ?? '/usr/bin/chromium-browser', profile: mkdtempSync(join(scratch, 'profile-')) });
