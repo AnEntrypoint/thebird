@@ -68,7 +68,7 @@ group('fx-messages-protocol', async () => {
         const hasText = (text) => `globalThis.thebird.text().split('\\n').some((line) => line.includes(${JSON.stringify(text)}))`;
         await type('fx');
         await press('Enter');
-        await settle(`globalThis.thebird.text().includes('Welcome to fx') || globalThis.thebird.text().includes('fx exited with status')`, 120000);
+        await settle(`globalThis.thebird.text().includes('Welcome to fx') || globalThis.thebird.text().includes('fx exited with status')`, 60000);
         result.welcome = await evaluate(`globalThis.thebird.text().includes('Welcome to fx')`);
         if (!result.welcome) {
           result.screen = await evaluate(TUI_SCREEN);
@@ -80,7 +80,10 @@ group('fx-messages-protocol', async () => {
         result.screen = await evaluate(TUI_SCREEN);
       },
     });
-    result.logs = run.logs.filter((line) => /console\.(error|warn)|exception|fx/i.test(line) && !/net-(request|response|headers|finished)/.test(line)).slice(-8).map((line) => line.slice(0, 300));
+    result.logs = run.logs.filter((line) => !/net-(request|response|headers|finished)/.test(line)).slice(result.welcome ? -8 : -25).map((line) => line.slice(0, 300));
+    const failedIds = run.logs.filter((line) => / net-failed /.test(line)).map((line) => line.split(' ')[2]);
+    result.failedUrls = [...new Set(run.logs.filter((line) => / net-request /.test(line) && failedIds.includes(line.split(' ')[2])).map((line) => line.split(' ').slice(4).join(' ').slice(0, 200)))].slice(0, 6);
+    result.failedCount = failedIds.length;
     result.stream = stub.streams.slice(before).map((record) => ({ mode: record.mode, bytes: record.bytesWritten, ended: record.ended, clientClosed: record.clientClosed }));
     cases[mode] = result;
   };
@@ -90,7 +93,7 @@ group('fx-messages-protocol', async () => {
   await runCase('hold', 'incomplete stream', 60000);
   await stub.close();
 
-  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, logs: cases[name].logs, screenTail: cases[name].screen.split('\n').filter(Boolean).slice(-6) });
+  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, failedCount: cases[name].failedCount, failedUrls: cases[name].failedUrls, logs: cases[name].logs.slice(-3), screenTail: cases[name].screen.split('\n').filter(Boolean).slice(-6) });
   check('fx completes a tool call over the messages protocol through the relay: the tool result reaches the model and its answer prints', cases.none.reached === true && !cases.none.screen.includes('incomplete stream'), summary('none'));
   check('a stream cut after a tool_use block is reported by fx as incomplete stream, and the page stays usable', cases['after-tool'].reached === true, summary('after-tool'));
   check('a stream cut inside an event is reported by fx as incomplete stream', cases['mid-delta'].reached === true, summary('mid-delta'));
