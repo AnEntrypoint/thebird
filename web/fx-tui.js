@@ -73,6 +73,7 @@ const gatewayEnvironment = (fx) => ({
   ...(fx.model === undefined ? {} : { FX_MODEL: fx.model }),
   ...(fx.permissionMode === undefined ? {} : { FX_PERMISSION_MODE: fx.permissionMode }),
   ...(fx.gatewayChatUrl === undefined ? {} : { FX_GATEWAY_CHAT_URL: fx.gatewayChatUrl }),
+  ...(fx.env ?? {}),
 });
 
 const providerEnvironment = (fx, provider) => ({
@@ -80,6 +81,7 @@ const providerEnvironment = (fx, provider) => ({
   FX_PROVIDER: provider.name,
   FX_MODEL: fx.model ?? DEFAULT_MODEL,
   ...(fx.permissionMode === undefined ? {} : { FX_PERMISSION_MODE: fx.permissionMode }),
+  ...(fx.env ?? {}),
 });
 
 export async function runFxTui(term, fx = {}, host = {}) {
@@ -92,6 +94,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
     wasm: WASM_URL,
     env: provider ? providerEnvironment(fx, provider) : gatewayEnvironment(fx),
     ...(provider ? { fetch: providerFetch(provider, fx.apiKey) } : {}),
+    ...(fx.traceWasi ? { traceWasi: true } : {}),
     oauthSessionStore: memoryOauthSessionStore(),
     promptHistoryStore: memoryPromptHistoryStore(),
     ...(host.tools === undefined ? {} : { tools: host.tools }),
