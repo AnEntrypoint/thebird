@@ -68,8 +68,8 @@ group('fx-messages-protocol', async () => {
         const hasText = (text) => `globalThis.thebird.text().split('\\n').some((line) => line.includes(${JSON.stringify(text)}))`;
         await type('fx');
         await press('Enter');
-        await settle(`globalThis.thebird.text().includes('Welcome to fx') || globalThis.thebird.text().includes('fx exited with status')`, 60000);
-        result.welcome = await evaluate(`globalThis.thebird.text().includes('Welcome to fx')`);
+        await settle(`${"['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))"} || globalThis.thebird.text().includes('fx exited with status')`, 60000);
+        result.welcome = await evaluate("['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))");
         if (!result.welcome) {
           result.screen = await evaluate(TUI_SCREEN);
           return;
@@ -93,7 +93,7 @@ group('fx-messages-protocol', async () => {
   await runCase('hold', 'incomplete stream', 60000);
   await stub.close();
 
-  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, failedCount: cases[name].failedCount, failedUrls: cases[name].failedUrls, logs: cases[name].logs.slice(-3), screenTail: cases[name].screen.split('\n').filter(Boolean).slice(-6) });
+  const summary = (name) => JSON.stringify({ welcome: cases[name].welcome, reached: cases[name].reached, stream: cases[name].stream, failedCount: cases[name].failedCount, failedUrls: cases[name].failedUrls, logs: cases[name].logs.slice(-3), screenTail: cases[name].screen.split('\n').filter((line) => line.trim()).slice(-8) });
   check('fx completes a tool call over the messages protocol through the relay: the tool result reaches the model and its answer prints', cases.none.reached === true && !cases.none.screen.includes('incomplete stream'), summary('none'));
   check('a stream cut after a tool_use block is reported by fx as incomplete stream, and the page stays usable', cases['after-tool'].reached === true, summary('after-tool'));
   check('a stream cut inside an event is reported by fx as incomplete stream', cases['mid-delta'].reached === true, summary('mid-delta'));

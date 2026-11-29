@@ -35,6 +35,11 @@ group('edge-engine-load', async () => {
       params: [['edge', '1']],
       timeoutMs: 1500000,
       interact: async ({ evaluate, settle, type, press }) => {
+        const runEdge = async (args) => {
+          await evaluate('globalThis.__edgeRun = null; THEBIRD_EDGE.run(' + JSON.stringify(args) + ').then((result) => { globalThis.__edgeRun = JSON.stringify(result); }, (error) => { globalThis.__edgeRun = JSON.stringify({ exitCode: -1, stdout: "", stderr: String(error) }); }); 0');
+          await settle('globalThis.__edgeRun !== null', 180000);
+          return JSON.parse(await evaluate('globalThis.__edgeRun'));
+        };
         seen.shellReady = await settle("!!document.body.dataset.shellMs", 300000);
         seen.shellMs = Number(await evaluate('document.body.dataset.shellMs'));
         await type('echo shell-while-loading');
@@ -44,8 +49,8 @@ group('edge-engine-load', async () => {
         seen.settled = await settle("['ready', 'failed'].includes(document.body.dataset.edge)", 1200000);
         seen.status = JSON.parse(await evaluate('JSON.stringify({ state: THEBIRD_EDGE.state, marks: THEBIRD_EDGE.marks, bytes: THEBIRD_EDGE.bytes, error: THEBIRD_EDGE.error ?? null })'));
         if (seen.status.state === 'ready') {
-          seen.eval = JSON.parse(await evaluate('THEBIRD_EDGE.run(["-e", "console.log(6 * 7)"]).then((r) => JSON.stringify(r))'));
-          seen.fetch = JSON.parse(await evaluate('THEBIRD_EDGE.run(["-e", ' + JSON.stringify(fetchCode) + ', ' + JSON.stringify(fetchUrl) + ']).then((r) => JSON.stringify(r))'));
+          seen.eval = await runEdge(['-e', 'console.log(6 * 7)']);
+          seen.fetch = await runEdge(['-e', fetchCode, fetchUrl]);
         }
       },
     });

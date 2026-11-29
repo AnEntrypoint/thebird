@@ -37,15 +37,20 @@ group('fx-provider-trace', async () => {
       interact: async ({ type, press, evaluate, settle }) => {
         await type('fx');
         await press('Enter');
-        await settle("globalThis.thebird.text().includes('Welcome to fx') || globalThis.thebird.text().includes('fx exited with status')", 60000);
-        state.welcome = await evaluate("globalThis.thebird.text().includes('Welcome to fx')");
+        await settle("['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner)) || globalThis.thebird.text().includes('fx exited with status')", 60000);
+        state.welcome = await evaluate("['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))");
+        if (state.welcome) {
+          await type('[cut:none] build it');
+          await press('Enter');
+          state.answered = await settle("globalThis.thebird.text().includes('tool-result=seen') || globalThis.thebird.text().includes('incomplete stream')", 90000);
+        }
         state.screen = await evaluate(TUI_SCREEN);
       },
     });
     const pageLines = run.logs.filter((line) => !/ net-(response|headers|finished) /.test(line));
     const requests = run.logs.filter((line) => / net-request /.test(line)).map((line) => line.split(' ').slice(4).join(' ').slice(0, 160));
     captured[name] = { lines: pageLines.length, welcome: state.welcome, posts: stub.streams.length - before };
-    sections.push('=== ' + name + ' ===', 'welcome screen reached: ' + state.welcome, 'POST /messages seen by the stub: ' + (stub.streams.length - before), 'distinct request urls: ' + JSON.stringify([...new Set(requests)].slice(0, 12)), 'screen:', state.screen.split('\n').filter((line) => line.trim()).slice(-12).join('\n'), 'page log (' + pageLines.length + ' lines, console and worker, no response events):', ...pageLines.map((line) => line.slice(0, 400)), '');
+    sections.push('=== ' + name + ' ===', 'banner reached: ' + state.welcome, 'turn finished (answer or error shown): ' + Boolean(state.answered), 'POST /messages seen by the stub: ' + (stub.streams.length - before), 'distinct request urls: ' + JSON.stringify([...new Set(requests)].slice(0, 12)), 'screen:', state.screen.split('\n').filter((line) => line.trim()).slice(0, 30).join('\n'), 'page log (' + pageLines.length + ' lines, console and worker, no response events):', ...pageLines.map((line) => line.slice(0, 400)), '');
   }
   await stub.close();
   writeFileSync(outPath, sections.join('\n') + '\n');

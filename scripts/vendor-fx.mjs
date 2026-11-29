@@ -34,7 +34,7 @@ const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest(
 
 export async function vendorFx() {
   const wasm = join(fxRepo, 'zig-out', 'bin', 'fx-core.wasm');
-  if (!existsSync(wasm) || process.env.FX_REBUILD === '1') run(zig(), ['build', '-Dwasm-surface=core']);
+  if (!existsSync(wasm) || process.env.FX_REBUILD === '1') run(zig(), ['build', 'fx-core-wasm', '-Dwasm-surface=core']);
   if (!existsSync(wasm)) throw new Error(`fx-core.wasm is missing after the build: ${wasm}`);
   const termWasm = join(fxRepo, 'zig-out', 'bin', 'fx-term.wasm');
   if (!existsSync(termWasm) || process.env.FX_REBUILD === '1') run(zig(), ['build', 'fx-term-wasm', '-Dwasm-surface=term', '-Dremote-terminal=true']);
