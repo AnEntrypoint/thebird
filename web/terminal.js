@@ -16,6 +16,7 @@ import { runFeatureProgram } from './features-in-txiki.js';
 import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
+import { registerFxProgressStatus } from './fx-program-status.js';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
 const params = new URLSearchParams(location.search);
@@ -91,6 +92,7 @@ const pty = createPtyAdapter({
     else delete document.body.dataset.busy;
   },
 });
+registerFxProgressStatus(term);
 globalThis.thebird = { term, pty, text: screenText, features: globalThis.THEBIRD_FEATURES, applyFeatureRequest, loadFeatureRequests, runFeatureProgram };
 startThebirdState({ term, current: observed.current });
 const featureRequests = loadFeatureRequests();

@@ -1,3 +1,4 @@
+import { endpoint } from './thebird-base.js';
 const API_URL = new URL('./features.json', import.meta.url).href;
 
 const call = async (payload) => {
@@ -20,7 +21,7 @@ const manifest = {
   api: 'THEBIRD_FEATURES',
   module: new URL('./features.js', import.meta.url).pathname,
   bridge: new URL('./features-bridge.js', import.meta.url).pathname,
-  endpoints: [new URL('./features.json', import.meta.url).pathname, '/__thebird/registry', '/__thebird/events', '/__thebird/mcp'],
+  endpoints: [new URL('./features.json', import.meta.url).pathname, endpoint('registry'), endpoint('events'), endpoint('mcp')],
   operations: ['register', 'update', 'remove', 'list', 'clear', 'mcp', 'progress'],
   demo: 'fx-visible-demo',
 };

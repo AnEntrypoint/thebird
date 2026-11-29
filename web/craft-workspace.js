@@ -1,3 +1,4 @@
+import { endpoint } from './thebird-base.js';
 import sdk from '../sdk/browser/index.js';
 
 const workspace = document.getElementById('craft-workspace') ?? document.createElement('section');
@@ -26,9 +27,9 @@ const card = (event) => {
 };
 
 const api = {
-  async apps() { return (await fetch('/__thebird/craft')).json(); },
-  async intent(text) { return (await fetch('/__thebird/craft/intent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })).json(); },
-  async task(text, file, method) { return (await fetch('/__thebird/craft/task', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, file, method }) })).json(); },
+  async apps() { return (await fetch(endpoint('craft'))).json(); },
+  async intent(text) { return (await fetch(endpoint('craft/intent'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })).json(); },
+  async task(text, file, method) { return (await fetch(endpoint('craft/task'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, file, method }) })).json(); },
   async open(file, app) { const appId = app ?? (await api.intent(file)).app; return sdk.mcp(appId, 'open', { file }); },
   async call(app, method, params = {}) { return sdk.mcp(app, method, params); },
   display: card,

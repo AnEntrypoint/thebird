@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from './shims/fs.js';
 import { posix } from './shims/path.js';
+import { endpoint, serverReady } from './thebird-base.js';
 
 const WORKSPACE = '/workspace';
 const CHUNK = 0x8000;
@@ -23,7 +24,8 @@ export async function publishWebserver({ id, title, description, dir }) {
   if (typeof dir !== 'string' || dir === '') throw new Error('publish needs the folder to publish, for example /workspace/ha');
   const root = posix.resolve(WORKSPACE, dir);
   const files = collectFiles(root);
-  const response = await fetch(new URL('/__thebird/registry', self.location.origin), {
+  await serverReady();
+  const response = await fetch(endpoint('registry'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ id, title, description, files }),

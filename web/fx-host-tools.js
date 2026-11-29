@@ -2,9 +2,11 @@ const UNAVAILABLE = (tool) => `${tool} is not available on the thebird page yet`
 
 const failure = (content) => ({ content, isError: true });
 
-const THEBIRD_MCP = '/__thebird/mcp/thebird';
+import { endpoint, serverReady } from './thebird-base.js';
 
-const THEBIRD_REGISTRY = '/__thebird/registry';
+const THEBIRD_MCP = endpoint('mcp/thebird');
+
+const THEBIRD_REGISTRY = endpoint('registry');
 
 const DEFAULT_PANE_LINES = 60;
 
@@ -25,6 +27,7 @@ const staticFailure = (name, capability) => failure(`${name} is unavailable on t
 
 const probeNodeHost = async () => {
   try {
+    await serverReady();
     const response = await fetch(THEBIRD_MCP);
     return response.ok && (await response.json())?.name === 'thebird';
   } catch {
@@ -35,6 +38,7 @@ const probeNodeHost = async () => {
 const callNodeThebird = async (name, args) => {
   let reply;
   try {
+    await serverReady();
     const response = await fetch(THEBIRD_MCP, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -54,6 +58,7 @@ const callNodeThebird = async (name, args) => {
 const callNodeRegistry = async (method, body) => {
   let reply;
   try {
+    await serverReady();
     const response = await fetch(THEBIRD_REGISTRY, {
       method,
       headers: { 'content-type': 'application/json' },

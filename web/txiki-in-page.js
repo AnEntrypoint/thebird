@@ -85,7 +85,9 @@ function startBuiltin(current, message) {
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-const PORT_PROXY = '/__thebird/port/';
+import { baseHref } from './thebird-base.js';
+
+const PORT_PROXY = '__thebird/port/';
 
 function proxiedUrl(raw) {
   let target;
@@ -96,7 +98,7 @@ function proxiedUrl(raw) {
   }
   if (target.protocol !== 'http:' || !LOOPBACK_HOSTS.has(target.hostname) || target.origin === location.origin) return raw;
   const port = target.port || '80';
-  return new URL(`${PORT_PROXY}${port}${target.pathname}${target.search}`, location.origin).href;
+  return new URL(`${PORT_PROXY}${port}${target.pathname}${target.search}`, baseHref).href;
 }
 
 function startRequest(current, message) {

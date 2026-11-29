@@ -1,4 +1,5 @@
 import init, { decompress } from './vendor/brotli/brotli_dec_wasm.js';
+import { serveThebird } from './thebird-sw-routes.js';
 
 const MANIFEST = 'thebird-package.json';
 const CACHE_PREFIX = 'thebird-site-';
@@ -85,9 +86,16 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
-  const path = url.pathname.slice(new URL(self.registration.scope).pathname.length) || 'index.html';
-  if (NOT_PACKED.has(path)) return;
+  const scope = new URL(self.registration.scope).pathname;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(scope)) return;
+  const path = url.pathname.slice(scope.length);
+  if (path === '__thebird' || path.startsWith('__thebird/')) {
+    event.respondWith(serveThebird(event.request, path.slice('__thebird/'.length), scope === '/'));
+    return;
+  }
+  if (event.request.method !== 'GET') return;
+  const file = path || 'index.html';
+  if (NOT_PACKED.has(file)) return;
   event.respondWith((async () => {
     let files;
     try {
@@ -95,12 +103,12 @@ self.addEventListener('fetch', (event) => {
     } catch {
       return fetch(event.request);
     }
-    const body = files?.get(path);
+    const body = files?.get(file);
     if (!body) return fetch(event.request);
     return new Response(body, { headers: {
-    'content-type': mimeFor(path),
-    'cross-origin-opener-policy': 'same-origin',
-    'cross-origin-embedder-policy': 'require-corp',
-  } });
+      'content-type': mimeFor(file),
+      'cross-origin-opener-policy': 'same-origin',
+      'cross-origin-embedder-policy': 'require-corp',
+    } });
   })());
 });

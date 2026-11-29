@@ -12,20 +12,20 @@
     "node ../../bin/thebird-webserver.js list"
   ],
   "routes": [
-    "/sites/my-app/",
-    "/sites/my-app/favicon.ico",
-    "/sites/my-app/settings",
-    "/sites/my-app/mcp"
+    "sites/my-app/",
+    "sites/my-app/favicon.ico",
+    "sites/my-app/settings",
+    "sites/my-app/mcp"
   ],
   "sdk": [
     "thebird/sdk/node",
     "thebird/sdk/browser"
   ],
   "live": [
-    "/__thebird/registry",
-    "/__thebird/events",
-    "/__thebird/progress",
-    "/__thebird/mcp/my-app"
+    "__thebird/registry",
+    "__thebird/events",
+    "__thebird/progress",
+    "__thebird/mcp/my-app"
   ],
   "craft": {
     "title": "Lazy craft document apps",
@@ -44,11 +44,11 @@
       "pdf": "pdfcraft"
     },
     "mcp": [
-      "/ __thebird/craft",
-      "/ __thebird/craft/intent",
-      "/ __thebird/mcp/gridcraft",
-      "/ __thebird/mcp/wordcraft",
-      "/ __thebird/mcp/pdfcraft"
+      "__thebird/craft",
+      "__thebird/craft/intent",
+      "__thebird/mcp/gridcraft",
+      "__thebird/mcp/wordcraft",
+      "__thebird/mcp/pdfcraft"
     ],
     "display": "Open/task calls create a visible THEBIRD_FEATURES document card and send SSE/HMR progress."
   },
@@ -75,11 +75,11 @@
     ],
     "filesystem": "/workspace and browser OPFS-backed shell workspace",
     "webservers": [
-      "/__thebird/registry",
-      "/__thebird/events",
-      "/__thebird/progress",
-      "/__thebird/mcp",
-      "/sites/<id>/settings"
+      "__thebird/registry",
+      "__thebird/events",
+      "__thebird/progress",
+      "__thebird/mcp",
+      "sites/<id>/settings"
     ],
     "craft": [
       "gridcraft",

@@ -6,12 +6,13 @@ import { onPythonPhase } from './python-in-page.js';
 import { clearCancel, setCancelWord } from './txiki-in-page.js';
 import { settleTakeover } from './takeover.js';
 import { publishWebserver } from './publish-webserver.js';
+import { baseHref } from './thebird-base.js';
 
 const WORKSPACE = '/workspace';
 const WORKSPACE_PACKAGE = { name: 'workspace', private: true, scripts: { host: 'node host.js' } };
 const hostScript = (origin) => `const ORIGIN = ${JSON.stringify(origin)};
 const NOT_REACHABLE = 'thebird host not reachable on this origin; the relay (npm start in the thebird repo) starts it';
-fetch(ORIGIN + '/__thebird/registry', { method: 'GET' })
+fetch(new URL('__thebird/registry', ORIGIN), { method: 'GET' })
   .then((response) => {
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
@@ -63,7 +64,7 @@ function completions(prefix, cwd) {
 try {
   await hydrate();
   mkdirSync(WORKSPACE, { recursive: true });
-  seedWorkspace(self.location.origin);
+  seedWorkspace(baseHref);
   const shell = await createShell({ cwd: WORKSPACE, commandTimeoutMs: windowFromUrl(self.location.search) });
   await flushFs();
   postMessage({ ready: true });

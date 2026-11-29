@@ -1,7 +1,7 @@
 import { fxTuiStatus, onFxTuiStatus } from './fx-tui.js';
 import { isPushDue } from './state-push.js';
+import { endpoint, serverReady } from './thebird-base.js';
 
-const STATE_URL = '/__thebird/state';
 const PUSH_INTERVAL_MS = 500;
 const FX_CARD_ID = 'fx-status';
 
@@ -97,7 +97,7 @@ export function startThebirdState({ term, current, body = document.body }) {
     if (!isPushDue({ json, sent, sentAt, now })) return;
     sent = json;
     sentAt = now;
-    fetch(STATE_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: json }).then((response) => {
+    serverReady().then(() => fetch(endpoint('state'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: json })).then((response) => {
       if (!response.ok) stop();
     }, stop);
   };

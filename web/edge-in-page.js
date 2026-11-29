@@ -1,8 +1,8 @@
 import init, { decompress } from './vendor/brotli/brotli_dec_wasm.js';
 import { createEdgeBridge } from './fx-edge-bridge.js';
+import { endpoint } from './thebird-base.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
-const WISP_PATH = '/__thebird/wisp';
 
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
@@ -20,7 +20,7 @@ const readAll = async (response, expected) => {
   return whole;
 };
 
-const wispUrl = () => new URL(WISP_PATH, location.href).href.replace(/^http/, 'ws');
+const wispUrl = () => endpoint('wisp').replace(/^http/, 'ws');
 
 const collect = async (stream) => {
   let text = '';
