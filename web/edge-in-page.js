@@ -1,4 +1,5 @@
 import init, { decompress } from './vendor/brotli/brotli_dec_wasm.js';
+import { createEdgeBridge } from './fx-edge-bridge.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
 const WISP_PATH = '/__thebird/wisp';
@@ -21,6 +22,12 @@ const readAll = async (response, expected) => {
 
 const wispUrl = () => new URL(WISP_PATH, location.href).href.replace(/^http/, 'ws');
 
+const collect = async (stream) => {
+  let text = '';
+  for await (const line of stream.lines()) text += `${line}\n`;
+  return text;
+};
+
 const status = { state: 'idle', marks: {}, bytes: {}, requests: 0 };
 
 const mark = (name) => {
@@ -37,11 +44,13 @@ const load = async () => {
   mark('start');
   const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
-  const response = await fetch(new URL(manifest.engine.file, BASE));
+  const engineUrl = new URL(manifest.engine.file, BASE);
+  const response = await fetch(engineUrl);
   if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
   status.requests += 1;
   const compressed = await readAll(response, manifest.engine.bytes);
   status.bytes.compressed = compressed.length;
+  status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
   await init();
   const webc = decompress(compressed);
@@ -54,9 +63,12 @@ const load = async () => {
   const wasmer = new sdk.Wasmer();
   const sandbox = await wasmer.sandboxes.create({ packages: [webc], network: { mode: 'wisp', url: wispUrl() } });
   mark('ready');
+  status.fs = sandbox.fs;
+  status.spawn = (argv) => sandbox.command('node', argv).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
   status.run = async (args) => {
-    const output = await sandbox.command('node', args).run();
-    return { exitCode: output.exitCode, stdout: output.text(), stderr: output.stderr.text() };
+    const proc = await status.spawn(args);
+    const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
+    return { exitCode: finished.exitCode, stdout, stderr };
   };
   publish('ready');
 };
@@ -71,5 +83,19 @@ export function startEdge() {
   status.ready = started;
   return started;
 }
+
+const engine = {
+  enabled: () => globalThis.crossOriginIsolated === true,
+  ready: async () => {
+    await startEdge();
+    if (status.state !== 'ready') throw new Error(status.error ?? 'the edge engine is not ready');
+  },
+  get fs() {
+    return status.fs;
+  },
+  spawn: (argv) => status.spawn(argv),
+};
+
+export const edgeBridge = createEdgeBridge(engine);
 
 globalThis.THEBIRD_EDGE = status;

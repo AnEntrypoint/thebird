@@ -57,13 +57,14 @@ group('edge-engine-load', async () => {
     const engineIds = requestsFor(run.logs, /\.webc\.br/);
     seen.engineRequests = engineIds.length;
     seen.engineBytes = finishedBytes(run.logs, engineIds);
-    seen.wasmerRequests = requestsFor(run.logs, /cdn\.wasmer\.io|registry\.wasmer\.io/).length;
+    seen.wasmerUrls = requestsFor(run.logs, /cdn\.wasmer\.io|registry\.wasmer\.io/);
+    seen.wasmerRequests = seen.wasmerUrls.length;
     return seen;
   };
   const cold = await pass('cold');
   const warm = await pass('warm');
   delete process.env.THEBIRD_WISP_ALLOW_LOOPBACK;
-  const detail = (seen) => JSON.stringify({ shellMs: seen.shellMs, stateAtEcho: seen.stateAtEcho, status: seen.status, engineRequests: seen.engineRequests, engineBytes: seen.engineBytes, wasmerRequests: seen.wasmerRequests, eval: seen.eval, fetch: seen.fetch });
+  const detail = (seen) => JSON.stringify({ shellMs: seen.shellMs, stateAtEcho: seen.stateAtEcho, status: seen.status, engineRequests: seen.engineRequests, engineBytes: seen.engineBytes, wasmerRequests: seen.wasmerRequests, wasmerUrls: seen.wasmerUrls, eval: seen.eval, fetch: seen.fetch });
   check('cold: the shell answers a command while the engine is still loading', cold.shellReady === true && cold.echoed === true && cold.stateAtEcho === 'loading', detail(cold));
   check('cold: the engine loads from the page origin, bytes verified against the pinned digest, and runs node -e', cold.status?.state === 'ready' && cold.eval?.exitCode === 0 && cold.eval?.stdout.trim() === '42' && cold.status.bytes.compressed === manifest.engine.bytes && cold.status.bytes.webc === manifest.webc.bytes, detail(cold));
   check('cold: one engine request, from the page origin, and none to the Wasmer registry or CDN', cold.engineRequests === 1 && cold.wasmerRequests === 0, detail(cold));

@@ -1,0 +1,134 @@
+export const FRAME_VERB = 'FXVERB ';
+export const FRAME_REPORT = 'FXREPORT ';
+export const DRIVER_PATH = '/.thebird/edge/driver.cjs';
+const RUN_DIR = '/.thebird/edge';
+const DEFAULT_BUDGET_MS = 900000;
+const BACKSTOP_MS = 5000;
+const SAFE_RUN_ID = /^[A-Za-z0-9_-]{1,96}$/;
+
+function fxEdgeDriver(frames) {
+  const fs = require('fs');
+  const util = require('util');
+  const vm = require('vm');
+  const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const logs = [];
+  const capture = (...values) => {
+    logs.push(util.format(...values) + '\n');
+  };
+  console.log = capture;
+  console.info = capture;
+  console.warn = capture;
+  console.error = capture;
+  console.debug = capture;
+  const emit = (frame, payload, done) => process.stdout.write(frame + JSON.stringify(payload) + '\n', done);
+  const replies = new Map();
+  let nextId = 1;
+  let inbox = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    inbox += chunk;
+    for (let end = inbox.indexOf('\n'); end >= 0; end = inbox.indexOf('\n')) {
+      const reply = JSON.parse(inbox.slice(0, end));
+      inbox = inbox.slice(end + 1);
+      const resolve = replies.get(reply.id);
+      replies.delete(reply.id);
+      if (resolve) resolve(reply.result);
+    }
+  });
+  globalThis.fxHost = {
+    callAsync: (name, args) => new Promise((resolve) => {
+      const id = nextId++;
+      replies.set(id, resolve);
+      emit(frames.verb, { id, name, args });
+    }),
+    call: () => {
+      throw new Error('fxHost.call is not available on the browser route; use fxHost.callAsync');
+    },
+  };
+  let finished = false;
+  const finish = (fields) => {
+    if (finished) return;
+    finished = true;
+    emit(frames.report, { value: null, error: null, exit_code: 0, ...fields, console: logs.join('') }, () => process.exit(0));
+  };
+  const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
+  const deadline = setTimeout(() => finish({ error: 'deadline', exit_code: 124 }), budget);
+  const execute = async () => {
+    if (request.prelude) vm.runInThisContext(request.prelude, { filename: '<prelude>' });
+    globalThis.fxRequest = request;
+    if (request.bootstrap) vm.runInThisContext(request.bootstrap, { filename: '<bootstrap>' });
+    return vm.runInThisContext('(async () => {\n' + request.source + '\n})()', { filename: request.sourceName || '<body>' });
+  };
+  execute().then(
+    (value) => {
+      clearTimeout(deadline);
+      finish({ value: JSON.stringify(value) ?? null, exit_code: 0 });
+    },
+    (error) => {
+      clearTimeout(deadline);
+      finish({ error: String(error?.stack ?? error), exit_code: 1 });
+    },
+  );
+}
+
+export const DRIVER_SOURCE = `${fxEdgeDriver.toString()}
+fxEdgeDriver(${JSON.stringify({ verb: FRAME_VERB, report: FRAME_REPORT })});
+`;
+
+async function pump(run, request) {
+  const { proc } = run;
+  let stray = '';
+  for await (const line of proc.stdout.lines()) {
+    if (line.startsWith(FRAME_VERB)) {
+      const call = JSON.parse(line.slice(FRAME_VERB.length));
+      const result = await Promise.resolve().then(() => run.verb(request.handle, call.name, call.args)).catch((error) => JSON.stringify({ error: String(error?.message ?? error) }));
+      await proc.stdin.write(`${JSON.stringify({ id: call.id, result })}\n`);
+    } else if (line.startsWith(FRAME_REPORT)) {
+      const report = JSON.parse(line.slice(FRAME_REPORT.length));
+      return JSON.stringify({ ...report, console: stray + (report.console ?? '') });
+    } else {
+      stray += `${line}\n`;
+    }
+  }
+  const output = await proc.wait({ check: false });
+  return JSON.stringify({ value: null, error: `engine exited with status ${output.exitCode}`, exit_code: output.exitCode, console: stray });
+}
+
+export function createEdgeBridge(engine) {
+  const runs = new Map();
+  let verb = null;
+  return {
+    attachVerbs(handler) {
+      verb = handler;
+    },
+    available: () => (engine.enabled() ? 1 : 0),
+    async run(requestText) {
+      const request = JSON.parse(requestText);
+      if (!SAFE_RUN_ID.test(String(request.runId))) throw new Error('fx run id is not a path-safe name');
+      await engine.ready();
+      const dir = `${RUN_DIR}/${request.runId}`;
+      await engine.fs.mkdir(dir, { recursive: true });
+      await engine.fs.writeText(DRIVER_PATH, DRIVER_SOURCE);
+      await engine.fs.writeText(`${dir}/request.json`, requestText);
+      const proc = await engine.spawn([DRIVER_PATH, `${dir}/request.json`]);
+      const run = { proc, verb, cancelled: false };
+      runs.set(request.runId, run);
+      const budget = request.budgetMs > 0 ? request.budgetMs : DEFAULT_BUDGET_MS;
+      const backstop = setTimeout(() => proc.kill().catch(() => {}), budget + BACKSTOP_MS);
+      try {
+        const report = await pump(run, request);
+        return run.cancelled ? null : report;
+      } finally {
+        clearTimeout(backstop);
+        runs.delete(request.runId);
+      }
+    },
+    cancel(runId) {
+      const run = runs.get(runId);
+      if (!run) return 0;
+      run.cancelled = true;
+      run.proc.kill().catch(() => {});
+      return 0;
+    },
+  };
+}
