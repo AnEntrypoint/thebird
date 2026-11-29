@@ -167,6 +167,7 @@ function createRuntime(options) {
   let nextOutboundAttachment = 1;
   const workspaceOperations = new Set();
   const workspace = prepareWorkspaceAdapter(options.workspace);
+  const edge = edgeImports(options.edge, () => instance);
   const args = ["fx", ...(options.args || [])];
   const env = Object.entries(options.env || {}).map(([key, value]) => `${key}=${value}`);
   let instance;
@@ -947,6 +948,7 @@ function createRuntime(options) {
       return chunk.length;
     },
     fx_host_tool_result_release() { pendingHostToolResult = null; },
+    ...edge.imports,
     fx_steering_take: steeringTake,
     fx_steering_close() { steeringOpen = false; clearSteering(); },
     // -1 once the turn takes no more steering, else twice how many steers
@@ -979,7 +981,10 @@ function createRuntime(options) {
 
   return {
     imports: { wasi_snapshot_preview1: wasi, fx }, exited,
-    setInstance(value) { instance = value; },
+    setInstance(value) {
+      instance = value;
+      if (value) edge.attach();
+    },
     write(data) { stdin.push(typeof data === "string" ? encoder.encode(data) : data); },
     writeAttachment,
     takeAttachment(id) {
@@ -1018,6 +1023,93 @@ function createRuntime(options) {
       options.stdout = (chunk) => coreOutput.write(chunk);
     },
     finishOutput() { coreOutput?.finish(); },
+  };
+}
+
+const verbReplyCap = 64 * 1024;
+
+export function edgeImports(edge, instanceOf, wasm = WebAssembly) {
+  let pendingReport = null;
+  const exportsOf = () => instanceOf().exports;
+  const bytes = (ptr, len) => new Uint8Array(exportsOf().memory.buffer, ptr, len);
+  const text = (ptr, len) => decoder.decode(bytes(ptr, len));
+
+  function runCode(reqPtr, reqLen, outPtr, outCap, statusPtr) {
+    pendingReport = null;
+    if (typeof edge?.run !== "function") return -1;
+    const request = text(reqPtr, reqLen);
+    return Promise.resolve().then(() => edge.run(request)).then((report) => {
+      if (report === null || report === undefined) return -2;
+      const out = encoder.encode(report);
+      if (out.length > outCap) {
+        pendingReport = out;
+        return out.length;
+      }
+      bytes(outPtr, out.length).set(out);
+      return out.length;
+    }).catch(() => {
+      bytes(statusPtr, 1)[0] = 1;
+      return -1;
+    });
+  }
+
+  async function verbCall(handle, name, args) {
+    const exports = exportsOf();
+    if (typeof exports.fx_verb_alloc !== "function" || typeof exports.fx_verb_free !== "function") {
+      throw new Error("fx wasm exports no verb allocator (fx_verb_alloc, fx_verb_free)");
+    }
+    const nameBytes = encoder.encode(name);
+    const argBytes = encoder.encode(args);
+    const allocations = [];
+    const allocate = (length) => {
+      const size = Math.max(1, length);
+      const ptr = exports.fx_verb_alloc(size);
+      if (!ptr) throw new Error("fx verb allocation failed");
+      allocations.push({ ptr, size });
+      return ptr;
+    };
+    try {
+      const namePtr = allocate(nameBytes.length);
+      const argPtr = allocate(argBytes.length);
+      const outPtr = allocate(verbReplyCap);
+      bytes(namePtr, nameBytes.length).set(nameBytes);
+      bytes(argPtr, argBytes.length).set(argBytes);
+      const written = await wasm.promising(exports.fx_verb_call)(handle, namePtr, nameBytes.length, argPtr, argBytes.length, outPtr, verbReplyCap);
+      if (written < 0) throw new Error(`fx_verb_call failed with ${written}`);
+      if (written <= verbReplyCap) return decoder.decode(bytes(outPtr, written));
+      const reply = new Uint8Array(written);
+      for (let offset = 0; offset < written;) {
+        const count = exports.fx_verb_reply_read(offset, outPtr, Math.min(verbReplyCap, written - offset));
+        if (count <= 0) throw new Error(`fx_verb_reply_read failed at ${offset}`);
+        reply.set(bytes(outPtr, count), offset);
+        offset += count;
+      }
+      return decoder.decode(reply);
+    } finally {
+      exports.fx_verb_reply_release?.();
+      for (const { ptr, size } of allocations) exports.fx_verb_free(ptr, size);
+    }
+  }
+
+  return {
+    imports: {
+      fx_js_available: () => (edge?.available?.() ? 1 : 0),
+      fx_js_run: new wasm.Suspending(runCode),
+      fx_js_result_read(offset, ptr, cap) {
+        if (!pendingReport || offset < 0 || offset > pendingReport.length) return -1;
+        const chunk = pendingReport.subarray(offset, offset + cap);
+        bytes(ptr, chunk.length).set(chunk);
+        return chunk.length;
+      },
+      fx_js_result_release() { pendingReport = null; },
+      fx_js_cancel(idPtr, idLen) {
+        if (typeof edge?.cancel !== "function") return -1;
+        try { return edge.cancel(text(idPtr, idLen)) === 0 ? 0 : -1; } catch { return -1; }
+      },
+    },
+    attach() {
+      if (typeof edge?.attachVerbs === "function") edge.attachVerbs(verbCall);
+    },
   };
 }
 
