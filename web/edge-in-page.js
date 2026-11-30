@@ -89,7 +89,10 @@ const load = async () => {
           stats.bridgeMs += performance.now() - began;
           stats.inFlight -= 1;
           stats.bytes += reply.body?.length ?? 0;
+          for (const key of ['fetchMs', 'readMs', 'encodeMs']) stats[key] = (stats[key] ?? 0) + (reply.timing?.[key] ?? 0);
+          const wrote = performance.now();
           await proc.stdin.write(JSON.stringify(reply) + '\n').catch(() => {});
+          stats.stdinMs = (stats.stdinMs ?? 0) + performance.now() - wrote;
         }));
       };
       for await (const line of proc.stdout.lines()) {

@@ -158,13 +158,18 @@ export const handleHttpRequest = async (request, fetchImpl = fetch) => {
     const headers = new Headers(safeRequestHeaders(request.headers));
     const init = { method: request.method, headers, redirect: 'follow' };
     if (request.body && request.method !== 'GET' && request.method !== 'HEAD') init.body = base64ToBytes(request.body);
+    const began = performance.now();
     const response = await fetchImpl(request.url, init);
+    const fetched = performance.now();
     const bytes = new Uint8Array(await response.arrayBuffer());
+    const read = performance.now();
     const replyHeaders = {};
     response.headers.forEach((value, key) => {
       if (!FORBIDDEN_REPLY.test(key)) replyHeaders[key] = value;
     });
-    return { id: request.id, status: response.status, statusText: response.statusText, headers: replyHeaders, body: bytesToBase64(bytes) };
+    const body = bytesToBase64(bytes);
+    const encoded = performance.now();
+    return { id: request.id, status: response.status, statusText: response.statusText, headers: replyHeaders, body, timing: { fetchMs: Math.round(fetched - began), readMs: Math.round(read - fetched), encodeMs: Math.round(encoded - read) } };
   } catch (error) {
     return { id: request.id, error: String(error?.message ?? error) };
   }
