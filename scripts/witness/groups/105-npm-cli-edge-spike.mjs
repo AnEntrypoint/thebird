@@ -1,58 +1,55 @@
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { check, getRelay, group, root, runAt } from '../shared.mjs';
+import { check, getRelay, group, runAt } from '../shared.mjs';
 
-const CLI = join(root, 'web', 'vendor', 'npm-cli', '12.2.0');
+const BOOT = [
+  "const fs = require('fs');",
+  "const path = require('path');",
+  "const bundle = JSON.parse(fs.readFileSync('/workspace/.npm-cli-bundle.json', 'utf8'));",
+  "for (const [rel, data] of Object.entries(bundle.files)) {",
+  "  const target = path.join('/workspace/npm', rel);",
+  "  fs.mkdirSync(path.dirname(target), { recursive: true });",
+  "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
+  "}",
+  "fs.mkdirSync('/workspace/.home/.npm', { recursive: true });",
+  "fs.mkdirSync('/workspace/.tmp', { recursive: true });",
+  "fs.writeFileSync('/workspace/.home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/workspace/.home/.npm\\n');",
+  "console.log('unpacked ' + Object.keys(bundle.files).length);",
+].join('\n');
 
-const listFiles = (dir, prefix = '') => readdirSync(dir).flatMap((name) => {
-  const path = join(dir, name);
-  const rel = prefix + name;
-  return statSync(path).isDirectory() ? listFiles(path, rel + '/') : [rel];
-});
+const ENV = { HOME: '/workspace/.home', USERPROFILE: '/workspace/.home', TMPDIR: '/workspace/.tmp' };
+
+const PAGE = 'globalThis.__npmSpike = null; (async () => { const out = { steps: [] }; const step = (name, value) => out.steps.push({ name, value }); try {' +
+  " const text = await (await fetch('web/vendor/npm-cli/bundle.json')).text();" +
+  " await THEBIRD_EDGE.fs.writeText('/workspace/.npm-cli-bundle.json', text);" +
+  ' await THEBIRD_EDGE.fs.writeText(\'/workspace/.bootstrap.js\', ' + JSON.stringify(BOOT) + ');' +
+  ' step(\'bootstrap\', await THEBIRD_EDGE.run([\'/workspace/.bootstrap.js\'], { env: ' + JSON.stringify(ENV) + ' }));' +
+  " step('version', await THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', '--version'], { cwd: '/workspace', env: " + JSON.stringify(ENV) + ' }));' +
+  " await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });" +
+  " step('init', await THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env: " + JSON.stringify(ENV) + ' }));' +
+  " step('pkg', await THEBIRD_EDGE.fs.readText('/workspace/proj/package.json').catch((error) => 'missing: ' + String(error)));" +
+  ' } catch (error) { out.error = String(error?.stack ?? error).slice(0, 800); } globalThis.__npmSpike = JSON.stringify(out); })(); 0';
 
 group('npm-cli-edge-spike', async () => {
-  const files = listFiles(CLI);
   const relay = await getRelay();
   const seen = {};
   await runAt(relay.url + '?edge=1', {
     label: 'npm-cli-edge-spike',
     timeoutMs: 1500000,
-    initScript: 'window.__npmFiles = ' + JSON.stringify(files) + ';',
     interact: async ({ evaluate, settle }) => {
       seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 900000);
       seen.state = await evaluate('THEBIRD_EDGE.state');
       if (seen.state !== 'ready') return;
-      await evaluate(`globalThis.__npmSpike = null; (async () => {
-        const out = { copied: 0, version: null, init: null, errors: [] };
-        try {
-          const dirs = new Set();
-          for (const file of window.__npmFiles) {
-            const parts = file.split('/').slice(0, -1);
-            for (let i = 1; i <= parts.length; i++) dirs.add('/workspace/npm/' + parts.slice(0, i).join('/'));
-          }
-          await THEBIRD_EDGE.fs.mkdir('/workspace/npm', { recursive: true });
-          for (const dir of [...dirs].sort()) await THEBIRD_EDGE.fs.mkdir(dir, { recursive: true });
-          for (const file of window.__npmFiles) {
-            const bytes = new Uint8Array(await (await fetch('web/vendor/npm-cli/12.2.0/' + file)).arrayBuffer());
-            await THEBIRD_EDGE.fs.writeFile('/workspace/npm/' + file, bytes);
-            out.copied += 1;
-          }
-          out.version = await THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', '--version'], { cwd: '/workspace' });
-          await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });
-          out.init = await THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj' });
-          out.pkg = await THEBIRD_EDGE.fs.readText('/workspace/proj/package.json').catch((error) => 'missing: ' + String(error));
-        } catch (error) {
-          out.errors.push(String(error?.stack ?? error).slice(0, 600));
-        }
-        globalThis.__npmSpike = JSON.stringify(out);
-      })(); 0`);
+      await evaluate(PAGE);
       seen.spike = await settle('globalThis.__npmSpike !== null', 1200000);
       seen.result = await evaluate('globalThis.__npmSpike');
     },
   });
   const result = seen.result ? JSON.parse(seen.result) : {};
-  check('edge: the vendored npm CLI is copied into the sandbox', result.copied === files.length, JSON.stringify({ copied: result.copied, of: files.length, errors: result.errors }));
-  check('edge: the real npm CLI prints its version', result.version?.exitCode === 0 && (result.version?.stdout ?? '').trim() === '12.2.0', JSON.stringify(result.version ?? null));
-  check('edge: npm init -y writes package.json in the sandbox project', result.init?.exitCode === 0 && String(result.pkg ?? '').includes('"name"'), JSON.stringify({ init: result.init ?? null, pkg: String(result.pkg ?? '').slice(0, 200), errors: result.errors }));
+  const step = (name) => (result.steps ?? []).find((entry) => entry.name === name)?.value ?? null;
+  const boot = step('bootstrap');
+  const version = step('version');
+  const init = step('init');
+  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', boot?.exitCode === 0 && String(boot?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ boot, error: result.error ?? null }));
+  check('edge: the real npm CLI prints its version with a home directory', version?.exitCode === 0 && (version?.stdout ?? '').trim() === '12.2.0', JSON.stringify({ version, error: result.error ?? null }));
+  check('edge: npm init -y writes package.json in the sandbox project', init?.exitCode === 0 && String(step('pkg') ?? '').includes('"name"'), JSON.stringify({ init, pkg: String(step('pkg') ?? '').slice(0, 200), error: result.error ?? null }));
 });

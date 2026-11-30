@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,6 +9,18 @@ const pin = JSON.parse(readFileSync(join(root, 'scripts', 'npm-cli-pin.json'), '
 const out = join(root, 'web', 'vendor', 'npm-cli');
 const target = join(out, pin.version);
 const integrityOf = (bytes) => 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+
+const listFiles = (dir, prefix = '') => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+  const rel = prefix + name;
+  return statSync(path).isDirectory() ? listFiles(path, rel + '/') : [rel];
+});
+
+export function writeNpmCliBundle() {
+  const files = Object.fromEntries(listFiles(target).sort().map((rel) => [rel, readFileSync(join(target, rel)).toString('base64')]));
+  writeFileSync(join(out, 'bundle.json'), JSON.stringify({ name: pin.name, version: pin.version, integrity: pin.integrity, files }) + '\n');
+  return Object.keys(files).length;
+}
 
 export function verifyVendorNpmCli() {
   const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
@@ -32,6 +44,7 @@ export function vendorNpmCli() {
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+  writeNpmCliBundle();
   return verifyVendorNpmCli();
 }
 
