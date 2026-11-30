@@ -55,7 +55,15 @@ const pageSpike = async (boot, env) => {
     await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });
     await step('init', 120000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
     await step('pkg', 60000, () => THEBIRD_EDGE.fs.readText('/workspace/proj/package.json'));
-    await step('install', 600000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'install', 'express', '--no-audit', '--no-fund'], { cwd: '/workspace/proj', env }));
+    await step('install', 600000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'install', 'express', '--no-audit', '--no-fund', '--no-progress', '--loglevel=http'], { cwd: '/workspace/proj', env }));
+    if (steps.install?.exitCode !== 0) await step('npm-log-tail', 60000, async () => {
+      const dir = '/workspace/.home/.npm/_logs';
+      const names = (await THEBIRD_EDGE.fs.readDir(dir)).map((entry) => entry.name).filter((name) => name.endsWith('.log')).sort();
+      const newest = names.at(-1);
+      if (!newest) return 'no npm log files in ' + dir;
+      const text = await THEBIRD_EDGE.fs.readText(dir + '/' + newest);
+      return newest + '\n' + text.split('\n').slice(-80).join('\n');
+    });
     await step('require', 120000, () => THEBIRD_EDGE.run(['-e', "console.log(require('/workspace/proj/node_modules/express/package.json').version)"], { cwd: '/workspace/proj', env }));
   } catch (error) {
     log('stopped: ' + String(error?.message ?? error).slice(0, 200));
@@ -107,7 +115,7 @@ group('npm-express-edge-spike', async () => {
   const lines = result.lines ?? [];
   check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', steps.unpack?.exitCode === 0 && String(steps.unpack?.stdout ?? '').includes('unpacked ' + BUNDLE_FILES), JSON.stringify({ state: seen.state ?? null, edgeError: seen.edgeError ?? null, pageErrors, lines, marks: result.marks ?? null }));
   check('edge: the real npm CLI prints its version with a home directory', steps.version?.exitCode === 0 && (steps.version?.stdout ?? '').trim() === CLI_VERSION, JSON.stringify({ version: steps.version ?? null, lines }));
-  check('edge: npm install express installs the express package in the sandbox project', steps.install?.exitCode === 0 && steps.require?.exitCode === 0, JSON.stringify({ install: steps.install ?? null, require: steps.require ?? null, lines }));
+  check('edge: npm install express installs the express package in the sandbox project', steps.install?.exitCode === 0 && steps.require?.exitCode === 0, JSON.stringify({ install: steps.install ?? null, logTail: steps['npm-log-tail'] ?? null, require: steps.require ?? null, lines }));
   check('edge: npm init -y writes package.json in the sandbox project', steps.init?.exitCode === 0 && String(steps.pkg ?? '').includes('"name"'), JSON.stringify({ init: steps.init ?? null, lines }));
   check('edge: the install step finishes within ten minutes', (result.totalMs ?? Infinity) <= 600000, JSON.stringify({ totalMs: result.totalMs ?? null }));
 });
