@@ -56,9 +56,9 @@ const pageExpress = async (boot, env, handlerProbe) => {
       if (!newest) return 'no npm log files in ' + dir;
       const logText = await THEBIRD_EDGE.fs.readText(dir + '/' + newest);
       const logLines = logText.split('\n');
-      const first = logLines.findIndex((line) => /verbose stack|\berror\b/.test(line));
-      const picked = (first >= 0 ? logLines.slice(first, first + 60) : []).concat(['...'], logLines.slice(-40));
-      return newest + '\n' + picked.join('\n');
+      const errorAt = logLines.findIndex((line) => / error /.test(line));
+      const picked = logLines.length <= 400 ? logLines : logLines.slice(0, errorAt >= 0 ? errorAt + 8 : 200);
+      return newest + ' (' + logLines.length + ' lines)\n' + picked.join('\n');
     });
     await step('require', 120000, () => THEBIRD_EDGE.run(['-e', "console.log(require('/workspace/proj/node_modules/express/package.json').version)"], { cwd: '/workspace/proj', env }));
     await THEBIRD_EDGE.fs.writeText('/workspace/proj/express-handler.js', handlerProbe);
