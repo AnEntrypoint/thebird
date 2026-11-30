@@ -59,10 +59,11 @@ test('thebird_register posts the webserver to the registry endpoint and thebird_
     const unregister = PAGE_HOST_TOOLS.find((tool) => tool.name === 'thebird_unregister');
     assert.match((await register.execute({ id: 'witness-app' })).content, /witness-app/);
     await unregister.execute({ id: 'witness-app' });
-    assert.deepEqual(calls, [
-      { url: '/__thebird/registry', method: 'POST', body: { id: 'witness-app' } },
-      { url: '/__thebird/registry', method: 'DELETE', body: { id: 'witness-app' } },
+    assert.deepEqual(calls.map(({ method, body }) => ({ method, body })), [
+      { method: 'POST', body: { id: 'witness-app' } },
+      { method: 'DELETE', body: { id: 'witness-app' } },
     ]);
+    assert.ok(calls.every((call) => new URL(call.url).pathname.endsWith('/__thebird/registry')));
   } finally {
     globalThis.fetch = original;
   }

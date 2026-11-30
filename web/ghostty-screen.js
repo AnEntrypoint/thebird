@@ -165,7 +165,25 @@ export class GhosttyScreen {
   }
 }
 
-export function ghosttyAdapter(term, screen) {
+const PROGRAM_STATUS = /\x1b\]7501;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+
+const latin1 = (bytes) => {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return text;
+};
+
+export const splitProgramStatus = (bytes) => {
+  const text = latin1(bytes);
+  const payloads = [];
+  const visible = text.replace(PROGRAM_STATUS, (_, payload) => {
+    payloads.push(payload);
+    return '';
+  });
+  return { bytes: visible === text ? bytes : Uint8Array.from(visible, (char) => char.charCodeAt(0)), payloads };
+};
+
+export function ghosttyAdapter(term, screen, onProgramStatus = () => {}) {
   const adapter = xtermAdapter(term);
   let scheduled = false;
   let resized = false;
@@ -189,7 +207,9 @@ export function ghosttyAdapter(term, screen) {
   });
   return {
     write(bytes) {
-      screen.write(bytes);
+      const { bytes: visible, payloads } = splitProgramStatus(bytes);
+      for (const payload of payloads) onProgramStatus(payload);
+      screen.write(visible);
       schedule();
     },
     onData: adapter.onData,

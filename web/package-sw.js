@@ -80,6 +80,13 @@ const packageFiles = () => {
   return loaded;
 };
 
+const isolated = (response) => {
+  const headers = new Headers(response.headers);
+  headers.set('cross-origin-opener-policy', 'same-origin');
+  headers.set('cross-origin-embedder-policy', 'credentialless');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+};
+
 const mimeFor = (path) => MIME[path.split('.').pop()] ?? 'application/octet-stream';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -91,7 +98,7 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname.slice(scope.length);
   if (path === '__thebird' || path.startsWith('__thebird/') || path.startsWith('sites/')) {
     const route = path.startsWith('__thebird') ? path.slice('__thebird/'.length) : path;
-    event.respondWith(serveThebird(event.request, route, scope === '/'));
+    event.respondWith(serveThebird(event.request, route, scope === '/').then(isolated));
     return;
   }
   if (event.request.method !== 'GET') return;
@@ -102,14 +109,14 @@ self.addEventListener('fetch', (event) => {
     try {
       files = await packageFiles();
     } catch {
-      return fetch(event.request);
+      return isolated(await fetch(event.request));
     }
     const body = files?.get(file);
-    if (!body) return fetch(event.request);
+    if (!body) return isolated(await fetch(event.request));
     return new Response(body, { headers: {
       'content-type': mimeFor(file),
       'cross-origin-opener-policy': 'same-origin',
-      'cross-origin-embedder-policy': 'require-corp',
+      'cross-origin-embedder-policy': 'credentialless',
     } });
   })());
 });

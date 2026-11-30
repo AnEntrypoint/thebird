@@ -1,3 +1,20 @@
+const ISOLATION_RELOAD = 'thebird-isolation-reload';
+const SETTLE_MS = 15000;
+
+const settled = (work, ms) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))]);
+
+const isolateThroughWorker = async () => {
+  if (globalThis.crossOriginIsolated || !('serviceWorker' in navigator) || sessionStorage.getItem(ISOLATION_RELOAD)) return;
+  await settled(navigator.serviceWorker.register('sw.js', { type: 'module' }).then(() => navigator.serviceWorker.ready), SETTLE_MS);
+  if (!navigator.serviceWorker.controller) await settled(new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })), SETTLE_MS);
+  if (!navigator.serviceWorker.controller) return;
+  sessionStorage.setItem(ISOLATION_RELOAD, '1');
+  location.reload();
+  await new Promise(() => {});
+};
+
+await isolateThroughWorker();
+
 import { Terminal } from './vendor/xterm/xterm.mjs';
 import { FitAddon } from './vendor/xterm/addon-fit.mjs';
 import { WebglAddon } from './vendor/xterm/addon-webgl.mjs';

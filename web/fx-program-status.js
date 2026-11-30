@@ -31,10 +31,14 @@ const showStatus = (text) => {
   else features.register(CARD_ID, spec, { source: 'thebird' });
 };
 
+export const applyProgramStatus = (payload) => {
+  const status = parseProgramStatus(payload);
+  if (status) showStatus(statusText(status));
+};
+
 export function registerFxProgressStatus(term) {
   term.parser.registerOscHandler(PROGRAM_STATUS_OSC, (data) => {
-    const status = parseProgramStatus(data);
-    if (status) showStatus(statusText(status));
+    applyProgramStatus(data);
     return true;
   });
 }

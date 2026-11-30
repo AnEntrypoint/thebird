@@ -1,5 +1,6 @@
 import { createFxTerminal } from './vendor/fx/wasm-terminal.js';
 import { GhosttyScreen, ghosttyAdapter, loadGhosttyVt } from './ghostty-screen.js';
+import { applyProgramStatus } from './fx-program-status.js';
 import { DEFAULT_MODEL, providerFetch, providerOf, providerRegistry } from './fx-provider.js';
 
 const WASM_URL = new URL('./vendor/fx/fx-term.wasm', import.meta.url).href;
@@ -90,7 +91,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
   const provider = providerOf(fx);
   publishTuiStatus({ model: fx.model ?? (provider ? DEFAULT_MODEL : null), cols: term.cols, rows: term.rows, exitCode: null });
   const app = await createFxTerminal({
-    terminal: ghosttyAdapter(term, screen),
+    terminal: ghosttyAdapter(term, screen, applyProgramStatus),
     wasm: WASM_URL,
     env: provider ? providerEnvironment(fx, provider) : gatewayEnvironment(fx),
     ...(provider ? { fetch: providerFetch(provider, fx.apiKey) } : {}),
