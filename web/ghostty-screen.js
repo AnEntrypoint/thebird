@@ -74,6 +74,7 @@ export class GhosttyScreen {
   write(data) {
     const x = this.exports;
     const bytes = typeof data === 'string' ? encoder.encode(data) : data;
+    if (bytes.length === 0) return;
     const pointer = x.ghostty_wasm_alloc_u8_array(bytes.length);
     try {
       new Uint8Array(x.memory.buffer).set(bytes, pointer);
