@@ -113,6 +113,7 @@ import './witness/groups/92-fx-messages-protocol.mjs';
 import './witness/groups/93-edge-engine-load.mjs';
 import './witness/groups/94-fx-provider-trace.mjs';
 import './witness/groups/95-pages-thebird-endpoints.mjs';
+import './witness/groups/96-fx-openai-tool-stream.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
