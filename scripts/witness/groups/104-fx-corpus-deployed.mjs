@@ -16,18 +16,23 @@ group('fx-corpus-deployed', async () => {
       timeoutMs: 900000,
       initScript: stubScript + '\n' + providerInit(),
       interact: async ({ type, press, evaluate, settle }) => {
+        const started = Date.now();
         seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000);
+        seen.shellMs = Date.now() - started;
         await type('fx');
         await press('Enter');
         await settle(banner + " || globalThis.thebird.text().includes('fx exited with status')", 90000);
         seen.welcome = await evaluate(banner);
+        seen.welcomeMs = Date.now() - started;
         if (!seen.welcome) {
           seen.screen = await evaluate(TUI_SCREEN);
           return;
         }
         await type('[plan:' + id + '] run the plan');
+        const asked = Date.now();
         await press('Enter');
         await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
+        seen.answerMs = Date.now() - asked;
         seen.screen = await evaluate(TUI_SCREEN);
         seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
         if (plan.checkPage) {
@@ -48,6 +53,7 @@ group('fx-corpus-deployed', async () => {
     const answered = result.screen.includes(plan.answer);
     check('deployed site: fx runs the ' + id + ' plan: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ shell: result.shell, welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 200)), tail: result.screen.split('\\n').filter((line) => line.trim()).slice(-6) }));
     check('deployed site: no __thebird request answers 4xx during the ' + id + ' plan', (results[id].bad ?? []).length === 0, JSON.stringify(results[id].bad ?? []));
+    check('deployed site: timing for the ' + id + ' plan', true, JSON.stringify({ shellMs: result.shellMs, welcomeMs: result.welcomeMs, answerMs: result.answerMs }));
     if (plan.checkPage) {
       const page = JSON.parse(result.page ?? 'null') ?? {};
       check('deployed site: the ' + id + ' page is served at sites/showcase/ and shown in the web servers panel', page.served === true && page.shell === true, JSON.stringify(page));

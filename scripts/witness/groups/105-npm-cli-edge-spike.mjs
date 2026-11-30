@@ -17,7 +17,7 @@ const BOOT = [
 
 const ENV = { HOME: '/workspace/.home', USERPROFILE: '/workspace/.home', TMPDIR: '/workspace/.tmp' };
 
-const PAGE = 'globalThis.__npmSpike = null; (async () => { const out = { steps: [] }; const step = (name, value) => out.steps.push({ name, value }); try {' +
+const PAGE = 'globalThis.__npmSpike = null; (async () => { const t0 = performance.now(); const out = { steps: [] }; const step = (name, value) => out.steps.push({ name, value, atMs: Math.round(performance.now() - t0) }); try {' +
   " const text = await (await fetch('web/vendor/npm-cli/bundle.json')).text();" +
   " await THEBIRD_EDGE.fs.writeText('/workspace/.npm-cli-bundle.json', text);" +
   ' await THEBIRD_EDGE.fs.writeText(\'/workspace/.bootstrap.js\', ' + JSON.stringify(BOOT) + ');' +
@@ -26,7 +26,7 @@ const PAGE = 'globalThis.__npmSpike = null; (async () => { const out = { steps: 
   " await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });" +
   " step('init', await THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env: " + JSON.stringify(ENV) + ' }));' +
   " step('pkg', await THEBIRD_EDGE.fs.readText('/workspace/proj/package.json').catch((error) => 'missing: ' + String(error)));" +
-  ' } catch (error) { out.error = String(error?.stack ?? error).slice(0, 800); } globalThis.__npmSpike = JSON.stringify(out); })(); 0';
+  ' } catch (error) { out.error = String(error?.stack ?? error).slice(0, 800); } out.marks = THEBIRD_EDGE.marks; out.totalMs = Math.round(performance.now() - t0); globalThis.__npmSpike = JSON.stringify(out); })(); 0';
 
 group('npm-cli-edge-spike', async () => {
   const relay = await getRelay();
@@ -49,7 +49,8 @@ group('npm-cli-edge-spike', async () => {
   const boot = step('bootstrap');
   const version = step('version');
   const init = step('init');
-  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', boot?.exitCode === 0 && String(boot?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ boot, error: result.error ?? null }));
+  const timing = JSON.stringify({ totalMs: result.totalMs, marks: result.marks, steps: (result.steps ?? []).map((entry) => ({ name: entry.name, atMs: entry.atMs })) });
+  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', boot?.exitCode === 0 && String(boot?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ boot, error: result.error ?? null, timing }));
   check('edge: the real npm CLI prints its version with a home directory', version?.exitCode === 0 && (version?.stdout ?? '').trim() === '12.2.0', JSON.stringify({ version, error: result.error ?? null }));
   check('edge: npm init -y writes package.json in the sandbox project', init?.exitCode === 0 && String(step('pkg') ?? '').includes('"name"'), JSON.stringify({ init, pkg: String(step('pkg') ?? '').slice(0, 200), error: result.error ?? null }));
 });
