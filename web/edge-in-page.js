@@ -5,6 +5,8 @@ import { endpoint } from './thebird-base.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
 
+const withDeadline = (promise, ms, message) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
 const readAll = async (response, expected) => {
@@ -62,7 +64,7 @@ const load = async () => {
   const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
   mark('sdk');
   const wasmer = new sdk.Wasmer();
-  const sandbox = await wasmer.sandboxes.create({ packages: [webc], network: { mode: 'wisp', url: wispUrl() } });
+  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc], network: { mode: 'wisp', url: wispUrl() } }), 120000, 'edge sandbox did not start within 120 s');
   mark('ready');
   status.fs = sandbox.fs;
   status.wasmer = wasmer;

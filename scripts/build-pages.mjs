@@ -6,6 +6,7 @@ import { vendorBashkit } from './vendor-bashkit.mjs';
 import { vendorFx } from './vendor-fx.mjs';
 import { vendorFloosie } from './vendor-floosie.mjs';
 import { vendorEdge } from './vendor-edge.mjs';
+import { vendorNpmCli } from './vendor-npm-cli.mjs';
 import { packSiteBrotli, verifySiteBrotli } from './pack-site-brotli.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,6 +16,7 @@ export async function buildPages(out = join(root, '_site')) {
   if (!existsSync(join(root, 'web', 'vendor', 'fx', 'fx-core.wasm'))) await vendorFx();
   if (!existsSync(join(root, 'web', 'vendor', 'floosie', 'browser.js'))) await vendorFloosie();
   if (!existsSync(join(root, 'web', 'vendor', 'edge', 'manifest.json'))) await vendorEdge();
+  if (!existsSync(join(root, 'web', 'vendor', 'npm-cli', 'bundle.json'))) vendorNpmCli();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(join(root, 'web'), join(out, 'web'), { recursive: true, filter: (source) => !source.startsWith(join(root, 'web', 'vendor', 'floosie')) });

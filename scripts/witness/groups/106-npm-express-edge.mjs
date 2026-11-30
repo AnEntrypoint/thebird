@@ -82,6 +82,7 @@ group('npm-express-edge-spike', async () => {
       seen.state = await evaluate('THEBIRD_EDGE.state');
       if (seen.state !== 'ready') {
         console.log('EXPRESS-SPIKE engine ' + seen.state + ' error: ' + await evaluate('String(THEBIRD_EDGE.error ?? "")') + ' marks: ' + await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)'));
+        for (const line of JSON.parse(await evaluate("JSON.stringify(performance.getEntriesByType('resource').filter((entry) => entry.responseStatus >= 400 || entry.responseStatus === 0).map((entry) => entry.responseStatus + ' ' + entry.name))"))) console.log('EXPRESS-SPIKE resource-error ' + line);
         return;
       }
       await evaluate('globalThis.__express = null; (' + pageExpress.toString() + ')(' + JSON.stringify(BOOT) + ', ' + JSON.stringify(ENV) + ', ' + JSON.stringify(HANDLER_PROBE) + ').then((value) => { globalThis.__express = JSON.stringify(value); }, (error) => { globalThis.__express = JSON.stringify({ error: String(error?.message ?? error) }); }); 0');
