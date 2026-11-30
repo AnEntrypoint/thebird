@@ -115,6 +115,17 @@ export { SHIM_SOURCE };
 
 const FORBIDDEN_REPLY = /^(content-encoding|content-length|transfer-encoding)$/i;
 
+const SAFE_REQUEST_HEADERS = new Set(['accept', 'accept-language', 'content-language', 'content-type']);
+
+export const safeRequestHeaders = (headers = {}) => {
+  const kept = {};
+  for (const [key, value] of Object.entries(headers)) {
+    const name = key.toLowerCase();
+    if (SAFE_REQUEST_HEADERS.has(name)) kept[name] = name === 'accept' ? '*/*' : String(value);
+  }
+  return kept;
+};
+
 const bytesToBase64 = (bytes) => {
   let text = '';
   for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
@@ -125,13 +136,7 @@ const base64ToBytes = (encoded) => Uint8Array.from(atob(encoded), (char) => char
 
 export const handleHttpRequest = async (request, fetchImpl = fetch) => {
   try {
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(request.headers ?? {})) {
-      try {
-        headers.set(key, value);
-      } catch {
-      }
-    }
+    const headers = new Headers(safeRequestHeaders(request.headers));
     const init = { method: request.method, headers, redirect: 'follow' };
     if (request.body && request.method !== 'GET' && request.method !== 'HEAD') init.body = base64ToBytes(request.body);
     const response = await fetchImpl(request.url, init);

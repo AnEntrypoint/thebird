@@ -14,6 +14,7 @@ const PROBE = [
   "(async () => {",
   "  console.log('plain-get ' + await new Promise((resolve) => https.get('https://registry.npmjs.org/express', (res) => { let body = ''; res.on('data', (chunk) => { body += chunk; }); res.on('end', () => resolve('status ' + res.statusCode + ' name ' + (JSON.parse(body).name ?? 'none'))); }).on('error', (error) => resolve('error ' + error.message))));",
   "  console.log('agent-request ' + await get({ protocol: 'https:', hostname: 'registry.npmjs.org', path: '/express', agent: new https.Agent({ keepAlive: false }) }));",
+  "  console.log('npm-headers ' + await get({ protocol: 'https:', hostname: 'registry.npmjs.org', path: '/express', headers: { 'npm-command': 'install', 'npm-session': 'a1b2c3', 'user-agent': 'npm/11.21.3 node/v24.1.0', 'pacote-req-type': 'packument', 'pacote-pkg-id': 'registry:express', accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*', authorization: 'Bearer token' } }));",
   "})();",
 ].join('\n');
 
@@ -34,5 +35,5 @@ group('edge-https-probe', async () => {
   });
   const result = seen.result ? JSON.parse(seen.result) : {};
   console.log('HTTPS-PROBE ' + JSON.stringify(result).slice(0, 1500));
-  check('edge: a plain https.get and an https.request with an agent both reach the registry and read express', /plain-get status 200 name express/.test(result.stdout ?? '') && /agent-request status 200 name express/.test(result.stdout ?? ''), JSON.stringify(result).slice(0, 1200));
+  check('edge: a plain https.get and an https.request with an agent both reach the registry and read express', /plain-get status 200 name express/.test(result.stdout ?? '') && /agent-request status 200 name express/.test(result.stdout ?? '') && /npm-headers status 200 name express/.test(result.stdout ?? ''), JSON.stringify(result).slice(0, 1200));
 });
