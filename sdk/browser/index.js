@@ -1,4 +1,4 @@
-const at = (path) => new URL(path, new URL('../../', import.meta.url)).href;
+const at = (path) => new URL(path, document.baseURI).href;
 const api = {
   async registry() { return (await fetch(at('__thebird/registry'))).json(); },
   async settings(id) { return (await fetch(at('sites/' + id + '/settings'))).json(); },
