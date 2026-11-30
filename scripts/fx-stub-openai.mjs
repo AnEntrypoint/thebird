@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { PLANS } from './fx-corpus-plans.mjs';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
 
@@ -17,6 +18,16 @@ const chunk = (delta, finishReason = null) => ({ id: 'chatcmpl-stub', object: 'c
 const frame = (value) => `data: ${JSON.stringify(value)}\n\n`;
 
 export function plan({ messages, tools }) {
+  const planId = lastUserText(messages).match(/\[plan:([\w-]+)\]/)?.[1];
+  if (planId && PLANS[planId]) {
+    const { steps, answer } = PLANS[planId];
+    const done = messages.slice(lastUserIndex(messages) + 1).filter((message) => message?.role === 'tool').length;
+    if (done < steps.length) {
+      const name = tools.find((tool) => (tool.function?.name ?? tool.name) === 'bash')?.function?.name ?? 'bash';
+      return { frames: [chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_plan_' + done, type: 'function', function: { name, arguments: JSON.stringify({ command: steps[done].command }) } }] }), chunk({}, 'tool_calls')], mode: 'plan' };
+    }
+    return { frames: [chunk({ role: 'assistant', content: answer }), chunk({}, 'stop')], mode: 'answer' };
+  }
   if (answered(messages)) {
     return { frames: [chunk({ role: 'assistant', content: 'tool-result=seen' }), chunk({}, 'stop')], mode: 'answer' };
   }
@@ -56,7 +67,7 @@ export function startFxStubOpenAi({ host = '127.0.0.1' } = {}) {
       }
       const messages = Array.isArray(request.messages) ? request.messages : [];
       const { frames, mode } = plan({ messages, tools: request.tools ?? [] });
-      const record = { mode, framesWritten: 0, completed: false, cut: false };
+      const record = { mode, framesWritten: 0, completed: false, cut: false, toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)) };
       streams.push(record);
       res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
       const cutMidCall = mode === 'mid-call' && frames.length > 2;
