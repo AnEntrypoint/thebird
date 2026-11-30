@@ -72,7 +72,8 @@ const pageExpress = async (boot, env, handlerProbe) => {
 group('npm-express-edge-spike', async () => {
   const relay = await getRelay();
   const seen = { printed: 0 };
-  await runAt(relay.url + '?edge=1', {
+  const spikeUrl = process.env.SPIKE_LIVE ? 'https://anentrypoint.github.io/thebird/?edge=1' : relay.url + '?edge=1';
+  await runAt(spikeUrl, {
     label: 'npm-express-edge-spike',
     timeoutMs: 1500000,
     interact: async ({ evaluate, settle }) => {
