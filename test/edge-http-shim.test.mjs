@@ -16,11 +16,12 @@ const NPM_HEADERS = {
 test('npm request headers that are not CORS-safelisted are not sent from the page', () => {
   const kept = safeRequestHeaders(NPM_HEADERS);
   assert.deepEqual(Object.keys(kept).sort(), ['accept', 'content-type']);
-  assert.equal(kept.accept, '*/*');
+  assert.equal(kept.accept, 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*');
   assert.equal(kept['content-type'], 'application/json');
 });
 
 test('the safelisted header names are kept in lower case and nothing else is added', () => {
-  assert.deepEqual(safeRequestHeaders({ Accept: 'text/plain', 'Accept-Language': 'en' }), { accept: '*/*', 'accept-language': 'en' });
+  assert.deepEqual(safeRequestHeaders({ Accept: 'text/plain', 'Accept-Language': 'en' }), { accept: 'text/plain', 'accept-language': 'en' });
+  assert.deepEqual(safeRequestHeaders({ accept: 'a"b' }), { accept: '*/*' });
   assert.deepEqual(safeRequestHeaders({}), {});
 });

@@ -132,13 +132,15 @@ export { SHIM_SOURCE };
 
 const FORBIDDEN_REPLY = /^(content-encoding|content-length|transfer-encoding)$/i;
 
+const acceptValue = (value) => (/["():<>?@[\\\]{}]/.test(String(value)) ? '*/*' : String(value));
+
 const SAFE_REQUEST_HEADERS = new Set(['accept', 'accept-language', 'content-language', 'content-type']);
 
 export const safeRequestHeaders = (headers = {}) => {
   const kept = {};
   for (const [key, value] of Object.entries(headers)) {
     const name = key.toLowerCase();
-    if (SAFE_REQUEST_HEADERS.has(name)) kept[name] = name === 'accept' ? '*/*' : String(value);
+    if (SAFE_REQUEST_HEADERS.has(name)) kept[name] = name === 'accept' ? acceptValue(value) : String(value);
   }
   return kept;
 };
