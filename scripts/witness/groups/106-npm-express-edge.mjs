@@ -79,7 +79,10 @@ group('npm-express-edge-spike', async () => {
       seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
       seen.state = await evaluate('THEBIRD_EDGE.state');
-      if (seen.state !== 'ready') return;
+      if (seen.state !== 'ready') {
+        console.log('EXPRESS-SPIKE engine ' + seen.state + ' error: ' + await evaluate('String(THEBIRD_EDGE.error ?? "")') + ' marks: ' + await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)'));
+        return;
+      }
       await evaluate('globalThis.__express = null; (' + pageExpress.toString() + ')(' + JSON.stringify(BOOT) + ', ' + JSON.stringify(ENV) + ', ' + JSON.stringify(HANDLER_PROBE) + ').then((value) => { globalThis.__express = JSON.stringify(value); }, (error) => { globalThis.__express = JSON.stringify({ error: String(error?.message ?? error) }); }); 0');
       const deadline = Date.now() + 1380000;
       while (Date.now() < deadline) {
