@@ -71,7 +71,7 @@ async function cachedBundle(cache) {
 }
 
 function decodeBundle(compressed) {
-  decoder ??= init().catch((err) => {
+  decoder ??= init(new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url)).catch((err) => {
     decoder = null;
     throw err;
   });

@@ -44,6 +44,12 @@ group('fx-openai-tool-stream', async () => {
       },
     });
     result.invalidOsc = run.logs.filter((line) => line.includes('invalid OSC')).length;
+    if (!result.welcome) {
+      console.log('FX-LAUNCH-BEGIN ' + mode);
+      for (const line of run.logs) console.log('FX-LAUNCH ' + line.slice(0, 600));
+      console.log('FX-LAUNCH-SCREEN ' + JSON.stringify(result.screen));
+      console.log('FX-LAUNCH-END');
+    }
     result.stream = stub.streams.slice(before);
     cases[mode] = result;
   };
