@@ -10,3 +10,4 @@ web/vendor/bashkit/
 _site/
 .playwriter/
 web/vendor/edge/
+web/vendor/npm-cli/
