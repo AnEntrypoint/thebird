@@ -66,9 +66,9 @@ const load = async () => {
   status.fs = sandbox.fs;
   status.wasmer = wasmer;
   status.webc = webc;
-  status.spawn = (argv) => sandbox.command('node', argv).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
-  status.run = async (args) => {
-    const proc = await status.spawn(args);
+  status.spawn = (argv, options = {}) => sandbox.command('node', argv, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+  status.run = async (args, options = {}) => {
+    const proc = await status.spawn(args, options);
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
@@ -95,7 +95,7 @@ const engine = {
   get fs() {
     return status.fs;
   },
-  spawn: (argv) => status.spawn(argv),
+  spawn: (argv, options) => status.spawn(argv, options),
 };
 
 export const edgeBridge = createEdgeBridge(engine);

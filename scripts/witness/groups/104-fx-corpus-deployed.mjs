@@ -11,7 +11,7 @@ group('fx-corpus-deployed', async () => {
   for (const [id, plan] of Object.entries(PLANS)) {
     const seen = { welcome: false, screen: '' };
     const banner = "['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))";
-    await runAt(LIVE, {
+    const run = await runAt(LIVE, {
       label: 'deployed-' + id,
       timeoutMs: 900000,
       initScript: stubScript + '\n' + providerInit(),
@@ -38,6 +38,7 @@ group('fx-corpus-deployed', async () => {
       },
     });
     const records = JSON.parse(seen.records ?? '[]');
+    seen.bad = (run.logs ?? []).filter((line) => / net-response /.test(line) && line.includes('__thebird') && Number(line.split(' ')[4]) >= 400).map((line) => line.slice(0, 200));
     const last = records.at(-1);
     results[id] = { ...seen, tools: last?.toolMessages ?? [], requests: records.length };
   }
@@ -46,6 +47,7 @@ group('fx-corpus-deployed', async () => {
     const missing = plan.steps.map((step, index) => ({ index, missing: step.expect.filter((text) => !(result.tools[index] ?? '').includes(text)) })).filter((entry) => entry.missing.length > 0);
     const answered = result.screen.includes(plan.answer);
     check('deployed site: fx runs the ' + id + ' plan: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ shell: result.shell, welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 200)), tail: result.screen.split('\\n').filter((line) => line.trim()).slice(-6) }));
+    check('deployed site: no __thebird request answers 4xx during the ' + id + ' plan', (results[id].bad ?? []).length === 0, JSON.stringify(results[id].bad ?? []));
     if (plan.checkPage) {
       const page = JSON.parse(result.page ?? 'null') ?? {};
       check('deployed site: the ' + id + ' page is served at sites/showcase/ and shown in the web servers panel', page.served === true && page.shell === true, JSON.stringify(page));
