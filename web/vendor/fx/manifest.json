@@ -1,15 +1,15 @@
 {
   "generator": "scripts/vendor-fx.mjs",
-  "source": "fx 3da41e8f",
+  "source": "fx f88f3111",
   "sdkApiVersion": 2,
   "wasm": {
     "name": "fx-core.wasm",
-    "sha256": "0b0199fb52cbd885be8bc4b644c5b77eacb853df2590f881d1d28956f479c6af"
+    "sha256": "c1b98f9fe235021e45e67ba0e56235e054d373e871f18cf8f50ca564016e4cf9"
   },
   "term": {
     "name": "fx-term.wasm",
     "surface": "term",
-    "sha256": "b190c26722681f4448d7c30dd95d2b40500267aa56fed1d5f05b62505bef0f2f"
+    "sha256": "8c8fb9cebd983f395dca0273976291911a893d4a8d59df0792278cf0d0919a7c"
   },
   "modules": [
     {
