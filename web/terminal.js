@@ -34,8 +34,9 @@ import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
 import { registerFxProgressStatus } from './fx-program-status.js';
+import { trackServiceWorker } from './thebird-base.js';
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
+trackServiceWorker(navigator.serviceWorker ? navigator.serviceWorker.register('sw.js', { type: 'module' }).then(() => navigator.serviceWorker.ready).then(() => true, () => false) : Promise.resolve(false));
 const params = new URLSearchParams(location.search);
 const term = new Terminal({
   cursorBlink: true,
