@@ -153,15 +153,21 @@ const bytesToBase64 = (bytes) => {
 
 const base64ToBytes = (encoded) => Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
 
-export const handleHttpRequest = async (request, fetchImpl = fetch) => {
+const TARBALL = /\/-\/[^/?#]+\.tgz(?:[?#]|$)/;
+const TARBALL_CACHE = 'thebird-npm-tarballs';
+
+export const handleHttpRequest = async (request, fetchImpl = fetch, cacheStore = globalThis.caches) => {
   try {
     const headers = new Headers(safeRequestHeaders(request.headers));
     const init = { method: request.method, headers, redirect: 'follow' };
     if (request.body && request.method !== 'GET' && request.method !== 'HEAD') init.body = base64ToBytes(request.body);
+    const cache = cacheStore && request.method === 'GET' && TARBALL.test(request.url) ? await cacheStore.open(TARBALL_CACHE) : null;
     const began = performance.now();
-    const response = await fetchImpl(request.url, init);
+    const hit = cache ? await cache.match(request.url) : undefined;
+    const response = hit ?? await fetchImpl(request.url, init);
     const fetched = performance.now();
     const bytes = new Uint8Array(await response.arrayBuffer());
+    if (cache && !hit && response.ok) await cache.put(request.url, new Response(bytes.slice(), { status: 200, headers: { 'content-type': response.headers.get('content-type') ?? 'application/octet-stream' } }));
     const read = performance.now();
     const replyHeaders = {};
     response.headers.forEach((value, key) => {
