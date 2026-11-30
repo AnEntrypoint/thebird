@@ -28,6 +28,11 @@ group('fx-corpus', async () => {
         await press('Enter');
         await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
         seen.screen = await evaluate(TUI_SCREEN);
+        if (plan.checkPage) {
+          await evaluate('globalThis.__pageCheck = null; ' + plan.checkPage + '; 0');
+          await settle('globalThis.__pageCheck !== null', 60000);
+          seen.page = await evaluate('globalThis.__pageCheck');
+        }
       },
     });
     const streams = stub.streams.slice(before);
@@ -40,5 +45,9 @@ group('fx-corpus', async () => {
     const missing = plan.steps.map((step, index) => ({ index, missing: step.expect.filter((text) => !(result.tools[index] ?? '').includes(text)) })).filter((entry) => entry.missing.length > 0);
     const answered = result.screen.includes(plan.answer);
     check('fx runs the ' + id + ' plan in the page: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 240)), tail: result.screen.split('\n').filter((line) => line.trim()).slice(-6) }));
+    if (plan.checkPage) {
+      const page = JSON.parse(result.page ?? 'null') ?? {};
+      check('the ' + id + ' page is served at sites/showcase/ and shown in the web servers panel', page.served === true && page.shell === true, JSON.stringify(page));
+    }
   }
 });

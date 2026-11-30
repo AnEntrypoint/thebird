@@ -23,8 +23,11 @@ export function plan({ messages, tools }) {
     const { steps, answer } = PLANS[planId];
     const done = messages.slice(lastUserIndex(messages) + 1).filter((message) => message?.role === 'tool').length;
     if (done < steps.length) {
-      const name = tools.find((tool) => (tool.function?.name ?? tool.name) === 'bash')?.function?.name ?? 'bash';
-      return { frames: [chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_plan_' + done, type: 'function', function: { name, arguments: JSON.stringify({ command: steps[done].command }) } }] }), chunk({}, 'tool_calls')], mode: 'plan' };
+      const step = steps[done];
+      const toolName = step.tool ?? 'bash';
+      const name = tools.find((tool) => (tool.function?.name ?? tool.name) === toolName)?.function?.name ?? toolName;
+      const args = step.args ?? { command: step.command };
+      return { frames: [chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_plan_' + done, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }), chunk({}, 'tool_calls')], mode: 'plan' };
     }
     return { frames: [chunk({ role: 'assistant', content: answer }), chunk({}, 'stop')], mode: 'answer' };
   }

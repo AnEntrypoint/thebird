@@ -81,5 +81,29 @@ export const PLANS = {
       }
     ],
     "answer": "SCRIPT-DONE"
+  },
+  "showcase": {
+    "steps": [
+      {
+        "command": "mkdir -p /workspace/showcase && cat > /workspace/showcase/index.html << 'EOF'\n<!doctype html>\n<html><head><title>Showcase</title></head>\n<body><h1>Showcase page</h1></body></html>\nEOF\ncat /workspace/showcase/index.html",
+        "expect": [
+          "Showcase page"
+        ]
+      },
+      {
+        "tool": "thebird_register",
+        "args": {
+          "id": "showcase",
+          "title": "Showcase",
+          "description": "a page made by fx",
+          "dir": "/workspace/showcase"
+        },
+        "expect": [
+          "showcase"
+        ]
+      }
+    ],
+    "answer": "SHOW-DONE",
+    "checkPage": "fetch('sites/showcase/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: (document.getElementById('webserver-shell')?.textContent ?? '').includes('showcase') }); }, (error) => { globalThis.__pageCheck = JSON.stringify({ error: String(error) }); })"
   }
 };

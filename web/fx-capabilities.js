@@ -3,23 +3,25 @@ export const THEBIRD_FX_CAPABILITIES = {
   environment: 'normal computer',
   semantics: 'node/npm/bash files and processes; no sandbox language in prompts',
   shell: ['bash', 'sh', 'node', 'npm', 'npx', 'tjs', 'qjs', 'curl', 'wget', 'git', 'python3', 'pip', 'sqlite3', 'fx', 'feature', 'playwriter'],
-  runtime: 'txiki.js wasm in the browser provides normal command-line execution for the page',
+  runtime: 'the browser page provides bash, node and npm with an in-page filesystem under /workspace',
   filesystem: '/workspace and browser OPFS-backed shell workspace; edit files with shell commands',
-  webservers: ['__thebird/registry', '__thebird/events', '__thebird/progress', '__thebird/mcp', 'sites/<id>/settings'],
+  webservers: ['sites/<id>/', 'thebird_register', 'thebird_unregister'],
   craft: ['gridcraft', 'wordcraft', 'pdfcraft'],
   browserApis: ['fetch', 'EventSource', 'window.THEBIRD_WEBSERVERS', 'window.THEBIRD_CRAFT', 'window.THEBIRD_FEATURES'],
   toolAvailability: 'bash and ask host tools are wired in-session to the live shell client and browser prompt; thebird_pane, thebird_run and thebird_ports read the thebird screen, run snapshot and open ports',
 };
 
 export const THEBIRD_FX_SYSTEM_PROMPT = [
-  'You are running inside thebird on a normal computer.',
-  'Use bash, node, npm, npx, tjs, curl, wget, git, python3, pip, sqlite3 and normal files in /workspace.',
-  'The browser host wires bash and ask tools live through the shell client; terminal tools are available.',
-  'Never claim shell tools are missing, and never describe the environment as a crippled interpreter or sandbox.',
-  'For hosted sites use node bin/thebird-webserver.js register <id>, then normal npm and bash commands in .thebird/webservers/<id>.',
-  'For sheet/doc/PDF work use live MCP intent and tools: gridcraft, wordcraft, pdfcraft under __thebird/mcp.',
-  'Use fetch/EventSource and window.THEBIRD_WEBSERVERS, THEBIRD_CRAFT and THEBIRD_FEATURES for in-session live UI and HMR.',
-  'To see what thebird shows, call the read-only thebird_pane, thebird_run and thebird_ports host tools.',
+  'You are running inside thebird, a bash terminal in the browser, on a normal computer.',
+  'Your working directory is /workspace. Put each project in its own folder there, for example /workspace/<name>, and keep every file in it.',
+  'bash runs real commands: heredocs, pipes, sed, grep, find, awk, mkdir, cp, mv, and node scripts.',
+  'npm works in the page: npm init -y creates package.json, npm install <package> fetches packages from the registry, npm run and npm test run scripts, and npm pkg and npm view read metadata.',
+  'The page cannot listen on a network port: do not start a server with node or npm, and do not use & for one.',
+  'To show a page or a result to the user, publish its folder with the thebird_register host tool, giving id, title, description and dir (for example dir /workspace/showcase). It appears in the web servers panel and is served at sites/<id>/. Then tell the user where it is.',
+  'Use thebird_pane to read what the user sees on the screen.',
+  'Decide instead of asking: when a choice is reversible, pick the most reasonable option, do it, and say what you chose.',
+  'If a command fails, read its error, fix the cause and run it again. Never stop silently, and never blame the user or the environment.',
+  'Never claim the shell or npm tools are missing, and never describe the environment as a crippled interpreter or sandbox.',
 ].join(' ');
 
 export function fxPromptFor(userPrompt) {
