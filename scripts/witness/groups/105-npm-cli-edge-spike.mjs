@@ -67,6 +67,7 @@ group('npm-cli-edge-spike', async () => {
   const run = await runAt(relay.url + '?edge=1', {
     label: 'npm-cli-edge-spike',
     timeoutMs: 900000,
+    initScript: "(() => { const sw = navigator.serviceWorker; if (sw) { const register = sw.register.bind(sw); sw.register = (url, options) => { (window.__swLog ??= []).push('register ' + String(url)); return register(url, options).catch((error) => { (window.__swLog ??= []).push('register FAILED ' + String(url) + ': ' + String(error)); throw error; }); }; } const Native = window.Worker; window.Worker = function (url, options) { (window.__workerLog ??= []).push('worker ' + String(url)); return new Native(url, options); }; window.Worker.prototype = Native.prototype; })();",
     interact: async ({ evaluate, settle }) => {
       seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
@@ -78,6 +79,8 @@ group('npm-cli-edge-spike', async () => {
         console.log('NPM-SPIKE served: ' + seen.urls);
         seen.entries = await evaluate("JSON.stringify(performance.getEntriesByType('resource').filter((e) => (e.responseStatus ?? 0) >= 400 || /wasm|worker|webc|snippet|sdk-|engine/i.test(e.name)).map((e) => [e.name, e.initiatorType, e.responseStatus]))");
         console.log('NPM-SPIKE resources: ' + seen.entries);
+        seen.calls = await evaluate('JSON.stringify([window.__swLog ?? [], window.__workerLog ?? []])');
+        console.log('NPM-SPIKE sw and worker calls: ' + seen.calls);
         console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError + ' marks: ' + seen.marks);
         return;
       }
