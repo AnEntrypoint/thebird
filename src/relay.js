@@ -29,12 +29,18 @@ function staticFile(pathname) {
   return null;
 }
 
+const PASSTHROUGH_WORKER = "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));\n";
+
 async function serve(handler, req, res) {
   const pathname = new URL(req.url, 'http://relay').pathname;
   if (await handler.route(req, res, pathname)) return;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { allow: 'GET, HEAD' });
     return res.end('method not allowed');
+  }
+  if (pathname === '/sw.js' && !staticFile(pathname)) {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(req.method === 'HEAD' ? undefined : PASSTHROUGH_WORKER);
   }
   const file = staticFile(pathname);
   if (!file) {

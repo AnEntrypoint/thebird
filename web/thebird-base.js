@@ -3,8 +3,6 @@ const READY_CAP_MS = 30000;
 
 const registerWorker = async () => {
   if (!globalThis.navigator?.serviceWorker) return false;
-  const probe = await fetch(new URL('sw.js', base), { method: 'HEAD', cache: 'no-cache' }).catch(() => null);
-  if (!probe?.ok) return false;
   return navigator.serviceWorker.register(new URL('sw.js', base), { type: 'module', scope: base.pathname }).then(() => navigator.serviceWorker.ready).then(() => true, () => false);
 };
 
