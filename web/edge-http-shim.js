@@ -87,6 +87,12 @@ class ClientRequest extends EventEmitter {
       response.socket = fakeSocket();
       response.connection = response.socket;
       response.complete = true;
+      response.trailers = {};
+      response.rawTrailers = [];
+      response.httpVersion = '1.1';
+      response.httpVersionMajor = 1;
+      response.httpVersionMinor = 1;
+      response.readable = true;
       response.push(Buffer.from(reply.body, 'base64'));
       response.push(null);
       response.once('end', () => { process.stderr.write('SHIM trace end ' + this.url + '\n'); response.emit('close'); });
