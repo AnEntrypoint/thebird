@@ -53,7 +53,7 @@ group('fx-openai-tool-stream', async () => {
   await stub.close();
 
   const has = (mode, text) => cases[mode].screen.includes(text);
-  const summary = (mode) => JSON.stringify({ welcome: cases[mode].welcome, stream: cases[mode].stream, retriesAfterCtrlC: cases[mode].retriesAfterCtrlC, tail: cases[mode].screen.split('\n').filter((line) => line.trim()).slice(-6) });
+  const summary = (mode) => JSON.stringify({ welcome: cases[mode].welcome, stream: cases[mode].stream, retriesAfterCtrlC: cases[mode].retriesAfterCtrlC, tail: (cases[mode].screen ?? '').split('\n').filter((line) => line.trim()).slice(-6) });
   check('fx completes a tool-call turn against an OpenAI-compatible stream: the tool result reaches the model and the answer prints, with no incomplete stream and no interrupted tool call', cases.none.welcome && has('none', ANSWER) && !has('none', INCOMPLETE) && !has('none', INTERRUPTED), summary('none'));
   check('a stream that ends after its finish_reason, without [DONE], completes the turn', cases['after-finish'].welcome && has('after-finish', ANSWER) && !has('after-finish', INCOMPLETE), summary('after-finish'));
   check('a stream cut inside a tool call is reported as an error, not a silent stop', cases['mid-call'].welcome && (has('mid-call', INCOMPLETE) || has('mid-call', INTERRUPTED) || has('mid-call', GATEWAY_RETRY)), summary('mid-call'));

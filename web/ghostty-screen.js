@@ -173,14 +173,15 @@ const latin1 = (bytes) => {
   return text;
 };
 
-export const splitProgramStatus = (bytes) => {
-  const text = latin1(bytes);
+export const splitProgramStatus = (data) => {
+  const text = typeof data === 'string' ? data : latin1(data);
   const payloads = [];
   const visible = text.replace(PROGRAM_STATUS, (_, payload) => {
     payloads.push(payload);
     return '';
   });
-  return { bytes: visible === text ? bytes : Uint8Array.from(visible, (char) => char.charCodeAt(0)), payloads };
+  if (visible === text) return { data, payloads };
+  return { data: typeof data === 'string' ? visible : Uint8Array.from(visible, (char) => char.charCodeAt(0)), payloads };
 };
 
 export function ghosttyAdapter(term, screen, onProgramStatus = () => {}) {
@@ -207,9 +208,9 @@ export function ghosttyAdapter(term, screen, onProgramStatus = () => {}) {
   });
   return {
     write(bytes) {
-      const { bytes: visible, payloads } = splitProgramStatus(bytes);
+      const { data, payloads } = splitProgramStatus(bytes);
       for (const payload of payloads) onProgramStatus(payload);
-      screen.write(visible);
+      screen.write(data);
       schedule();
     },
     onData: adapter.onData,

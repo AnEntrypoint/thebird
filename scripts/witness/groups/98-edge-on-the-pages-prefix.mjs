@@ -50,4 +50,6 @@ group('edge-on-the-pages-prefix', async () => {
   check('edge: the engine loads on the Pages prefix, which is not cross-origin isolated', seen.state !== undefined && JSON.parse(seen.state).state === 'ready', JSON.stringify({ isolated: seen.isolated, state: seen.state }));
   check('edge: node -e runs on edge on the Pages prefix', seen.eval?.exitCode === 0 && seen.eval.stdout.trim() === '42', JSON.stringify(seen.eval ?? null));
   check('edge: requests stay under /thebird/ and no tjs.wasm is requested', outside.length === 0 && tjs.length === 0, JSON.stringify({ outside: outside.length, tjs: tjs.length }));
+  const failed = served.filter((entry) => entry.status !== 200);
+  check('edge: every request the engine makes is served with its file', failed.length === 0, JSON.stringify({ failed: failed.slice(0, 20), state: seen.state }));
 });
