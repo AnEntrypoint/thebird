@@ -120,6 +120,7 @@ import './witness/groups/101-fx-corpus.mjs';
 import './witness/groups/102-edge-port-spike.mjs';
 import './witness/groups/104-fx-corpus-deployed.mjs';
 import './witness/groups/105-npm-cli-edge-spike.mjs';
+import './witness/groups/106-npm-express-edge.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
