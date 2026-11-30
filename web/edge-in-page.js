@@ -64,6 +64,8 @@ const load = async () => {
   const sandbox = await wasmer.sandboxes.create({ packages: [webc], network: { mode: 'wisp', url: wispUrl() } });
   mark('ready');
   status.fs = sandbox.fs;
+  status.wasmer = wasmer;
+  status.webc = webc;
   status.spawn = (argv) => sandbox.command('node', argv).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
   status.run = async (args) => {
     const proc = await status.spawn(args);

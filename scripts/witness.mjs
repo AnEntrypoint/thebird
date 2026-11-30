@@ -117,6 +117,7 @@ import './witness/groups/96-fx-openai-tool-stream.mjs';
 import './witness/groups/98-edge-on-the-pages-prefix.mjs';
 import './witness/groups/100-shell-live.mjs';
 import './witness/groups/101-fx-corpus.mjs';
+import './witness/groups/102-edge-port-spike.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
