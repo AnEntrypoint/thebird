@@ -1,9 +1,14 @@
 const base = new URL('../', import.meta.url);
 const READY_CAP_MS = 30000;
 
-const workerRegistration = globalThis.navigator?.serviceWorker
-  ? navigator.serviceWorker.register(new URL('sw.js', base), { type: 'module', scope: base.pathname }).then(() => navigator.serviceWorker.ready).then(() => true, () => false)
-  : Promise.resolve(false);
+const registerWorker = async () => {
+  if (!globalThis.navigator?.serviceWorker) return false;
+  const probe = await fetch(new URL('sw.js', base), { method: 'HEAD', cache: 'no-cache' }).catch(() => null);
+  if (!probe?.ok) return false;
+  return navigator.serviceWorker.register(new URL('sw.js', base), { type: 'module', scope: base.pathname }).then(() => navigator.serviceWorker.ready).then(() => true, () => false);
+};
+
+const workerRegistration = registerWorker();
 
 export const baseHref = base.href;
 
