@@ -789,6 +789,98 @@ const findBin = (startDir, pkg, binName) => {
   }
 };
 
+const SUPPORTED_VERBS = ['install', 'ci', 'uninstall', 'ls', 'run', 'init', 'start', 'test', 'exec', 'pkg', 'view'];
+
+const editDistance = (a, b) => {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = above;
+    }
+  }
+  return row[b.length];
+};
+
+const closestVerb = (word) => SUPPORTED_VERBS.map((verb) => [verb, editDistance(word, verb)]).sort((x, y) => x[1] - y[1])[0];
+
+const initCommand = () => {
+  const path = join(cwd, 'package.json');
+  if (isFile(path)) {
+    console.log('package.json already exists');
+    return;
+  }
+  const name = (basename(cwd) || 'project').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+  saveManifest({ name, version: '1.0.0', description: '', main: 'index.js', scripts: { test: 'echo "Error: no test specified" && exit 1' }, keywords: [], author: '', license: 'ISC' });
+  console.log(`wrote ${join(cwd, 'package.json')}`);
+};
+
+const startCommand = (args) => {
+  const scripts = readManifest().scripts ?? {};
+  if (scripts.start === undefined && isFile(join(cwd, 'server.js'))) return runCommandLine('node server.js', args);
+  return runCommand(['start', ...args]);
+};
+
+const execCommand = (args) => runNpx(args[0] === '--' ? args.slice(1) : args);
+
+const getPath = (object, key) => key.split('.').reduce((node, part) => (node === undefined || node === null ? undefined : node[part]), object);
+
+const setPath = (object, key, value) => {
+  const parts = key.split('.');
+  const last = parts.pop();
+  const node = parts.reduce((current, part) => {
+    if (typeof current[part] !== 'object' || current[part] === null) current[part] = {};
+    return current[part];
+  }, object);
+  node[last] = value;
+};
+
+const pkgCommand = ([action, ...rest]) => {
+  const manifest = readManifest();
+  if (action === 'get') {
+    const keys = rest.filter((key) => !key.startsWith('-'));
+    const value = keys.length === 1 ? getPath(manifest, keys[0]) : Object.fromEntries(keys.map((key) => [key, getPath(manifest, key)]));
+    console.log(JSON.stringify(value ?? null, null, 2));
+    return;
+  }
+  if (action === 'set') {
+    for (const assignment of rest) {
+      const at = assignment.indexOf('=');
+      if (at < 0) throw new NpmError(`usage: npm pkg set key=value (got ${assignment})`);
+      const raw = assignment.slice(at + 1);
+      let value = raw;
+      try {
+        value = JSON.parse(raw);
+      } catch {
+        value = raw;
+      }
+      setPath(manifest, assignment.slice(0, at), value);
+    }
+    saveManifest(manifest);
+    return;
+  }
+  throw new NpmError('usage: npm pkg get <key> ... | npm pkg set <key>=<value> ...');
+};
+
+const viewCommand = async ([spec, field]) => {
+  if (spec === undefined) throw new NpmError('usage: npm view <package>[@range] [field]');
+  const { name: pkg } = parseSpec(spec);
+  const meta = await packument(pkg);
+  const latest = meta['dist-tags']?.latest;
+  const version = latest ? meta.versions?.[latest] ?? {} : {};
+  if (field !== undefined) {
+    const value = version[field] ?? meta[field];
+    console.log(typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? ''));
+    return;
+  }
+  console.log(`${meta.name}@${latest ?? ''}`);
+  console.log(version.description ?? meta.description ?? '');
+  console.log(`dist-tags: ${JSON.stringify(meta['dist-tags'] ?? {})}`);
+};
+
 const runNpm = async ([command, ...args]) => {
   if (command === '-v' || command === '--version') {
     console.log(NPM_VERSION);
@@ -799,7 +891,15 @@ const runNpm = async ([command, ...args]) => {
   if (['uninstall', 'remove', 'rm', 'un'].includes(command)) return uninstallCommand(args);
   if (['ls', 'list'].includes(command)) return lsCommand();
   if (['run', 'run-script'].includes(command)) return runCommand(args);
-  throw new NpmError(command === undefined ? 'usage: npm install | ci | uninstall | ls | run | -v' : `unsupported command: ${command}`);
+  if (command === 'init') return initCommand();
+  if (command === 'start') return startCommand(args);
+  if (command === 'test' || command === 't') return runCommand(['test', ...args]);
+  if (command === 'exec' || command === 'x') return execCommand(args);
+  if (command === 'pkg') return pkgCommand(args);
+  if (['view', 'info', 'show'].includes(command)) return viewCommand(args);
+  if (command === undefined) throw new NpmError(`usage: npm <${SUPPORTED_VERBS.join(' | ')}> | -v`);
+  const [verb, distance] = closestVerb(command);
+  throw new NpmError(`unsupported command: ${command}${distance <= 3 ? `; did you mean ${verb}?` : `; supported: ${SUPPORTED_VERBS.join(', ')}`}`);
 };
 
 const runNpx = async ([command, ...args]) => {
