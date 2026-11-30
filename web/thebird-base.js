@@ -1,15 +1,13 @@
 const base = new URL('../', import.meta.url);
 const READY_CAP_MS = 30000;
 
-let workerRegistration = null;
+const workerRegistration = globalThis.navigator?.serviceWorker
+  ? navigator.serviceWorker.register(new URL('sw.js', base), { type: 'module', scope: base.pathname }).then(() => navigator.serviceWorker.ready).then(() => true, () => false)
+  : Promise.resolve(false);
 
 export const baseHref = base.href;
 
 export const endpoint = (path) => new URL(`__thebird/${path}`, base).href;
-
-export const trackServiceWorker = (registration) => {
-  workerRegistration = registration;
-};
 
 const within = (work, ms) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error('the thebird service worker did not take control of this page')), ms);
@@ -25,6 +23,5 @@ const within = (work, ms) => new Promise((resolve, reject) => {
 const controllerOf = (worker) => worker.controller ?? new Promise((resolve) => worker.addEventListener('controllerchange', () => resolve(worker.controller), { once: true }));
 
 export const serverReady = () => {
-  if (workerRegistration === null) return Promise.resolve();
   return within(workerRegistration.then((registered) => (registered ? controllerOf(navigator.serviceWorker) : undefined)), READY_CAP_MS);
 };

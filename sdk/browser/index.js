@@ -7,7 +7,7 @@ const api = {
   async saveSettings(id, values) { await serverReady(); return (await fetch(at('sites/' + id + '/settings'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) })).json(); },
   async mcp(id, method, params = {}) { await serverReady(); return (await fetch(at('__thebird/mcp/' + id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, params }) })).json(); },
   async progress(payload) { await serverReady(); return (await fetch(at('__thebird/progress'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })).json(); },
-  events(handler) { serverReady().then(() => { const source = new EventSource(at('__thebird/events')); source.addEventListener('webservers', (event) => handler(JSON.parse(event.data))); }, () => {}); },
+  events(handler) { serverReady().then(() => { const source = new EventSource(at('__thebird/events')); for (const name of ['webservers', 'registered', 'unregistered']) source.addEventListener(name, (event) => handler(JSON.parse(event.data))); }, () => {}); },
   feature(payload) { return globalThis.THEBIRD_FEATURES?.applyFeatureRequest?.(payload) ?? globalThis.thebird?.applyFeatureRequest?.(payload); },
 };
 globalThis.THEBIRD_WEBSERVERS = api;
