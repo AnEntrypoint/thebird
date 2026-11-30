@@ -76,6 +76,8 @@ group('npm-cli-edge-spike', async () => {
         seen.marks = await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)');
         seen.urls = await evaluate("globalThis.__urlCheck = null; Promise.all(['web/vendor/edge/manifest.json', 'web/vendor/edge/sdk-624318b597cc/dist/index.js', 'web/vendor/edge/sdk-624318b597cc/dist/browser-worker.js', 'web/vendor/edge/sdk-624318b597cc/pkg/wasmer_sdk_js_bg.wasm', 'web/vendor/edge/sdk-624318b597cc/pkg/wasmer_sdk_js.js', 'web/vendor/npm-cli/bundle.json'].map((url) => fetch(url, { method: 'HEAD' }).then((r) => url + ' ' + r.status, (e) => url + ' ' + e))).then((rows) => { globalThis.__urlCheck = JSON.stringify(rows); }); 0"); await settle('globalThis.__urlCheck !== null', 30000); seen.urls = await evaluate('globalThis.__urlCheck');
         console.log('NPM-SPIKE served: ' + seen.urls);
+        seen.entries = await evaluate("JSON.stringify(performance.getEntriesByType('resource').filter((e) => (e.responseStatus ?? 0) >= 400 || /wasm|worker|webc|snippet|sdk-|engine/i.test(e.name)).map((e) => [e.name, e.initiatorType, e.responseStatus]))");
+        console.log('NPM-SPIKE resources: ' + seen.entries);
         console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError + ' marks: ' + seen.marks);
         return;
       }
