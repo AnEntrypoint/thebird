@@ -119,4 +119,5 @@ group('pages-thebird-endpoints', async () => {
   check('pages: state pushes are accepted and the MCP pane tool reads them', page.stateStatus === 200 && page.paneSeesState === true, JSON.stringify({ state: page.stateStatus, pane: page.paneSeesState }));
   check('pages: the MCP endpoints answer, with the three tools', page.mcpStatus === 200 && page.mcpEndpoints === true && page.toolCount === 3, JSON.stringify({ status: page.mcpStatus, tools: page.toolCount }));
   check('pages: events stream the connected event and a progress event', page.eventsConnected === true && page.eventsProgress === true, JSON.stringify({ connected: page.eventsConnected, progress: page.eventsProgress }));
+  check('pages: the service worker script is stamped with a per-build id', readFileSync(join(dir, 'sw.js'), 'utf8').includes("export const BUILD = '"), 'sw.js');
 });

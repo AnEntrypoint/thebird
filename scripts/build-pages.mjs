@@ -31,7 +31,7 @@ export async function buildPages(out = join(root, '_site')) {
   rmSync(join(out, 'package.json'));
   writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('src="web/terminal.js"', 'src="web/terminal.bundle.js"'));
   writeFileSync(join(out, '.nojekyll'), '');
-  writeFileSync(join(out, 'sw.js'), "import './web/package-sw.js';\n");
+  writeFileSync(join(out, 'sw.js'), `export const BUILD = '${new Date().toISOString()}';\nimport './web/package-sw.js';\n`);
   writeFileSync(join(out, 'web', 'features.json'), readFileSync(join(root, 'web', 'features.json')));
   await packSiteBrotli(out, join(out, 'thebird-package.tar.br'));
   verifySiteBrotli(out, join(out, 'thebird-package.json'));
