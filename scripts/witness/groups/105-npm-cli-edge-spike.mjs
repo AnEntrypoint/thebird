@@ -66,7 +66,8 @@ group('npm-cli-edge-spike', async () => {
       seen.state = await evaluate('THEBIRD_EDGE.state');
       seen.edgeError = await evaluate('String(THEBIRD_EDGE.error ?? "")');
       if (seen.state !== 'ready') {
-        console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError);
+        seen.marks = await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)');
+        console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError + ' marks: ' + seen.marks);
         return;
       }
       await evaluate('globalThis.__npmSpike = null; (' + pageSpike.toString() + ')(' + JSON.stringify(BOOT) + ', ' + JSON.stringify(ENV) + ').then((value) => { globalThis.__npmSpike = JSON.stringify(value); }, (error) => { globalThis.__npmSpike = JSON.stringify({ error: String(error?.message ?? error) }); }); 0');
