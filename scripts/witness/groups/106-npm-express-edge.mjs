@@ -55,7 +55,10 @@ const pageExpress = async (boot, env, handlerProbe) => {
       const newest = names.at(-1);
       if (!newest) return 'no npm log files in ' + dir;
       const logText = await THEBIRD_EDGE.fs.readText(dir + '/' + newest);
-      return newest + '\n' + logText.split('\n').slice(-80).join('\n');
+      const logLines = logText.split('\n');
+      const first = logLines.findIndex((line) => /verbose stack|\berror\b/.test(line));
+      const picked = (first >= 0 ? logLines.slice(first, first + 60) : []).concat(['...'], logLines.slice(-40));
+      return newest + '\n' + picked.join('\n');
     });
     await step('require', 120000, () => THEBIRD_EDGE.run(['-e', "console.log(require('/workspace/proj/node_modules/express/package.json').version)"], { cwd: '/workspace/proj', env }));
     await THEBIRD_EDGE.fs.writeText('/workspace/proj/express-handler.js', handlerProbe);
@@ -94,7 +97,8 @@ group('npm-express-edge-spike', async () => {
   const step = (name) => steps[name] ?? null;
   const install = step('install');
   const handler = step('handler');
-  check('edge: npm install express succeeds with the real npm CLI through the page-backed route', install?.exitCode === 0 && step('require')?.exitCode === 0, JSON.stringify({ install: install ?? null, logTail: step('npm-log-tail') ?? null, require: step('require') ?? null, lines: result.lines ?? [] }).slice(0, 4000));
+  if (step('npm-log-tail')) for (const line of String(step('npm-log-tail')).split('\n')) console.log('EXPRESS-NPM-LOG ' + line.slice(0, 400));
+  check('edge: npm install express succeeds with the real npm CLI through the page-backed route', install?.exitCode === 0 && step('require')?.exitCode === 0, JSON.stringify({ logTail: String(step('npm-log-tail') ?? '').slice(0, 2500), install: { exitCode: install?.exitCode, stderr: String(install?.stderr ?? '').slice(0, 300) }, require: step('require') ?? null }));
   check('edge: the installed express answers a JSON route', String(handler?.stdout ?? '').includes('express-json 200 {"steps":3,"done":2,"state":"working"}'), JSON.stringify({ handler: handler ?? null, lines: result.lines ?? [] }).slice(0, 2000));
   check('edge: the express install and handler finish within ten minutes', (result.totalMs ?? Infinity) <= 600000, JSON.stringify({ totalMs: result.totalMs ?? null }));
 });
