@@ -1,4 +1,11 @@
-import { check, getRelay, group, runAt } from '../shared.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { check, getRelay, group, root, runAt } from '../shared.mjs';
+import { verifyVendorNpmCli, vendorNpmCli } from '../../vendor-npm-cli.mjs';
+
+const vendor = (() => { try { return verifyVendorNpmCli(); } catch { return vendorNpmCli(); } })();
+const BUNDLE_FILES = Object.keys(JSON.parse(readFileSync(join(root, 'web', 'vendor', 'npm-cli', 'bundle.json'), 'utf8')).files).length;
+const CLI_VERSION = vendor.manifest.version;
 
 const BOOT = [
   "const fs = require('fs');",
@@ -67,6 +74,8 @@ group('npm-cli-edge-spike', async () => {
       seen.edgeError = await evaluate('String(THEBIRD_EDGE.error ?? "")');
       if (seen.state !== 'ready') {
         seen.marks = await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)');
+        seen.urls = await evaluate("globalThis.__urlCheck = null; Promise.all(['web/vendor/edge/manifest.json', 'web/vendor/edge/sdk-624318b597cc/dist/index.js', 'web/vendor/edge/sdk-624318b597cc/dist/browser-worker.js', 'web/vendor/edge/sdk-624318b597cc/pkg/wasmer_sdk_js_bg.wasm', 'web/vendor/edge/sdk-624318b597cc/pkg/wasmer_sdk_js.js', 'web/vendor/npm-cli/bundle.json'].map((url) => fetch(url, { method: 'HEAD' }).then((r) => url + ' ' + r.status, (e) => url + ' ' + e))).then((rows) => { globalThis.__urlCheck = JSON.stringify(rows); }); 0"); await settle('globalThis.__urlCheck !== null', 30000); seen.urls = await evaluate('globalThis.__urlCheck');
+        console.log('NPM-SPIKE served: ' + seen.urls);
         console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError + ' marks: ' + seen.marks);
         return;
       }
@@ -89,8 +98,8 @@ group('npm-cli-edge-spike', async () => {
   const result = seen.result ? JSON.parse(seen.result) : {};
   const steps = result.steps ?? {};
   const lines = result.lines ?? [];
-  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', steps.unpack?.exitCode === 0 && String(steps.unpack?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ state: seen.state ?? null, edgeError: seen.edgeError ?? null, pageErrors, lines, marks: result.marks ?? null }));
-  check('edge: the real npm CLI prints its version with a home directory', steps.version?.exitCode === 0 && (steps.version?.stdout ?? '').trim() === '12.2.0', JSON.stringify({ version: steps.version ?? null, lines }));
+  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', steps.unpack?.exitCode === 0 && String(steps.unpack?.stdout ?? '').includes('unpacked ' + BUNDLE_FILES), JSON.stringify({ state: seen.state ?? null, edgeError: seen.edgeError ?? null, pageErrors, lines, marks: result.marks ?? null }));
+  check('edge: the real npm CLI prints its version with a home directory', steps.version?.exitCode === 0 && (steps.version?.stdout ?? '').trim() === CLI_VERSION, JSON.stringify({ version: steps.version ?? null, lines }));
   check('edge: npm init -y writes package.json in the sandbox project', steps.init?.exitCode === 0 && String(steps.pkg ?? '').includes('"name"'), JSON.stringify({ init: steps.init ?? null, lines }));
   check('edge: the npm spike finishes within two minutes', (result.totalMs ?? Infinity) <= 120000, JSON.stringify({ totalMs: result.totalMs ?? null }));
 });
