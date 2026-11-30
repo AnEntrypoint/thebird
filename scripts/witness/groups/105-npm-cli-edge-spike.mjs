@@ -81,6 +81,8 @@ group('npm-cli-edge-spike', async () => {
       seen.result = await evaluate('globalThis.__npmSpike');
     },
   });
+  const notServed = (run.logs ?? []).filter((line) => / net-response / .test(line) && Number(line.split(' ')[4]) >= 400 || / net-failed /.test(line)).slice(0, 12).map((line) => line.slice(0, 300));
+  for (const line of notServed) console.log('NPM-SPIKE not served: ' + line);
   const pageErrors = (run.logs ?? []).filter((line) => /error|failed|exception|uncaught/i.test(line) && !/ net-/.test(line)).slice(0, 8).map((line) => line.slice(0, 300));
   for (const line of pageErrors) console.log('NPM-SPIKE page: ' + line);
   const result = seen.result ? JSON.parse(seen.result) : {};
