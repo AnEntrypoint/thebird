@@ -14,10 +14,11 @@ process.stdin.on('data', (chunk) => {
     buffer = buffer.slice(end + 1);
     const settle = pending.get(reply.id);
     pending.delete(reply.id);
+    process.stderr.write('SHIM trace reply ' + reply.id + ' status ' + reply.status + ' error ' + (reply.error || '') + '\n');
     if (settle) settle(reply);
     end = buffer.indexOf('\n');
   }
-  if (pending.size === 0) process.stdin.pause();
+  if (pending.size === 0) { process.stderr.write('SHIM trace pause\n'); try { process.stdin.pause(); } catch (error) { process.stderr.write('SHIM trace pause failed ' + error.message + '\n'); } }
 });
 process.stdin.pause();
 process.on('uncaughtException', (error) => { process.stderr.write('SHIM uncaught ' + ((error && error.stack) || error) + '\n'); });
@@ -26,7 +27,9 @@ const fakeSocket = () => ({ remoteAddress: '', encrypted: true, setTimeout() { r
 const roundTrip = (request) => new Promise((resolve) => {
   const id = nextId++;
   pending.set(id, resolve);
-  process.stdin.resume();
+  process.stderr.write('SHIM trace resume ' + id + '\n');
+  try { process.stdin.resume(); } catch (error) { process.stderr.write('SHIM trace resume failed ' + error.message + '\n'); }
+  process.stderr.write('SHIM trace request ' + id + ' ' + request.method + ' ' + request.url + '\n');
   process.stdout.write('HTTPREQ ' + JSON.stringify(Object.assign({ id }, request)) + '\n');
 });
 const hostOf = (options) => (options.hostname || options.host || 'localhost').replace(/:\d+$/, '');
@@ -86,7 +89,7 @@ class ClientRequest extends EventEmitter {
       response.complete = true;
       response.push(Buffer.from(reply.body, 'base64'));
       response.push(null);
-      response.once('end', () => response.emit('close'));
+      response.once('end', () => { process.stderr.write('SHIM trace end ' + this.url + '\n'); response.emit('close'); });
       this.emit('response', response);
     });
     if (callback) callback();

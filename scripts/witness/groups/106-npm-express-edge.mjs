@@ -101,7 +101,7 @@ group('npm-express-edge-spike', async () => {
   const install = step('install');
   const handler = step('handler');
   if (step('npm-log-tail')) for (const line of String(step('npm-log-tail')).split('\n')) console.log('EXPRESS-NPM-LOG ' + line.slice(0, 400));
-  for (const line of String(install?.stderr ?? '').split('\n').filter((text) => /SHIM|uncaught|unhandled|Error|error/.test(text)).slice(0, 40)) console.log('EXPRESS-SHIM ' + line.slice(0, 400));
+  for (const line of String(install?.stderr ?? '').split('\n').filter((text) => /SHIM|uncaught|unhandled|Error|error/.test(text)).slice(-80)) console.log('EXPRESS-SHIM ' + line.slice(0, 400));
   check('edge: npm install express succeeds with the real npm CLI through the page-backed route', install?.exitCode === 0 && step('require')?.exitCode === 0, JSON.stringify({ logTail: String(step('npm-log-tail') ?? '').slice(0, 2500), install: { exitCode: install?.exitCode, stderr: String(install?.stderr ?? '').slice(0, 300) }, require: step('require') ?? null }));
   check('edge: the installed express answers a JSON route', String(handler?.stdout ?? '').includes('express-json 200 {"steps":3,"done":2,"state":"working"}'), JSON.stringify({ handler: handler ?? null, lines: result.lines ?? [] }).slice(0, 2000));
   check('edge: the express install and handler finish within ten minutes', (result.totalMs ?? Infinity) <= 600000, JSON.stringify({ totalMs: result.totalMs ?? null }));
