@@ -107,6 +107,7 @@ const site = async (id, rest) => {
   if (!entry) return json({ error: 'unknown webserver' }, 404);
   const path = rest === '' || rest.endsWith('/') ? `${rest}index.html` : rest;
   const file = entry.files?.[path];
+  if (!file && path === 'favicon.ico') return new Response(new Uint8Array(0), { headers: { 'content-type': 'image/x-icon', ...NO_STORE } });
   if (!file) return json({ error: 'not found' }, 404);
   const bytes = file.encoding === 'base64' ? decode(file.data) : file.data;
   return new Response(bytes, { headers: { 'content-type': typeOf(path), ...NO_STORE } });

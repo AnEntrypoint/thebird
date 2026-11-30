@@ -104,6 +104,6 @@ export const PLANS = {
       }
     ],
     "answer": "SHOW-DONE",
-    "checkPage": "fetch('sites/showcase/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: (document.getElementById('webserver-shell')?.textContent ?? '').includes('showcase') }); }, (error) => { globalThis.__pageCheck = JSON.stringify({ error: String(error) }); })"
+    "checkPage": "fetch('sites/showcase/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: document.querySelector('[data-webserver-id=\"showcase\"]') !== null }); }, (error) => { globalThis.__pageCheck = JSON.stringify({ error: String(error) }); })"
   }
 };
