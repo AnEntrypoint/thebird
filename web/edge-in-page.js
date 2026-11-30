@@ -79,21 +79,24 @@ const load = async () => {
     const stats = { requests: 0, bytes: 0, bridgeMs: 0, inFlight: 0, maxInFlight: 0 };
     const serve = async () => {
       let stdout = '';
-      for await (const line of proc.stdout.lines()) {
-        if (line.startsWith('HTTPREQ ')) {
-          stats.requests += 1;
-          stats.inFlight += 1;
-          stats.maxInFlight = Math.max(stats.maxInFlight, stats.inFlight);
-          const began = performance.now();
-          const reply = await handleHttpRequest(JSON.parse(line.slice(8)));
+      const replies = [];
+      const answer = (request) => {
+        stats.requests += 1;
+        stats.inFlight += 1;
+        stats.maxInFlight = Math.max(stats.maxInFlight, stats.inFlight);
+        const began = performance.now();
+        replies.push(handleHttpRequest(request).then(async (reply) => {
           stats.bridgeMs += performance.now() - began;
           stats.inFlight -= 1;
           stats.bytes += reply.body?.length ?? 0;
           await proc.stdin.write(JSON.stringify(reply) + '\n').catch(() => {});
-        } else {
-          stdout += line + '\n';
-        }
+        }));
+      };
+      for await (const line of proc.stdout.lines()) {
+        if (line.startsWith('HTTPREQ ')) answer(JSON.parse(line.slice(8)));
+        else stdout += line + '\n';
       }
+      await Promise.all(replies);
       return stdout;
     };
     const [stdout, stderr, finished] = await Promise.all([serve(), collect(proc.stderr), proc.wait({ check: false })]);
