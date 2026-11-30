@@ -1,5 +1,6 @@
 import init, { decompress } from './vendor/brotli/brotli_dec_wasm.js';
 import { createEdgeBridge } from './fx-edge-bridge.js';
+import { SHIM_PATH, SHIM_SOURCE, handleHttpRequest } from './edge-http-shim.js';
 import { endpoint } from './thebird-base.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
@@ -70,6 +71,24 @@ const load = async () => {
   status.run = async (args, options = {}) => {
     const proc = await status.spawn(args, options);
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
+    return { exitCode: finished.exitCode, stdout, stderr };
+  };
+  status.runWithHttp = async (args, options = {}) => {
+    await status.fs.writeText(SHIM_PATH, SHIM_SOURCE);
+    const proc = await sandbox.command('node', ['--require', SHIM_PATH, ...args], options).spawn({ stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+    const serve = async () => {
+      let stdout = '';
+      for await (const line of proc.stdout.lines()) {
+        if (line.startsWith('HTTPREQ ')) {
+          const reply = await handleHttpRequest(JSON.parse(line.slice(8)));
+          await proc.stdin.write(JSON.stringify(reply) + '\n').catch(() => {});
+        } else {
+          stdout += line + '\n';
+        }
+      }
+      return stdout;
+    };
+    const [stdout, stderr, finished] = await Promise.all([serve(), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
   publish('ready');

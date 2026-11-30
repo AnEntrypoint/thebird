@@ -1,0 +1,147 @@
+const SHIM_SOURCE = String.raw`const http = require('http');
+const https = require('https');
+const { EventEmitter } = require('events');
+const pending = new Map();
+let nextId = 1;
+let buffer = '';
+const DROPPED = new Set(['host', 'connection', 'content-length', 'user-agent', 'accept-encoding', 'transfer-encoding', 'te', 'upgrade', 'keep-alive', 'expect', 'via']);
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => {
+  buffer += chunk;
+  let end = buffer.indexOf('\n');
+  while (end >= 0) {
+    const reply = JSON.parse(buffer.slice(0, end));
+    buffer = buffer.slice(end + 1);
+    const settle = pending.get(reply.id);
+    pending.delete(reply.id);
+    if (settle) settle(reply);
+    end = buffer.indexOf('\n');
+  }
+  if (pending.size === 0) process.stdin.pause();
+});
+process.stdin.pause();
+const roundTrip = (request) => new Promise((resolve) => {
+  const id = nextId++;
+  pending.set(id, resolve);
+  process.stdin.resume();
+  process.stdout.write('HTTPREQ ' + JSON.stringify(Object.assign({ id }, request)) + '\n');
+});
+const hostOf = (options) => (options.hostname || options.host || 'localhost').replace(/:\d+$/, '');
+const urlOf = (protocol, options) => {
+  if (typeof options === 'string') return options;
+  if (options && typeof options.href === 'string') return options.href;
+  const port = options.port ? ':' + options.port : '';
+  return (options.protocol || protocol) + '//' + hostOf(options) + port + (options.path || '/');
+};
+class ClientRequest extends EventEmitter {
+  constructor(url, options, callback) {
+    super();
+    this.url = url;
+    this.method = String(options.method || 'GET').toUpperCase();
+    this.headers = Object.assign({}, options.headers || {});
+    this.chunks = [];
+    this.finished = false;
+    if (callback) this.once('response', callback);
+  }
+  setHeader(name, value) { this.headers[String(name).toLowerCase()] = value; }
+  getHeader(name) { return this.headers[String(name).toLowerCase()]; }
+  removeHeader(name) { delete this.headers[String(name).toLowerCase()]; }
+  setTimeout() { return this; }
+  setNoDelay() { return this; }
+  setSocketKeepAlive() { return this; }
+  write(chunk, encoding, callback) {
+    if (typeof encoding === 'function') { callback = encoding; encoding = undefined; }
+    if (chunk) this.chunks.push(Buffer.from(chunk, encoding));
+    if (callback) callback();
+    return true;
+  }
+  end(chunk, encoding, callback) {
+    if (typeof chunk === 'function') { callback = chunk; chunk = undefined; }
+    if (typeof encoding === 'function') { callback = encoding; encoding = undefined; }
+    if (chunk) this.chunks.push(Buffer.from(chunk, encoding));
+    if (this.finished) return this;
+    this.finished = true;
+    const headers = {};
+    for (const [key, value] of Object.entries(this.headers)) if (!DROPPED.has(key)) headers[key] = String(value);
+    const body = this.chunks.length ? Buffer.concat(this.chunks).toString('base64') : '';
+    roundTrip({ method: this.method, url: this.url, headers, body }).then((reply) => {
+      if (reply.error) {
+        const error = new Error(reply.error);
+        error.code = 'ECONNRESET';
+        this.emit('error', error);
+        return;
+      }
+      const response = new (require('stream').Readable)({ read() {} });
+      response.statusCode = reply.status;
+      response.statusMessage = reply.statusText || '';
+      response.headers = reply.headers;
+      response.rawHeaders = Object.entries(reply.headers).flat();
+      response.url = this.url;
+      response.push(Buffer.from(reply.body, 'base64'));
+      response.push(null);
+      this.emit('response', response);
+    });
+    if (callback) callback();
+    return this;
+  }
+  abort() { this.destroyed = true; }
+  destroy() { this.destroyed = true; return this; }
+}
+class Agent {
+  constructor(options) { this.options = options || {}; }
+}
+const requestFor = (protocol) => (input, options, callback) => {
+  if (typeof options === 'function') { callback = options; options = undefined; }
+  const isUrl = typeof input === 'string' || (input && typeof input.href === 'string');
+  const opts = isUrl ? (options || {}) : input;
+  return new ClientRequest(urlOf(protocol, input), opts, callback);
+};
+const getFor = (protocol) => (input, options, callback) => {
+  const request = requestFor(protocol)(input, options, callback);
+  request.end();
+  return request;
+};
+for (const [mod, protocol] of [[https, 'https:'], [http, 'http:']]) {
+  mod.request = requestFor(protocol);
+  mod.get = getFor(protocol);
+  mod.Agent = Agent;
+  mod.globalAgent = new Agent();
+}
+`;
+
+export const SHIM_PATH = '/workspace/.edge-http-shim.cjs';
+
+export { SHIM_SOURCE };
+
+const FORBIDDEN_REPLY = /^(content-encoding|content-length|transfer-encoding)$/i;
+
+const bytesToBase64 = (bytes) => {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return btoa(text);
+};
+
+const base64ToBytes = (encoded) => Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+
+export const handleHttpRequest = async (request, fetchImpl = fetch) => {
+  try {
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(request.headers ?? {})) {
+      try {
+        headers.set(key, value);
+      } catch {
+      }
+    }
+    const init = { method: request.method, headers, redirect: 'follow' };
+    if (request.body && request.method !== 'GET' && request.method !== 'HEAD') init.body = base64ToBytes(request.body);
+    const response = await fetchImpl(request.url, init);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const replyHeaders = {};
+    response.headers.forEach((value, key) => {
+      if (!FORBIDDEN_REPLY.test(key)) replyHeaders[key] = value;
+    });
+    return { id: request.id, status: response.status, statusText: response.statusText, headers: replyHeaders, body: bytesToBase64(bytes) };
+  } catch (error) {
+    return { id: request.id, error: String(error?.message ?? error) };
+  }
+};
