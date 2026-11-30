@@ -6,7 +6,7 @@ const DEFAULT_BUDGET_MS = 900000;
 const BACKSTOP_MS = 5000;
 const SAFE_RUN_ID = /^[A-Za-z0-9_-]{1,96}$/;
 
-function fxEdgeDriver(frames) {
+const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const fs = require('fs');
   const util = require('util');
   const vm = require('vm');
@@ -69,9 +69,9 @@ function fxEdgeDriver(frames) {
       finish({ error: String(error?.stack ?? error), exit_code: 1 });
     },
   );
-}
+}`;
 
-export const DRIVER_SOURCE = `${fxEdgeDriver.toString()}
+export const DRIVER_SOURCE = `${DRIVER_BODY}
 fxEdgeDriver(${JSON.stringify({ verb: FRAME_VERB, report: FRAME_REPORT })});
 `;
 
