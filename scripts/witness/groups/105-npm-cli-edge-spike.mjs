@@ -57,14 +57,18 @@ const pageSpike = async (boot, env) => {
 group('npm-cli-edge-spike', async () => {
   const relay = await getRelay();
   const seen = { printed: 0 };
-  await runAt(relay.url + '?edge=1', {
+  const run = await runAt(relay.url + '?edge=1', {
     label: 'npm-cli-edge-spike',
     timeoutMs: 900000,
     interact: async ({ evaluate, settle }) => {
       seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
       seen.state = await evaluate('THEBIRD_EDGE.state');
-      if (seen.state !== 'ready') return;
+      seen.edgeError = await evaluate('String(THEBIRD_EDGE.error ?? "")');
+      if (seen.state !== 'ready') {
+        console.log('NPM-SPIKE edge state ' + seen.state + ' error: ' + seen.edgeError);
+        return;
+      }
       await evaluate('globalThis.__npmSpike = null; (' + pageSpike.toString() + ')(' + JSON.stringify(BOOT) + ', ' + JSON.stringify(ENV) + ').then((value) => { globalThis.__npmSpike = JSON.stringify(value); }, (error) => { globalThis.__npmSpike = JSON.stringify({ error: String(error?.message ?? error) }); }); 0');
       const deadline = Date.now() + 840000;
       while (Date.now() < deadline) {
@@ -77,10 +81,12 @@ group('npm-cli-edge-spike', async () => {
       seen.result = await evaluate('globalThis.__npmSpike');
     },
   });
+  const pageErrors = (run.logs ?? []).filter((line) => /error|failed|exception|uncaught/i.test(line) && !/ net-/.test(line)).slice(0, 8).map((line) => line.slice(0, 300));
+  for (const line of pageErrors) console.log('NPM-SPIKE page: ' + line);
   const result = seen.result ? JSON.parse(seen.result) : {};
   const steps = result.steps ?? {};
   const lines = result.lines ?? [];
-  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', steps.unpack?.exitCode === 0 && String(steps.unpack?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ lines, marks: result.marks ?? null }));
+  check('edge: the npm CLI bundle is unpacked into the sandbox with a home and .npmrc', steps.unpack?.exitCode === 0 && String(steps.unpack?.stdout ?? '').includes('unpacked 1942'), JSON.stringify({ state: seen.state ?? null, edgeError: seen.edgeError ?? null, pageErrors, lines, marks: result.marks ?? null }));
   check('edge: the real npm CLI prints its version with a home directory', steps.version?.exitCode === 0 && (steps.version?.stdout ?? '').trim() === '12.2.0', JSON.stringify({ version: steps.version ?? null, lines }));
   check('edge: npm init -y writes package.json in the sandbox project', steps.init?.exitCode === 0 && String(steps.pkg ?? '').includes('"name"'), JSON.stringify({ init: steps.init ?? null, lines }));
   check('edge: the npm spike finishes within two minutes', (result.totalMs ?? Infinity) <= 120000, JSON.stringify({ totalMs: result.totalMs ?? null }));
