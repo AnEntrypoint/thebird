@@ -76,11 +76,19 @@ const load = async () => {
   status.runWithHttp = async (args, options = {}) => {
     await status.fs.writeText(SHIM_PATH, SHIM_SOURCE);
     const proc = await sandbox.command('node', ['--require', SHIM_PATH, ...args], options).spawn({ stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+    const stats = { requests: 0, bytes: 0, bridgeMs: 0, inFlight: 0, maxInFlight: 0 };
     const serve = async () => {
       let stdout = '';
       for await (const line of proc.stdout.lines()) {
         if (line.startsWith('HTTPREQ ')) {
+          stats.requests += 1;
+          stats.inFlight += 1;
+          stats.maxInFlight = Math.max(stats.maxInFlight, stats.inFlight);
+          const began = performance.now();
           const reply = await handleHttpRequest(JSON.parse(line.slice(8)));
+          stats.bridgeMs += performance.now() - began;
+          stats.inFlight -= 1;
+          stats.bytes += reply.body?.length ?? 0;
           await proc.stdin.write(JSON.stringify(reply) + '\n').catch(() => {});
         } else {
           stdout += line + '\n';
@@ -89,7 +97,7 @@ const load = async () => {
       return stdout;
     };
     const [stdout, stderr, finished] = await Promise.all([serve(), collect(proc.stderr), proc.wait({ check: false })]);
-    return { exitCode: finished.exitCode, stdout, stderr };
+    return { exitCode: finished.exitCode, stdout, stderr, stats: Object.assign({ bridgeMs: Math.round(stats.bridgeMs) }, stats, { bridgeMs: Math.round(stats.bridgeMs) }) };
   };
   publish('ready');
 };
