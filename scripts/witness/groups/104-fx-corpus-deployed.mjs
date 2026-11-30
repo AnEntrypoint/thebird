@@ -1,0 +1,54 @@
+import { check, group, runAt, TUI_SCREEN } from '../shared.mjs';
+import { PLANS } from '../../fx-corpus-plans.mjs';
+import { stubPageScript } from '../../fx-stub-page.mjs';
+
+const LIVE = 'https://anentrypoint.github.io/thebird/';
+const providerInit = () => 'window.THEBIRD_FX = ' + JSON.stringify({ model: 'stub/model', provider: { name: 'stubo', protocol: 'openai-chat-completions', baseUrl: 'https://stub.invalid/v1', models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192, supportsToolUse: true } } } }) + ';';
+
+group('fx-corpus-deployed', async () => {
+  const stubScript = await stubPageScript();
+  const results = {};
+  for (const [id, plan] of Object.entries(PLANS)) {
+    const seen = { welcome: false, screen: '' };
+    const banner = "['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))";
+    await runAt(LIVE, {
+      label: 'deployed-' + id,
+      timeoutMs: 900000,
+      initScript: stubScript + '\n' + providerInit(),
+      interact: async ({ type, press, evaluate, settle }) => {
+        seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000);
+        await type('fx');
+        await press('Enter');
+        await settle(banner + " || globalThis.thebird.text().includes('fx exited with status')", 90000);
+        seen.welcome = await evaluate(banner);
+        if (!seen.welcome) {
+          seen.screen = await evaluate(TUI_SCREEN);
+          return;
+        }
+        await type('[plan:' + id + '] run the plan');
+        await press('Enter');
+        await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
+        seen.screen = await evaluate(TUI_SCREEN);
+        seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
+        if (plan.checkPage) {
+          await evaluate('globalThis.__pageCheck = null; ' + plan.checkPage + '; 0');
+          await settle('globalThis.__pageCheck !== null', 60000);
+          seen.page = await evaluate('globalThis.__pageCheck');
+        }
+      },
+    });
+    const records = JSON.parse(seen.records ?? '[]');
+    const last = records.at(-1);
+    results[id] = { ...seen, tools: last?.toolMessages ?? [], requests: records.length };
+  }
+  for (const [id, plan] of Object.entries(PLANS)) {
+    const result = results[id];
+    const missing = plan.steps.map((step, index) => ({ index, missing: step.expect.filter((text) => !(result.tools[index] ?? '').includes(text)) })).filter((entry) => entry.missing.length > 0);
+    const answered = result.screen.includes(plan.answer);
+    check('deployed site: fx runs the ' + id + ' plan: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ shell: result.shell, welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 200)), tail: result.screen.split('\\n').filter((line) => line.trim()).slice(-6) }));
+    if (plan.checkPage) {
+      const page = JSON.parse(result.page ?? 'null') ?? {};
+      check('deployed site: the ' + id + ' page is served at sites/showcase/ and shown in the web servers panel', page.served === true && page.shell === true, JSON.stringify(page));
+    }
+  }
+});
