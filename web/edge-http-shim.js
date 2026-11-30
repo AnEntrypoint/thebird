@@ -20,6 +20,9 @@ process.stdin.on('data', (chunk) => {
   if (pending.size === 0) process.stdin.pause();
 });
 process.stdin.pause();
+process.on('uncaughtException', (error) => { process.stderr.write('SHIM uncaught ' + ((error && error.stack) || error) + '\n'); });
+process.on('unhandledRejection', (error) => { process.stderr.write('SHIM unhandled ' + ((error && error.stack) || error) + '\n'); });
+const fakeSocket = () => ({ remoteAddress: '', encrypted: true, setTimeout() { return this; }, setKeepAlive() { return this; }, setNoDelay() { return this; }, on() { return this; }, once() { return this; }, emit() { return false; }, destroy() { return this; }, ref() { return this; }, unref() { return this; } });
 const roundTrip = (request) => new Promise((resolve) => {
   const id = nextId++;
   pending.set(id, resolve);
@@ -42,6 +45,7 @@ class ClientRequest extends EventEmitter {
     this.chunks = [];
     this.finished = false;
     if (callback) this.once('response', callback);
+    process.nextTick(() => this.emit('socket', fakeSocket()));
   }
   setHeader(name, value) { this.headers[String(name).toLowerCase()] = value; }
   getHeader(name) { return this.headers[String(name).toLowerCase()]; }
@@ -77,8 +81,12 @@ class ClientRequest extends EventEmitter {
       response.headers = reply.headers;
       response.rawHeaders = Object.entries(reply.headers).flat();
       response.url = this.url;
+      response.socket = fakeSocket();
+      response.connection = response.socket;
+      response.complete = true;
       response.push(Buffer.from(reply.body, 'base64'));
       response.push(null);
+      response.once('end', () => response.emit('close'));
       this.emit('response', response);
     });
     if (callback) callback();
