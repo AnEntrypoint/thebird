@@ -3,7 +3,7 @@ import { PLANS } from '../../fx-corpus-plans.mjs';
 import { stubPageScript } from '../../fx-stub-page.mjs';
 
 const LIVE = 'https://anentrypoint.github.io/thebird/';
-const plansToRun = () => plansToRun().filter(([id]) => !process.env.CORPUS_ONLY || process.env.CORPUS_ONLY.split(',').includes(id));
+const plansToRun = () => Object.entries(PLANS).filter(([id]) => !process.env.CORPUS_ONLY || process.env.CORPUS_ONLY.split(',').includes(id));
 const providerInit = () => 'window.THEBIRD_FX = ' + JSON.stringify({ model: 'stub/model', provider: { name: 'stubo', protocol: 'openai-chat-completions', baseUrl: 'https://stub.invalid/v1', models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192, supportsToolUse: true } } } }) + ';';
 
 group('fx-corpus-deployed', async () => {
