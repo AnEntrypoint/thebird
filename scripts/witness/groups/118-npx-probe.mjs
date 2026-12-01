@@ -10,6 +10,9 @@ group('npx-probe', async () => {
     timeoutMs: 900000,
     interact: async ({ evaluate, settle }) => {
       await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000).catch(() => {});
+      await evaluate(RUN('node', ['-v']).replace("name: 'npx'", "name: 'node'"));
+      await settle("globalThis.__npx_node !== null", 300000).catch(() => {});
+      seen.node = await evaluate('String(globalThis.__npx_node)');
       await evaluate(RUN('version', ['--version']));
       await settle("globalThis.__npx_version !== null", 240000).catch(() => {});
       seen.version = await evaluate('String(globalThis.__npx_version)');
@@ -21,6 +24,7 @@ group('npx-probe', async () => {
       seen.bins = await evaluate('String(globalThis.__bins)');
     },
   });
+  console.log('NPX-PROBE node ' + seen.node);
   console.log('NPX-PROBE version ' + seen.version);
   console.log('NPX-PROBE semver ' + seen.semver);
   console.log('NPX-PROBE bins ' + seen.bins);
