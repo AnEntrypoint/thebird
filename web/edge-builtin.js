@@ -35,3 +35,8 @@ export const npmBuiltin = (argv, cwd) => runOnEdge('npm', argv, cwd);
 export const npxBuiltin = (argv, cwd) => runOnEdge('npx', argv, cwd);
 
 export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
+
+export const qjsBuiltin = (argv, cwd) => {
+  if (argv.length !== 2 || argv[0] !== '-e') throw new Error('usage: qjs -e <code>');
+  return runOnEdge('node', ['-e', `const result = (0, eval)(${JSON.stringify(argv[1])}); if (result !== undefined) console.log(String(result));`], cwd);
+};

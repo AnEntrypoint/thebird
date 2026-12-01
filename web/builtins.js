@@ -2,7 +2,7 @@ import { gitBuiltin } from './git-in-page.js';
 import { sqliteBuiltin } from './sqlite-in-txiki.js';
 import { pythonBuiltin, pipBuiltin } from './python-in-page.js';
 import { curlBuiltin } from './curl-in-page.js';
-import { qjsBuiltin } from './qjs-in-txiki.js';
+import { qjsBuiltin } from './edge-builtin.js';
 import { tjsBuiltin } from './txiki-in-page.js';
 import { fxBuiltin } from './fx-in-page.js';
 import { playwriterBuiltin } from './playwriter-in-page.js';
@@ -16,7 +16,7 @@ const RUNNERS = {
   sqlite3: ({ argv, cwd }) => sqliteBuiltin(argv, cwd),
   python3: ({ argv, signal }) => pythonBuiltin(argv, signal),
   pip: ({ argv, signal }) => pipBuiltin(argv, signal),
-  qjs: ({ argv, signal, timeoutMs }) => qjsBuiltin(argv, { signal, timeoutMs }),
+  qjs: ({ argv, cwd }) => qjsBuiltin(argv, cwd),
   tjs: ({ argv, cwd, signal, timeoutMs }) => tjsBuiltin(argv, cwd, { signal, timeoutMs }),
   node: ({ argv, cwd }) => nodeBuiltin(argv, cwd),
   npm: ({ argv, cwd, signal, timeoutMs }) => npmBuiltin(argv, cwd, { signal, timeoutMs }),

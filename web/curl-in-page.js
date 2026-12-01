@@ -1,7 +1,7 @@
 import * as fs from './shims/fs.js';
 import { hasServer, requestServer } from './http-mailbox.js';
 import { posix } from './shims/path.js';
-import { runTjs, bytesFromBase64 } from './txiki-in-page.js';
+import { runOnEdge } from './edge-builtin.js';
 
 const CORS_NOTE = 'the in-page shell reaches hosts that send CORS headers to this page, and localhost ports through the /__thebird/port/ proxy of this page';
 const MARKER = '@@thebird-fetch ';
@@ -92,19 +92,23 @@ export function parseFetchArgs(name, argv) {
   return { url: opts.url, output: opts.output ?? (opts.remoteName ? remoteName : undefined), fail: opts.fail === true };
 }
 
-const fetchModule = (url) => `const toBase64 = (bytes) => {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary);
+const scriptFor = (opts, name) => {
+  const writes = opts.output === '/dev/null' ? '' : opts.output && opts.output !== '-' ? `require('fs').writeFileSync(${JSON.stringify(opts.output)}, body);` : 'process.stdout.write(body);';
+  const failOnHttp = opts.fail ? `if (res.statusCode >= 400) { process.stderr.write(${JSON.stringify(name)} + ': HTTP ' + res.statusCode + '\\n'); process.exit(22); }` : '';
+  return `const url = new URL(${JSON.stringify(opts.url)});
+const mod = url.protocol === 'https:' ? require('https') : require('http');
+const req = mod.request(url, { method: 'GET' }, (res) => {
+  const chunks = [];
+  res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+  res.on('end', () => {
+    const body = Buffer.concat(chunks);
+    ${writes}
+    ${failOnHttp}
+  });
+});
+req.on('error', (error) => { process.stderr.write('could not fetch from ' + url.host + ': ' + error.message + '\\n'); process.exit(6); });
+req.end();`;
 };
-try {
-  const response = await fetch(${JSON.stringify(url)});
-  const body = new Uint8Array(await response.arrayBuffer());
-  console.log(${JSON.stringify(MARKER)} + JSON.stringify({ status: response.status, ok: response.ok, body: toBase64(body) }));
-} catch (err) {
-  console.log(${JSON.stringify(MARKER)} + JSON.stringify({ error: true, message: String(err?.message ?? err) }));
-}
-`;
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
@@ -117,7 +121,6 @@ const httpFailure = (name, status, host) => (name === 'wget'
 export async function curlBuiltin(name, argv, cwd, signal) {
   const opts = parseFetchArgs(name, argv);
   const target = new URL(opts.url);
-  const host = target.host;
   if (LOCAL_HOSTS.has(target.hostname) && target.port !== '' && hasServer(Number(target.port))) {
     const answer = await requestServer(Number(target.port), { method: 'GET', path: target.pathname + target.search });
     const bytes = new TextEncoder().encode(answer.body);
@@ -126,19 +129,5 @@ export async function curlBuiltin(name, argv, cwd, signal) {
     fs.writeFileSync(posix.resolve(cwd, opts.output), bytes);
     return '';
   }
-  const { output, status } = await runTjs(fetchModule(opts.url), cwd, { signal });
-  if (status !== 0) throw failure(output.trimEnd());
-  const line = output.split('\n').find((text) => text.startsWith(MARKER));
-  if (line === undefined) throw failure(output.trimEnd());
-  const result = JSON.parse(line.slice(MARKER.length));
-  if (result.error) {
-    if (result.message.startsWith('Network request failed')) throw failure(`could not fetch from ${host}: ${CORS_NOTE}`);
-    throw failure(result.message);
-  }
-  if (opts.fail && !result.ok) throw httpFailure(name, result.status, host);
-  const bytes = bytesFromBase64(result.body);
-  if (opts.output === undefined || opts.output === '-') return new TextDecoder().decode(bytes);
-  if (opts.output === '/dev/null') return '';
-  fs.writeFileSync(posix.resolve(cwd, opts.output), bytes);
-  return '';
+  return runOnEdge('node', ['-e', scriptFor(opts, name)], cwd);
 }
