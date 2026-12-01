@@ -5,6 +5,7 @@ import { loadRegistryFixtures, answerRegistryFromFixtures } from './edge-registr
 import { endpoint } from './thebird-base.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
+const BASH_WEBC_SHA256 = '059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1';
 
 const withDeadline = (promise, ms, message) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
 
@@ -94,8 +95,17 @@ const load = async () => {
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
+  let bashPackage = null;
+  const selectorFor = async (command) => {
+    if (command !== 'bash') return command;
+    if (!bashPackage) {
+      const index = (manifest.packages ?? []).findIndex((entry) => entry.webcSha256 === BASH_WEBC_SHA256);
+      bashPackage = wasmer.load(dependencies[index]);
+    }
+    return (await bashPackage).command('bash');
+  };
   status.exec = async (command, args, options = {}) => {
-    const proc = await sandbox.command(command, args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+    const proc = await sandbox.command(await selectorFor(command), args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
