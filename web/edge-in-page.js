@@ -100,7 +100,7 @@ const load = async () => {
     if (command !== 'bash') return command;
     if (!bashPackage) {
       const index = (manifest.packages ?? []).findIndex((entry) => entry.webcSha256 === BASH_WEBC_SHA256);
-      bashPackage = wasmer.load(dependencies[index]);
+      bashPackage = wasmer.packages.load(dependencies[index]);
     }
     return (await bashPackage).command('bash');
   };
