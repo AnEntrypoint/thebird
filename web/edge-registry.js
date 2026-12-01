@@ -17,7 +17,7 @@ export async function loadRegistryFixtures() {
 export function answerRegistryFromFixtures(fixtures, webcByHash) {
   const realFetch = globalThis.fetch.bind(globalThis);
   globalThis.fetch = async (input, init) => {
-    const url = typeof input === 'string' ? input : input.url;
+    const url = String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     if (url === REGISTRY) {
       const body = init?.body ?? (input instanceof Request ? await input.clone().text() : '');
       const name = String(body).match(/getPackage\(name: \\?"([^"\\]+)/)?.[1];
