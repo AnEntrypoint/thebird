@@ -72,12 +72,22 @@ async function loadPackage() {
   return untar(tar, manifest.fileCount);
 }
 
+let readyFiles = null;
+
 const packageFiles = () => {
-  loaded ??= loadPackage().catch((error) => {
+  loaded ??= loadPackage().then((files) => {
+    readyFiles = files;
+    return files;
+  }).catch((error) => {
     loaded = null;
     throw error;
   });
   return loaded;
+};
+
+const filesWhenReady = () => {
+  if (!readyFiles) packageFiles().catch(() => {});
+  return readyFiles;
 };
 
 const isolated = (response) => {
@@ -105,13 +115,9 @@ self.addEventListener('fetch', (event) => {
   const file = path || 'index.html';
   if (NOT_PACKED.has(file)) return;
   event.respondWith((async () => {
-    let files;
-    try {
-      files = await packageFiles();
-    } catch {
-      return isolated(await fetch(event.request));
-    }
-    const body = files?.get(file);
+    const files = filesWhenReady();
+    if (!files) return isolated(await fetch(event.request));
+    const body = files.get(file);
     if (!body) return isolated(await fetch(event.request));
     return new Response(body, { headers: {
       'content-type': mimeFor(file),
