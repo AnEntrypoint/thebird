@@ -20,6 +20,7 @@ const streamResponse = (text, cut) => {
 };
 window.fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input.url;
+  (window.__fetchLog ??= []).push(String(url).slice(0, 140));
   if (!url.startsWith('https://stub.invalid/')) return realFetch(input, init);
   const request = JSON.parse(String(init?.body ?? '{}'));
   const messages = request.messages ?? [];\n  const { frames, done, cut } = streamFor({ messages, tools: request.tools ?? [] });\n  (window.__stubRecords ??= []).push({ mode: cut ? 'mid-call' : 'normal', toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)) });

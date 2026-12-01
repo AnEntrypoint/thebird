@@ -41,7 +41,8 @@ group('fx-corpus-deployed', async () => {
           await settle('globalThis.__pageCheck !== null', 60000);
           seen.page = await evaluate('globalThis.__pageCheck');
         }
-        seen.stub = await evaluate("JSON.stringify({ installed: window.__stubInstalled === true, fetch: String(window.fetch).slice(0, 80) })");
+        seen.stub = await evaluate("JSON.stringify({ installed: window.__stubInstalled === true, fetchLog: window.__fetchLog ?? [], fetch: String(window.fetch).slice(0, 80) })");
+        console.log('FX-STUB ' + seen.stub);
         if (false) {
         }
       },
