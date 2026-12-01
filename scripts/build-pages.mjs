@@ -1,4 +1,5 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -20,6 +21,7 @@ export async function buildPages(out = join(root, '_site')) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(join(root, 'web'), join(out, 'web'), { recursive: true, filter: (source) => !source.startsWith(join(root, 'web', 'vendor', 'floosie')) });
+for (const name of ['fx-term.wasm', 'fx-core.wasm']) writeFileSync(join(out, 'web', 'vendor', 'fx', name + '.br'), brotliCompressSync(readFileSync(join(root, 'web', 'vendor', 'fx', name)), { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24 } }));
   cpSync(join(root, 'sdk'), join(out, 'sdk'), { recursive: true });
   copyFileSync(join(root, 'web', 'terminal.html'), join(out, 'index.html'));
   writeFileSync(join(out, 'package.json'), '{"sideEffects": true}\n');
