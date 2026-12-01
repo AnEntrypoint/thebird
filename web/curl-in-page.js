@@ -1,4 +1,5 @@
 import * as fs from './shims/fs.js';
+import { hasServer, requestServer } from './http-mailbox.js';
 import { posix } from './shims/path.js';
 import { runTjs, bytesFromBase64 } from './txiki-in-page.js';
 
@@ -105,6 +106,8 @@ try {
 }
 `;
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
 const failure = (message, exitCode = 1) => Object.assign(new Error(message), { exitCode, stdout: `${message}\n` });
 
 const httpFailure = (name, status, host) => (name === 'wget'
@@ -113,7 +116,16 @@ const httpFailure = (name, status, host) => (name === 'wget'
 
 export async function curlBuiltin(name, argv, cwd, signal) {
   const opts = parseFetchArgs(name, argv);
-  const host = new URL(opts.url).host;
+  const target = new URL(opts.url);
+  const host = target.host;
+  if (LOCAL_HOSTS.has(target.hostname) && target.port !== '' && hasServer(Number(target.port))) {
+    const answer = await requestServer(Number(target.port), { method: 'GET', path: target.pathname + target.search });
+    const bytes = new TextEncoder().encode(answer.body);
+    if (opts.output === undefined || opts.output === '-') return new TextDecoder().decode(bytes);
+    if (opts.output === '/dev/null') return '';
+    fs.writeFileSync(posix.resolve(cwd, opts.output), bytes);
+    return '';
+  }
   const { output, status } = await runTjs(fetchModule(opts.url), cwd, { signal });
   if (status !== 0) throw failure(output.trimEnd());
   const line = output.split('\n').find((text) => text.startsWith(MARKER));
