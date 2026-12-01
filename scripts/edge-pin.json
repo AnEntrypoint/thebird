@@ -50,6 +50,18 @@
       "sha256": "4226126639def5cfbd30479a5849f433c50a2b8e0ff12530347f05cc5c319891",
       "bytes": 3575496,
       "url": "https://cdn.wasmer.io/webcimages/4226126639def5cfbd30479a5849f433c50a2b8e0ff12530347f05cc5c319891.webc"
+    },
+    {
+      "name": "wasmer wasmer/sed 4.9.0",
+      "sha256": "3fc12256be87f6b8b7810d68d642359a6220f63b39a2ea6ef7a2bb6d79ec1393",
+      "bytes": 262523,
+      "url": "https://cdn.wasmer.io/webcimages/3fc12256be87f6b8b7810d68d642359a6220f63b39a2ea6ef7a2bb6d79ec1393.webc"
+    },
+    {
+      "name": "wasmer wasmer/tar 1.35.0",
+      "sha256": "8e53221cd089dfd90e95ed96d2604db01d8d5fba9a9bda1752db27a4b65f5cc7",
+      "bytes": 771738,
+      "url": "https://cdn.wasmer.io/webcimages/8e53221cd089dfd90e95ed96d2604db01d8d5fba9a9bda1752db27a4b65f5cc7.webc"
     }
   ],
   "sharedBuild": {

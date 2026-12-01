@@ -12,6 +12,14 @@
     "sqlite-sqlite.json": {
       "package": "sqlite/sqlite",
       "sha256": "0cd7fd7da05652e13f03028a8104b1c584890ee342b039ced87b85354cf82034"
+    },
+    "wasmer-sed.json": {
+      "package": "wasmer/sed",
+      "sha256": "2b9d782f2ab4e55d75b891be484a46677d9f31166f4b323699d23e8d337bab06"
+    },
+    "wasmer-tar.json": {
+      "package": "wasmer/tar",
+      "sha256": "fdc802aea94d0eed18c0d81b293ce3e1ec60ba15afe38378448d724e19b2cff5"
     }
   }
 }
