@@ -26,7 +26,8 @@ export const runOnEdge = async (name, argv, cwd) => {
   const reply = await requestPage({ name, argv, cwd, files });
   apply(cwd, files, reply.files);
   const stdout = reply.stdout.trimEnd();
-  if (reply.exitCode !== 0) throw Object.assign(new Error(reply.stderr.trimEnd() || stdout || `${name} exited ${reply.exitCode} with no output`), { exitCode: reply.exitCode, stdout });
+  if (reply.exitCode !== 0) const text = reply.stderr.trimEnd() || `${name} exited ${reply.exitCode} with no output`;
+  throw Object.assign(new Error(text), { exitCode: reply.exitCode, stdout: stdout ? `${stdout}\n${text}\n` : `${text}\n` });
   return stdout;
 };
 
