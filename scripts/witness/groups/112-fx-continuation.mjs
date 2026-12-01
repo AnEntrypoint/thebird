@@ -1,0 +1,49 @@
+import { check, getRelay, group, runAt, TUI_SCREEN } from '../shared.mjs';
+import { stubPageScript } from '../../fx-stub-page.mjs';
+
+const LIVE = 'https://anentrypoint.github.io/thebird/';
+const FIRST = '[cut:mid-call] build it';
+const RESEND = '[cut:none] build it again';
+const ANSWER = 'tool-result=seen';
+const FAILED = ['incomplete stream', 'Connection interrupted', 'next try in', 'request failed'];
+const providerInit = () => 'window.THEBIRD_FX = ' + JSON.stringify({ model: 'stub/model', provider: { name: 'stubo', protocol: 'openai-chat-completions', baseUrl: 'https://stub.invalid/v1', models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192 } } }, apiKey: 'stub-key' });
+
+group('fx-continuation', async () => {
+  const stubScript = await stubPageScript();
+  const url = process.env.SPIKE_LIVE ? LIVE : (await getRelay()).url;
+  const seen = {};
+  const banner = "['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))";
+  await runAt(url, {
+    label: 'fx-continuation',
+    timeoutMs: 1500000,
+    initScript: stubScript + '\n' + providerInit(),
+    interact: async ({ type, press, evaluate, settle }) => {
+      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000).then(() => true, () => false);
+      await type('fx');
+      await press('Enter');
+      await settle(banner, 300000);
+      seen.welcome = await evaluate(banner);
+      if (!seen.welcome) return;
+      await type('[cut:mid-call] build it');
+      await press('Enter');
+      await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 300000);
+      await press('c', { ctrl: true });
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await type('[cut:none] build it again');
+      await press('Enter');
+      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 1", 300000).then(() => true, () => false);
+      seen.screen = await evaluate(TUI_SCREEN);
+      seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
+    },
+  });
+  const records = JSON.parse(seen.records ?? '[]');
+  const last = records.at(-1) ?? { messages: [] };
+  const messages = last.messages ?? [];
+  const firstIndex = messages.findIndex((message) => message.role === 'user' && message.text.includes(FIRST));
+  const resendIndex = messages.findIndex((message) => message.role === 'user' && message.text.includes(RESEND));
+  const partial = firstIndex >= 0 ? messages.slice(firstIndex + 1, resendIndex < 0 ? undefined : resendIndex).filter((message) => message.role !== 'user') : [];
+  const summary = JSON.stringify({ shell: seen.shell, welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, requests: records.length, roles: messages.map((message) => message.role + (message.toolCalls ? '+tools' : '') + ':' + message.text.slice(0, 40)) });
+  check('the resent request includes the first prompt: the model sees the earlier turn', seen.welcome === true && firstIndex >= 0 && resendIndex === messages.length - 1, summary);
+  check('the resent request includes the cancelled turn\'s partial: the assistant output from the cut turn', partial.length > 0, JSON.stringify({ partial, summary }));
+  check('the resend is answered after the Ctrl-C', seen.resendAnswered === true, JSON.stringify({ tail: (seen.screen ?? '').split('\n').filter((line) => line.trim()).slice(-6) }));
+});

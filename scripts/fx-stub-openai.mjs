@@ -27,7 +27,7 @@ export function startFxStubOpenAi({ host = '127.0.0.1' } = {}) {
       }
       const messages = Array.isArray(request.messages) ? request.messages : [];
       const { frames, mode, done, cut } = streamFor({ messages, tools: request.tools ?? [] });
-      const record = { mode, framesWritten: 0, completed: false, cut, toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)) };
+      const record = { mode, framesWritten: 0, completed: false, cut, toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)), messages: messages.map((message) => ({ role: message?.role ?? '', text: contentText(message?.content), toolCalls: (message?.tool_calls ?? []).length })) };
       streams.push(record);
       res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
       for (const value of frames) {

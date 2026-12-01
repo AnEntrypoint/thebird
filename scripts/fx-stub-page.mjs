@@ -25,7 +25,7 @@ window.fetch = async (input, init) => {
   const body = init?.body;
   const requestText = typeof body === 'string' ? body : body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? new TextDecoder().decode(body) : input instanceof Request ? await input.text() : '{}';
   const request = JSON.parse(requestText || '{}');
-  const messages = request.messages ?? [];\n  const { frames, done, cut } = streamFor({ messages, tools: request.tools ?? [] });\n  (window.__stubRecords ??= []).push({ mode: cut ? 'mid-call' : 'normal', toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)) });
+  const messages = request.messages ?? [];\n  const { frames, done, cut } = streamFor({ messages, tools: request.tools ?? [] });\n  (window.__stubRecords ??= []).push({ mode: cut ? 'mid-call' : 'normal', toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)), messages: messages.map((message) => ({ role: message?.role ?? '', text: contentText(message?.content), toolCalls: (message?.tool_calls ?? []).length })) });
   const text = frames.map((value) => 'data: ' + JSON.stringify(value) + '\\n\\n').join('') + (done ? 'data: [DONE]\\n\\n' : '');
   return streamResponse(text, cut);
 };`;
