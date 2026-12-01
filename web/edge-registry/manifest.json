@@ -8,6 +8,10 @@
     "wasmer-coreutils.json": {
       "package": "wasmer/coreutils",
       "sha256": "696feab21328d2147af2bb8415e8d6d93437277509cf6aa55c3afd85f4fca185"
+    },
+    "sqlite-sqlite.json": {
+      "package": "sqlite/sqlite",
+      "sha256": "0cd7fd7da05652e13f03028a8104b1c584890ee342b039ced87b85354cf82034"
     }
   }
 }

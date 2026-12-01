@@ -1,11 +1,9 @@
 import { gitBuiltin } from './git-in-page.js';
-import { sqliteBuiltin } from './sqlite-in-txiki.js';
 import { pythonBuiltin, pipBuiltin } from './python-in-page.js';
 import { curlBuiltin } from './curl-in-page.js';
-import { qjsBuiltin } from './edge-builtin.js';
 import { fxBuiltin } from './fx-in-page.js';
 import { playwriterBuiltin } from './playwriter-in-page.js';
-import { nodeBuiltin, npmBuiltin, npxBuiltin } from './edge-builtin.js';
+import { nodeBuiltin, npmBuiltin, npxBuiltin, qjsBuiltin, sqliteBuiltin } from './edge-builtin.js';
 import { applyFeatureRequest } from './features-bridge.js';
 
 export const BUILTIN_NAMES = ['git', 'sqlite3', 'python3', 'pip', 'qjs', 'node', 'npm', 'npx', 'curl', 'wget', 'fx', 'playwriter', 'feature'];

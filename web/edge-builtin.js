@@ -45,6 +45,8 @@ export const npxBuiltin = (argv, cwd) => runOnEdge('npx', argv, cwd);
 
 export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
 
+export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
+
 export const qjsBuiltin = (argv, cwd) => {
   if (argv.length !== 2 || argv[0] !== '-e') throw new Error('usage: qjs -e <code>');
   return runOnEdge('node', ['-e', `try { const result = eval(${JSON.stringify(argv[1])}); if (result !== undefined) console.log(String(result)); } catch (error) { console.error(String(error.name) + ': ' + String(error.message)); process.exit(1); }`], cwd);

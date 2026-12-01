@@ -44,6 +44,12 @@
       "sha256": "059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1",
       "bytes": 1870786,
       "url": "https://cdn.wasmer.io/webcimages/059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1.webc"
+    },
+    {
+      "name": "wasmer sqlite/sqlite 0.2.2 (sqlite, sqlite3)",
+      "sha256": "4226126639def5cfbd30479a5849f433c50a2b8e0ff12530347f05cc5c319891",
+      "bytes": 3575496,
+      "url": "https://cdn.wasmer.io/webcimages/4226126639def5cfbd30479a5849f433c50a2b8e0ff12530347f05cc5c319891.webc"
     }
   ],
   "sharedBuild": {

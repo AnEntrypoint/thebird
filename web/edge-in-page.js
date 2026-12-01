@@ -94,6 +94,11 @@ const load = async () => {
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
+  status.exec = async (command, args, options = {}) => {
+    const proc = await sandbox.command(command, args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+    const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
+    return { exitCode: finished.exitCode, stdout, stderr };
+  };
   status.runWithHttp = async (args, options = {}) => {
     await status.fs.writeText(SHIM_PATH, SHIM_SOURCE);
     const proc = await sandbox.command('node', ['--require', SHIM_PATH, ...args], options).spawn({ stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
