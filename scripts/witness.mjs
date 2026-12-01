@@ -122,6 +122,7 @@ import './witness/groups/114-shell-stage2.mjs';
 import './witness/groups/115-heredoc-forms.mjs';
 import './witness/groups/116-edge-start-fetches.mjs';
 import './witness/groups/117-edge-registry-capture.mjs';
+import './witness/groups/118-npx-probe.mjs';
 import './witness/groups/98-edge-on-the-pages-prefix.mjs';
 import './witness/groups/100-shell-live.mjs';
 import './witness/groups/109-npm-shell-edge.mjs';
