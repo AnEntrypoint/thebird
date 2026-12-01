@@ -22,7 +22,9 @@ window.fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input.url;
   (window.__fetchLog ??= []).push(String(url).slice(0, 140));
   if (!url.startsWith('https://stub.invalid/')) return realFetch(input, init);
-  const request = JSON.parse(String(init?.body ?? '{}'));
+  const body = init?.body;
+  const requestText = typeof body === 'string' ? body : body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? new TextDecoder().decode(body) : input instanceof Request ? await input.text() : '{}';
+  const request = JSON.parse(requestText || '{}');
   const messages = request.messages ?? [];\n  const { frames, done, cut } = streamFor({ messages, tools: request.tools ?? [] });\n  (window.__stubRecords ??= []).push({ mode: cut ? 'mid-call' : 'normal', toolMessages: messages.filter((message) => message?.role === 'tool').map((message) => contentText(message?.content)) });
   const text = frames.map((value) => 'data: ' + JSON.stringify(value) + '\\n\\n').join('') + (done ? 'data: [DONE]\\n\\n' : '');
   return streamResponse(text, cut);
