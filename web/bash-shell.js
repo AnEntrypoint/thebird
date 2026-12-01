@@ -184,7 +184,7 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
         return { ok: true, exitCode: 0, signal: null, output: '' };
       }
       heredocPending = null;
-      return runLine(text, options);
+      return this.runLine(text, options);
     },
 
     async runLine(command, { onOutput } = {}) {
