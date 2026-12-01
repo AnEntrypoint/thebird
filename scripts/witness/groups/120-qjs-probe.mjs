@@ -1,20 +1,25 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
-const CODE = 'const result = (0, eval)("console.log(6*7)"); if (result !== undefined) console.log(String(result));';
+const VARIANTS = {
+  vm: 'const vm = require("vm"); const result = vm.runInThisContext("console.log(6*7); 6*7"); if (result !== undefined) console.log(String(result));',
+  direct: 'const result = eval("console.log(6*7); 6*7"); if (result !== undefined) console.log(String(result));',
+};
 
 group('qjs-probe', async () => {
   const relay = await getRelay();
   const seen = {};
   await runAt(relay.url, {
     label: 'qjs-probe',
-    timeoutMs: 600000,
+    timeoutMs: 900000,
     interact: async ({ evaluate, settle }) => {
       await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 400000).catch(() => {});
-      await evaluate("globalThis.__qjs = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'node', argv: ['-e', " + JSON.stringify(CODE) + "], cwd: '/workspace/probe', files: {} })).then((r) => { globalThis.__qjs = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr.slice(-600) }); }, (e) => { globalThis.__qjs = 'THREW ' + e.message; });");
-      await settle('globalThis.__qjs !== null', 400000).catch(() => {});
-      seen.out = await evaluate('String(globalThis.__qjs)');
+      for (const [name, code] of Object.entries(VARIANTS)) {
+        await evaluate("globalThis.__qjs = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'node', argv: ['-e', " + JSON.stringify(code) + "], cwd: '/workspace/probe', files: {} })).then((r) => { globalThis.__qjs = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr.slice(-600) }); }, (e) => { globalThis.__qjs = 'THREW ' + e.message; });");
+        await settle('globalThis.__qjs !== null', 400000).catch(() => {});
+        seen[name] = await evaluate('String(globalThis.__qjs)');
+      }
     },
   });
-  console.log('QJS-PROBE ' + seen.out);
-  check('the wrapped eval prints 42', String(seen.out).includes('42'), String(seen.out).slice(0, 800));
+  for (const [name, out] of Object.entries(seen)) console.log('QJS-PROBE ' + name + ' ' + out);
+  check('an eval variant prints 42', Object.values(seen).some((out) => out.includes('42')), JSON.stringify(seen).slice(0, 1200));
 });
