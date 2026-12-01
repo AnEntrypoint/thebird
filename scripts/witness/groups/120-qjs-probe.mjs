@@ -2,7 +2,7 @@ import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const VARIANTS = {
   vm: 'const vm = require("vm"); const result = vm.runInThisContext("console.log(6*7); 6*7"); if (result !== undefined) console.log(String(result));',
-  throwing: 'const result = eval("throw new TypeError(\\"boom\\")"); if (result !== undefined) console.log(String(result));',
+  sqlite: "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync(':memory:'); db.exec('create table t(x)'); db.prepare('insert into t values (?)').run(7); console.log('sqlite-value', db.prepare('select x from t').get().x);",
 };
 
 group('qjs-probe', async () => {
