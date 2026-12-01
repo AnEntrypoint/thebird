@@ -43,8 +43,6 @@ group('fx-corpus-deployed', async () => {
         }
         seen.stub = await evaluate("JSON.stringify({ installed: window.__stubInstalled === true, fetchLog: window.__fetchLog ?? [], fetch: String(window.fetch).slice(0, 80) })");
         console.log('FX-STUB ' + seen.stub);
-        if (false) {
-        }
       },
     });
     const records = JSON.parse(seen.records ?? '[]');
