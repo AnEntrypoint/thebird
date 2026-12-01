@@ -41,6 +41,9 @@ group('fx-corpus-deployed', async () => {
           await settle('globalThis.__pageCheck !== null', 60000);
           seen.page = await evaluate('globalThis.__pageCheck');
         }
+        seen.stub = await evaluate("JSON.stringify({ installed: window.__stubInstalled === true, fetch: String(window.fetch).slice(0, 80) })");
+        if (false) {
+        }
       },
     });
     const records = JSON.parse(seen.records ?? '[]');

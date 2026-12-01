@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ENTRY = `import { streamFor, contentText } from './fx-stub-plan.mjs';
 const encoder = new TextEncoder();
 const realFetch = window.fetch.bind(window);
+window.__stubInstalled = true;
 const streamResponse = (text, cut) => {
   const body = new ReadableStream({
     start(controller) {
