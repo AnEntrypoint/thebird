@@ -95,7 +95,8 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   const written = await status.run([WRITE_SCRIPT], { env: ENV });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
-  const run = await status.runWithHttp([cli, ...argv], { cwd, env: ENV });
+  const flags = ['--no-audit', '--no-fund'].filter((flag) => !argv.includes(flag));
+  const run = await status.runWithHttp([cli, ...argv, ...flags], { cwd, env: ENV });
   const read = await status.run([READ_SCRIPT], { env: ENV });
   if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
   const out = JSON.parse(await status.fs.readText(OUT));
