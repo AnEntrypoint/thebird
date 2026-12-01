@@ -9,7 +9,7 @@ const CAPTURE = `(() => {
     const response = await realFetch(input, init);
     if (/wasmer\\.(io|site)/.test(url)) {
       const text = await response.clone().text().catch(() => '<binary>');
-      window.__wasmerCaptured.push({ url, method: init?.method ?? 'GET', body: typeof body === 'string' ? body : body ? '<' + body.constructor.name + '>' : null, status: response.status, text: text.slice(0, 20000) });
+      window.__wasmerCaptured.push({ url, method: init?.method ?? 'GET', body: typeof body === 'string' ? body : body ? '<' + body.constructor.name + '>' : null, status: response.status, text });
     }
     return response;
   };
