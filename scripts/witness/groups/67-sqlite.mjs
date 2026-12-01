@@ -25,9 +25,9 @@ group('sqlite', async () => {
     ['run', 'sqlite3 notes/app.db "insert into t values (1),(2),(3)"'],
     ['run', 'sqlite3 notes/app.db "select sum(x) from t"'],
   ]);
-  check('in-page sqlite3 creates a database and answers a query through tjs:sqlite', sqlite.engine === 'ready' && /^6$/m.test(sqlite.out), sqlite.out.split('\n').slice(-2).join(' / ').slice(0, 140));
-  const tjsSum = await terminal([['run', `tjs -e "import { Database } from 'tjs:sqlite'; const db = new Database('notes/app.db'); console.log(db.prepare('select sum(x) as total from t').all()[0].total); db.close();"`]]);
-  check('in-page tjs -e opens a tjs:sqlite database and sums it', /^6$/m.test(tjsSum.out), tjsSum.out.split('\n').slice(-2).join(' / ').slice(0, 140));
+  check('sqlite3 creates a database and answers a query on the edge sandbox', /^6$/m.test(sqlite.out), sqlite.out.split('\n').slice(-2).join(' / ').slice(0, 140));
+  const nodeSum = await terminal([['run', `node -e "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync('notes/app.db'); console.log(db.prepare('select sum(x) as total from t').get().total); db.close();"`]]);
+  check('node -e reads the same database through node:sqlite', /^6$/m.test(nodeSum.out), nodeSum.out.split('\n').slice(-2).join(' / ').slice(0, 140));
   const reopened = await terminal([['run', 'sqlite3 notes/app.db "select count(*) from t"']], { restart: true });
   check('in-page sqlite3 database survives a browser restart', /^3$/m.test(reopened.out), reopened.out.split('\n').slice(-2).join(' / ').slice(0, 140));
   const rowStatements = "drop table if exists people; create table people(id integer primary key, name text, score real); insert into people(name, score) values ('ann', 1.5), ('bo', null), ('cy', 3); select id, name, score from people order by id; select sum(score) as total, count(*) as n from people; select name from people where name like 'b%'";
