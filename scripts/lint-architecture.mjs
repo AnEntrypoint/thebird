@@ -175,7 +175,7 @@ function architectureStatic() {
   cites('Errors show the output and summary with URLs removed', ['in-page python3 error text keeps a readable link instead of bashkit cutting it at //', 'in-page python3 reports a traceback as an error']);
   cites('| `pip` | micropip 0.11.1', ['in-page pip installs a pure package from PyPI, and python3 imports it in the same page', 'in-page pip refuses version specifiers, Pyodide-bundled packages and unknown names with a message and no URL', 'the micropip wheel the page loads is the one pinned in the Pyodide lock']);
   cites('Installed packages live in the Python worker',['pip installs stay in Pyodide memory: no tabulate file reaches OPFS']);
-  cites('| `curl`, `wget` | txiki.js fetch', ['in-page curl and wget fetch from a host that sends CORS headers', 'in-page curl refuses a non-loopback host that sends no CORS headers, and the shell goes on', 'tjs -e awaits txiki fetch, and the request goes out through the page']);
+  cites('| `curl`, `wget` | a node script run on the edge sandbox', ['in-page curl and wget fetch from a host that sends CORS headers', 'in-page curl refuses a non-loopback host that sends no CORS headers, and the shell goes on', 'node -e fetches over http through the page, and the request goes out through the page']);
   cites('The page\'s shell functions', ['which, command -v and type agree for every name Tab offers, path or builtin', 'in-page which drives an if: a found name passes and a missing one fails']);
   cites('each in-page builtin reports as a builtin', ['in-page git is reported as a builtin by type, command -v and which']);
   cites('Background jobs run in the page shell', ['in-page bash runs a background job and waits for it, and keeps &&, redirects and quoted ampersands']);
@@ -334,7 +334,7 @@ function liveRecords(blocks) {
   record('Background jobs run in the page shell', P('amp', (t) => /^x$/m.test(t), 'a bare & runs in the core shell, and the line after it prints'));
   record('`parseFetchArgs` in `web/curl-in-page.js` reads short clusters', P('curl-SL', (t) => !t.includes('not supported in the in-page shell'), 'combined -SL is accepted'));
   record('A flag the page cannot honour is refused with the command to use instead', P('curl-v', (t) => t.includes('prints the body only'), 'an unhonoured flag names what to use'));
-  record('| `curl`, `wget` | txiki.js fetch', P('curl-cors', (t) => t.includes('cors-host-hello'), 'curl succeeds on a CORS host'));
+  record('| `curl`, `wget` | a node script run on the edge sandbox', P('curl-cors', (t) => t.includes('cors-host-hello'), 'curl succeeds on a CORS host'));
 }
 
 inDoc('ARCHITECTURE.md', () => {

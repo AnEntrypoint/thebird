@@ -29,7 +29,6 @@ import { THEBIRD_FX_CAPABILITIES, THEBIRD_FX_SYSTEM_PROMPT, assertNoHostRefusal 
 import { localThebirdSnapshot, observeRuns, startThebirdState } from './thebird-state.js';
 import './features.js';
 import { applyFeatureRequest, loadFeatureRequests } from './features-bridge.js';
-import { runFeatureProgram } from './features-in-txiki.js';
 import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
@@ -109,7 +108,7 @@ const pty = createPtyAdapter({
   },
 });
 registerFxProgressStatus(term);
-globalThis.thebird = { term, pty, text: screenText, features: globalThis.THEBIRD_FEATURES, applyFeatureRequest, loadFeatureRequests, runFeatureProgram };
+globalThis.thebird = { term, pty, text: screenText, features: globalThis.THEBIRD_FEATURES, applyFeatureRequest, loadFeatureRequests };
 startThebirdState({ term, current: observed.current });
 const featureRequests = loadFeatureRequests();
 globalThis.THEBIRD_FEATURE_READY = featureRequests;
@@ -178,16 +177,6 @@ const featureBoot = (async () => {
     return 0;
   });
   let totalFeatures = requestCount;
-  if (params.has('featureProgram')) {
-    try {
-      await runFeatureProgram();
-      totalFeatures += 1;
-      document.body.dataset.featureProgram = 'ready';
-    } catch (error) {
-      document.body.dataset.featureProgram = 'failed';
-      console.error(error);
-    }
-  }
   document.body.dataset.features = String(totalFeatures);
 })();
 
