@@ -31,5 +31,19 @@
     "file": "dist/wisp-client.mjs",
     "sha256": "ba2edbde3925b1e5d7e9b379c2fe2db30076b9d856484f07b2b1a7483a7e664a",
     "specifier": "@mercuryworkshop/wisp-js/client"
-  }
+  },
+  "dependencies": [
+    {
+      "name": "wasmer webc 35028c4e",
+      "sha256": "35028c4e6b9fa8cccdffdcab2007d1df3af31b3f2b22fb890d022d7ae723bbd3",
+      "bytes": 12703522,
+      "url": "https://cdn.wasmer.io/webcimages/35028c4e6b9fa8cccdffdcab2007d1df3af31b3f2b22fb890d022d7ae723bbd3.webc"
+    },
+    {
+      "name": "wasmer webc 059606d1",
+      "sha256": "059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1",
+      "bytes": 1870786,
+      "url": "https://cdn.wasmer.io/webcimages/059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1.webc"
+    }
+  ]
 }

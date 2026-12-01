@@ -65,10 +65,22 @@ const load = async () => {
   mark('decoded');
   if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
   mark('verified');
+  const dependencies = [];
+  for (const entry of manifest.packages ?? []) {
+    const url = new URL(entry.file, BASE);
+    const cachedPackage = engineCache ? await engineCache.match(url.href) : undefined;
+    const packageResponse = cachedPackage ?? await fetch(url);
+    if (!packageResponse.ok) throw new Error(`edge package ${entry.file} answered ${packageResponse.status}`);
+    if (engineCache && !cachedPackage) await engineCache.put(url.href, packageResponse.clone());
+    const webcPackage = decompress(await readAll(packageResponse, entry.bytes));
+    if (webcPackage.length !== entry.webcBytes || hex(await crypto.subtle.digest('SHA-256', webcPackage)) !== entry.webcSha256) throw new Error(`edge package ${entry.file} does not match its pinned digest`);
+    dependencies.push(webcPackage);
+  }
+  mark('packages');
   const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
   mark('sdk');
   const wasmer = new sdk.Wasmer();
-  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc], network: { mode: 'wisp', url: wispUrl() } }), 120000, 'edge sandbox did not start within 120 s');
+  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: { mode: 'wisp', url: wispUrl() } }), 120000, 'edge sandbox did not start within 120 s');
   mark('ready');
   status.fs = sandbox.fs;
   status.wasmer = wasmer;
