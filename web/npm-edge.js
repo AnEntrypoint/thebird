@@ -36,6 +36,7 @@ const WRITE_SOURCE = [
   "  fs.mkdirSync(path.dirname(target), { recursive: true });",
   "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
   "}",
+  "fs.mkdirSync(input.root, { recursive: true });",
   "const wanted = new Set(Object.keys(input.files));",
   "const prune = (dir) => {",
   "  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {",
