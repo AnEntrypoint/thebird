@@ -106,7 +106,7 @@ const req = mod.request(url, { method: 'GET' }, (res) => {
     ${failOnHttp}
   });
 });
-req.on('error', (error) => { process.stderr.write('could not fetch from ' + url.host + ': ' + error.message + '\\n'); process.exit(6); });
+req.on('error', (error) => { process.stderr.write('could not fetch from ' + url.host + ': ' + ${JSON.stringify(CORS_NOTE)} + ' (' + error.message + ')\\n'); process.exit(6); });
 req.end();`;
 };
 
