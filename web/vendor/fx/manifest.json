@@ -1,15 +1,15 @@
 {
   "generator": "scripts/vendor-fx.mjs",
-  "source": "fx f88f3111",
+  "source": "fx e0c48a0e",
   "sdkApiVersion": 2,
   "wasm": {
     "name": "fx-core.wasm",
-    "sha256": "c1b98f9fe235021e45e67ba0e56235e054d373e871f18cf8f50ca564016e4cf9"
+    "sha256": "a2fda2f4b7abd1eea070ec3e881498d9119ba55a85bd8ec28fb4a6e0ab197351"
   },
   "term": {
     "name": "fx-term.wasm",
     "surface": "term",
-    "sha256": "8c8fb9cebd983f395dca0273976291911a893d4a8d59df0792278cf0d0919a7c"
+    "sha256": "cbd6bb05d2a89a2cc9f0dd5f5490af64f80b0409c9b287a925ba2ffb22a7f8f3"
   },
   "modules": [
     {
@@ -25,8 +25,20 @@
       "sha256": "6102600ed9f3b6b3ba69819e2ac247511e6877cf4449c9b2bc2c77976f332d25"
     },
     {
+      "name": "browser-agent.js",
+      "sha256": "44ddf867ea7c1422addf72804ceeb983bac6cf00b72d0b9467bd60e6dd7be5d6"
+    },
+    {
+      "name": "durable.js",
+      "sha256": "89f2c93c63182441ad0d9ce6e68c8e45119b7bfa224758e97cee7731f4461946"
+    },
+    {
       "name": "engine.js",
       "sha256": "48ff3ea051dca7924c204cdd6677ed4165d89f55932baaa97bfeacd67fae7bbf"
+    },
+    {
+      "name": "fx-harness.js",
+      "sha256": "77e053720178e49ff6b231069ced8b1ff2764c39dbaf5e6d43b50c09cd4622b9"
     },
     {
       "name": "fetch-cleanup.js",
