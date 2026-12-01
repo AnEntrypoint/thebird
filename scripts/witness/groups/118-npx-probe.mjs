@@ -1,6 +1,6 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
-const RUN = (name, argv) => "globalThis['__npx_" + name + "'] = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'npx', argv: " + JSON.stringify(argv) + ", cwd: '/workspace/probe', files: {} })).then((r) => { globalThis['__npx_" + name + "'] = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout.slice(0, 400), stderr: r.stderr.slice(0, 1500) }); }, (e) => { globalThis['__npx_" + name + "'] = 'THREW ' + e.message; });";
+const RUN = (name, argv) => "globalThis['__npx_" + name + "'] = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'npx', argv: " + JSON.stringify(argv) + ", cwd: '/workspace/probe', files: {} })).then((r) => { globalThis['__npx_" + name + "'] = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout.slice(0, 400), stderr: r.stderr.slice(-2500) }); }, (e) => { globalThis['__npx_" + name + "'] = 'THREW ' + e.message; });";
 
 group('npx-probe', async () => {
   const relay = await getRelay();
