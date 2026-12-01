@@ -1,0 +1,35 @@
+import { Buffer } from './shims/buffer.js';
+import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from './shims/fs.js';
+import { requestPage } from './npm-request.js';
+
+const walk = (dir, root, out) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) walk(full, root, out);
+    else out[full.slice(root.length + 1)] = Buffer.from(readFileSync(full)).toString('base64');
+  }
+  return out;
+};
+
+const apply = (root, before, after) => {
+  for (const [rel, data] of Object.entries(after)) {
+    if (before[rel] === data) continue;
+    const full = `${root}/${rel}`;
+    mkdirSync(full.slice(0, full.lastIndexOf('/')), { recursive: true });
+    writeFileSync(full, Buffer.from(data, 'base64'));
+  }
+  for (const rel of Object.keys(before)) if (!(rel in after)) unlinkSync(`${root}/${rel}`);
+};
+
+const runOnEdge = async (name, argv, cwd) => {
+  const files = walk(cwd, cwd, {});
+  const reply = await requestPage({ name, argv, cwd, files });
+  apply(cwd, files, reply.files);
+  const stdout = reply.stdout.trimEnd();
+  if (reply.exitCode !== 0) throw Object.assign(new Error(reply.stderr.trimEnd() || stdout), { exitCode: reply.exitCode, stdout });
+  return stdout;
+};
+
+export const npmBuiltin = (argv, cwd) => runOnEdge('npm', argv, cwd);
+
+export const npxBuiltin = (argv, cwd) => runOnEdge('npx', argv, cwd);

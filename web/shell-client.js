@@ -1,3 +1,4 @@
+import { runNpmOnEdge } from './npm-edge.js';
 const CANCEL_GRACE_MS = 1500;
 
 const fxConfig = () => {
@@ -28,6 +29,11 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
   let takeoverSink = () => {};
   let featureSink = () => {};
 
+  function answerEdge({ id, payload }) {
+    runNpmOnEdge(payload)
+      .then((result) => worker.postMessage({ edgeDone: { id, ok: true, result } }), (error) => worker.postMessage({ edgeDone: { id, ok: false, error: String(error?.message ?? error) } }));
+  }
+
   function onMessage({ data }) {
     if (data.output !== undefined) {
       outputSink(data.output);
@@ -35,6 +41,10 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
     }
     if (data.takeover !== undefined) {
       takeoverSink(data.takeover);
+      return;
+    }
+    if (data.edge !== undefined) {
+      answerEdge(data.edge);
       return;
     }
     if (data.feature !== undefined) {

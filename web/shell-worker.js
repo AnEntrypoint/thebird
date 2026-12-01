@@ -7,6 +7,9 @@ import { clearCancel, setCancelWord } from './txiki-in-page.js';
 import { settleTakeover } from './takeover.js';
 import { publishWebserver } from './publish-webserver.js';
 import { baseHref } from './thebird-base.js';
+import { connectPage, settlePage } from './npm-request.js';
+
+connectPage((message) => postMessage({ edge: message }));
 
 const WORKSPACE = '/workspace';
 const WORKSPACE_PACKAGE = { name: 'workspace', private: true, scripts: { host: 'node host.js' } };
@@ -107,6 +110,10 @@ try {
     }
     if (data.takeoverDone) {
       settleTakeover(data.takeoverDone);
+      return;
+    }
+    if (data.edgeDone) {
+      settlePage(data.edgeDone);
       return;
     }
     if (data.featureDone) {

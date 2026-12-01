@@ -1,0 +1,102 @@
+import { startEdge } from './edge-in-page.js';
+
+const BUNDLE = new URL('./vendor/npm-cli/bundle.json', import.meta.url).href;
+const NPM_CLI = '/workspace/npm/bin/npm-cli.js';
+const NPX_CLI = '/workspace/npm/bin/npx-cli.js';
+const HOME = '/workspace/.home';
+const ENV = { HOME, USERPROFILE: HOME, TMPDIR: '/workspace/.tmp' };
+const SYNC = '/workspace/.sync';
+const IN = `${SYNC}/in.json`;
+const OUT = `${SYNC}/out.json`;
+const WRITE_SCRIPT = `${SYNC}/write.js`;
+const READ_SCRIPT = `${SYNC}/read.js`;
+const BOOT_SCRIPT = '/workspace/.bootstrap.js';
+const INTERNAL = ['.sync', '.home', '.tmp', '.bootstrap.js', '.npm-cli-bundle.json', '.edge-http-shim.cjs', 'npm'];
+
+const BOOT = [
+  "const fs = require('fs');",
+  "const path = require('path');",
+  "const bundle = JSON.parse(fs.readFileSync('/workspace/.npm-cli-bundle.json', 'utf8'));",
+  "for (const [rel, data] of Object.entries(bundle.files)) {",
+  "  const target = path.join('/workspace/npm', rel);",
+  "  fs.mkdirSync(path.dirname(target), { recursive: true });",
+  "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
+  "}",
+  "fs.mkdirSync('/workspace/.home/.npm', { recursive: true });",
+  "fs.mkdirSync('/workspace/.tmp', { recursive: true });",
+  "fs.writeFileSync('/workspace/.home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/workspace/.home/.npm\\n');",
+].join('\n');
+
+const WRITE_SOURCE = [
+  "const fs = require('fs');",
+  "const path = require('path');",
+  "const input = JSON.parse(fs.readFileSync('/workspace/.sync/in.json', 'utf8'));",
+  "for (const [rel, data] of Object.entries(input.files)) {",
+  "  const target = path.join(input.root, rel);",
+  "  fs.mkdirSync(path.dirname(target), { recursive: true });",
+  "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
+  "}",
+  "const wanted = new Set(Object.keys(input.files));",
+  "const prune = (dir) => {",
+  "  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {",
+  "    const full = path.join(dir, entry.name);",
+  "    if (entry.isDirectory()) prune(full);",
+  "    else if (!wanted.has(path.relative(input.root, full))) fs.unlinkSync(full);",
+  "  }",
+  "};",
+  "prune(input.root);",
+].join('\n');
+
+const READ_SOURCE = [
+  "const fs = require('fs');",
+  "const path = require('path');",
+  "const input = JSON.parse(fs.readFileSync('/workspace/.sync/in.json', 'utf8'));",
+  "const internal = new Set(" + JSON.stringify(INTERNAL) + ");",
+  "const files = {};",
+  "const walk = (dir) => {",
+  "  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {",
+  "    const full = path.join(dir, entry.name);",
+  "    if (entry.isDirectory()) walk(full);",
+  "    else if (entry.isFile()) files[path.relative(input.root, full)] = fs.readFileSync(full).toString('base64');",
+  "  }",
+  "};",
+  "const skip = (rel) => input.root === '/workspace' && internal.has(rel.split(path.sep)[0]);",
+  "walk(input.root);",
+  "for (const rel of Object.keys(files)) if (skip(rel)) delete files[rel];",
+  "fs.writeFileSync('/workspace/.sync/out.json', JSON.stringify({ files }));",
+].join('\n');
+
+const ensureNpm = async (status) => {
+  try {
+    await status.fs.readText(NPM_CLI);
+    return;
+  } catch {
+  }
+  const response = await fetch(BUNDLE);
+  if (!response.ok) throw new Error(`npm CLI bundle answered ${response.status}`);
+  await status.fs.writeText('/workspace/.npm-cli-bundle.json', await response.text());
+  await status.fs.writeText(BOOT_SCRIPT, BOOT);
+  const unpacked = await status.run([BOOT_SCRIPT], { env: ENV });
+  if (unpacked.exitCode !== 0) throw new Error(`npm CLI did not unpack: ${unpacked.stderr.slice(0, 300)}`);
+  await status.fs.readText(NPM_CLI);
+};
+
+export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
+  if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
+  await startEdge();
+  const status = globalThis.THEBIRD_EDGE;
+  if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
+  await ensureNpm(status);
+  await status.fs.mkdir(SYNC, { recursive: true });
+  await status.fs.writeText(IN, JSON.stringify({ root: cwd, files }));
+  await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
+  await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
+  const written = await status.run([WRITE_SCRIPT], { env: ENV });
+  if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
+  const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
+  const run = await status.runWithHttp([cli, ...argv], { cwd, env: ENV });
+  const read = await status.run([READ_SCRIPT], { env: ENV });
+  if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
+  const out = JSON.parse(await status.fs.readText(OUT));
+  return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files };
+};

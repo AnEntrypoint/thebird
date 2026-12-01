@@ -7,7 +7,7 @@ import { tjsBuiltin } from './txiki-in-page.js';
 import { nodeBuiltin } from './node-in-txiki.js';
 import { fxBuiltin } from './fx-in-page.js';
 import { playwriterBuiltin } from './playwriter-in-page.js';
-import { npmBuiltin, npxBuiltin } from './npm-in-txiki.js';
+import { npmBuiltin, npxBuiltin } from './npm-builtin.js';
 import { applyFeatureRequest } from './features-bridge.js';
 
 export const BUILTIN_NAMES = ['git', 'sqlite3', 'python3', 'pip', 'qjs', 'tjs', 'node', 'npm', 'npx', 'curl', 'wget', 'fx', 'playwriter', 'feature'];
