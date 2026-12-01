@@ -1,0 +1,38 @@
+import { check, getRelay, group, terminal, TUI_SCREEN } from '../shared.mjs';
+import { startFxStubOpenAi } from '../../fx-stub-openai.mjs';
+
+const providerInit = (baseUrl) => 'window.THEBIRD_FX = ' + JSON.stringify({ model: 'stub/model', provider: { name: 'stubo', protocol: 'openai-chat-completions', baseUrl, models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192 } } }, apiKey: 'stub-key' });
+
+const ANSWER = 'tool-result=seen';
+const FAILED = ['incomplete stream', 'Connection interrupted', 'next try in', 'request failed'];
+const CANCELLED = 'request failed: cancelled';
+
+group('fx-resend-after-failure', async () => {
+  const stub = await startFxStubOpenAi();
+  const relay = await getRelay();
+  const baseUrl = relay.url + '__thebird/port/' + stub.port + '/v1';
+  const seen = {};
+  const banner = "['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))";
+  await terminal([], {
+    initScript: providerInit(baseUrl),
+    interact: async ({ type, press, evaluate, settle }) => {
+      await type('fx');
+      await press('Enter');
+      await settle(banner, 120000);
+      seen.welcome = await evaluate(banner);
+      if (!seen.welcome) return;
+      await type('[cut:mid-call] build it');
+      await press('Enter');
+      await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 240000);
+      seen.failedScreen = await evaluate(TUI_SCREEN);
+      await settle("globalThis.thebird.text().includes('" + ANSWER + "') || globalThis.thebird.text().includes('" + CANCELLED + "')", 120000).catch(() => {});
+      await type('[cut:none] build it again');
+      await press('Enter');
+      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 2", 240000).then(() => true, () => false);
+      seen.resendScreen = await evaluate(TUI_SCREEN);
+    },
+  });
+  await stub.close();
+  const screenOf = (name) => seen[name] ?? '';
+  check('a resent prompt after a failed turn is answered, and the screen never shows request failed: cancelled', seen.welcome === true && seen.resendAnswered === true && !screenOf('resendScreen').includes(CANCELLED), JSON.stringify({ welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, cancelled: screenOf('resendScreen').includes(CANCELLED), tail: screenOf('resendScreen').split('\n').filter((line) => line.trim()).slice(-8) }));
+});
