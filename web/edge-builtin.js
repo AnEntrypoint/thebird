@@ -5,8 +5,10 @@ import { requestPage } from './npm-request.js';
 const walk = (dir, root, out) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) walk(full, root, out);
-    else out[full.slice(root.length + 1)] = Buffer.from(readFileSync(full)).toString('base64');
+    if (entry.isDirectory()) {
+      out[`${full.slice(root.length + 1)}/`] = '';
+      walk(full, root, out);
+    } else out[full.slice(root.length + 1)] = Buffer.from(readFileSync(full)).toString('base64');
   }
   return out;
 };
@@ -15,6 +17,10 @@ const apply = (root, before, after) => {
   for (const [rel, data] of Object.entries(after)) {
     if (before[rel] === data) continue;
     const full = `${root}/${rel}`;
+    if (rel.endsWith('/')) {
+      mkdirSync(full, { recursive: true });
+      continue;
+    }
     mkdirSync(full.slice(0, full.lastIndexOf('/')), { recursive: true });
     writeFileSync(full, Buffer.from(data, 'base64'));
   }
