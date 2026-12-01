@@ -12,6 +12,12 @@ function bytesOf(value, encoding) {
   return Uint8Array.from(value);
 }
 
+const charsOf = (bytes) => {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return text;
+};
+
 export class Buffer extends Uint8Array {
   static from(value, encodingOrOffset, length) {
     const bytes = bytesOf(value, typeof encodingOrOffset === 'string' ? encodingOrOffset : undefined);
@@ -50,8 +56,8 @@ export class Buffer extends Uint8Array {
   toString(encoding = 'utf8', start = 0, end = this.length) {
     const view = this.subarray(start, end);
     if (encoding === 'hex') return Array.from(view, (b) => b.toString(16).padStart(2, '0')).join('');
-    if (encoding === 'base64') return btoa(String.fromCharCode(...view));
-    if (encoding === 'latin1' || encoding === 'binary' || encoding === 'ascii') return String.fromCharCode(...view);
+    if (encoding === 'base64') return btoa(charsOf(view));
+    if (encoding === 'latin1' || encoding === 'binary' || encoding === 'ascii') return charsOf(view);
     return utf8Decoder.decode(view);
   }
 
