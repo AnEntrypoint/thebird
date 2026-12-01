@@ -85,8 +85,14 @@ const packageFiles = () => {
   return loaded;
 };
 
+const PACKAGE_DELAY_MS = 20000;
+let packageScheduled = false;
+
 const filesWhenReady = () => {
-  if (!readyFiles) packageFiles().catch(() => {});
+  if (!readyFiles && !packageScheduled) {
+    packageScheduled = true;
+    setTimeout(() => packageFiles().catch(() => {}), PACKAGE_DELAY_MS);
+  }
   return readyFiles;
 };
 
