@@ -2,7 +2,17 @@ import { Bash, ExecutionProfile, initBashkit } from './vendor/bashkit/index.js';
 import { createHost } from './shims/bashkit-host.js';
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { lookupPrologue } from './shell-lookup.js';
-import { createShell as createCoreShell, syntaxText } from './shell-core.js';
+import { createShell as createCoreShell, syntaxText, tokenize } from './shell-core.js';
+
+let heredocPending = null;
+
+const heredocOpen = (src) => {
+  try {
+    return tokenize(src).some((token) => token.warning);
+  } catch {
+    return false;
+  }
+};
 
 const withNewline = (text) => (text ? text + '\n' : '');
 const EMULATED = /\b(uname|whoami|hostname|id|ps|kill|tar)\b/;
@@ -167,7 +177,17 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
   let cancelled = false;
   let size = '';
   return {
-    async run(command, { onOutput } = {}) {
+    async run(command, options = {}) {
+      const text = heredocPending === null ? command : `${heredocPending}${command}\n`;
+      if (heredocOpen(text)) {
+        heredocPending = `${text}\n`;
+        return { ok: true, exitCode: 0, signal: null, output: '' };
+      }
+      heredocPending = null;
+      return runLine(text, options);
+    },
+
+    async runLine(command, { onOutput } = {}) {
       const split = backgroundSplit(command);
       let collected = pendingOutput;
       pendingOutput = '';

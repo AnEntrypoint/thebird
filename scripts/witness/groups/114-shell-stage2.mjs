@@ -1,8 +1,8 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const STEPS = [
-  { name: 'heredoc-unquoted', lines: ['mkdir -p /workspace/s2 && cat > /workspace/s2/a.txt << EOF', 'hello $((1+2))', 'EOF', 'cat /workspace/s2/a.txt'], expect: 'hello 3' },
-  { name: 'heredoc-dash', lines: ["cat > /workspace/s2/b.txt <<-'EOT'", '\tindented', '\tEOT', 'cat /workspace/s2/b.txt'], expect: 'indented' },
+  { name: 'heredoc-unquoted', lines: ['mkdir -p /workspace/s2 && cat > /workspace/s2/a.txt << EOF', 'hello $((1+2))', 'EOF', "sed 's/^/OUT:/' /workspace/s2/a.txt"], expect: 'OUT:hello 3' },
+  { name: 'heredoc-dash', lines: ["cat > /workspace/s2/b.txt <<-'EOT'", '\tindented', '\tEOT', "sed 's/^/OUT:/' /workspace/s2/b.txt"], expect: 'OUT:indented' },
   { name: 'npm-init', command: 'cd /workspace/s2 && npm init -y >/dev/null && npm pkg get name', expect: '"s2"' },
   { name: 'npm-run', command: "cd /workspace/s2 && npm pkg set scripts.hi='echo hi-from-npm' >/dev/null && npm run hi", expect: 'hi-from-npm' },
   { name: 'npm-test', command: "cd /workspace/s2 && npm pkg set scripts.test='echo tests-pass' >/dev/null && npm test", expect: 'tests-pass' },

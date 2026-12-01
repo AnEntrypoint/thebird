@@ -1,9 +1,9 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const CASES = [
-  { name: 'unquoted-plain', lines: ['cat > /workspace/hd1.txt << EOF', 'hello plain', 'EOF', 'cat /workspace/hd1.txt'], expect: 'hello plain' },
-  { name: 'unquoted-arith', lines: ['cat > /workspace/hd2.txt << EOF', 'hello $((1+2))', 'EOF', 'cat /workspace/hd2.txt'], expect: 'hello 3' },
-  { name: 'quoted-arith', lines: ["cat > /workspace/hd3.txt << 'EOF'", 'hello $((1+2))', 'EOF', 'cat /workspace/hd3.txt'], expect: 'hello $((1+2))' },
+  { name: 'unquoted-plain', lines: ['cat > /workspace/hd1.txt << EOF', 'hello plain', 'EOF', "sed 's/^/OUT:/' /workspace/hd1.txt"], expect: 'OUT:hello plain' },
+  { name: 'unquoted-arith', lines: ['cat > /workspace/hd2.txt << EOF', 'hello $((1+2))', 'EOF', "sed 's/^/OUT:/' /workspace/hd2.txt"], expect: 'OUT:hello 3' },
+  { name: 'quoted-arith', lines: ["cat > /workspace/hd3.txt << 'EOF'", 'hello $((1+2))', 'EOF', "sed 's/^/OUT:/' /workspace/hd3.txt"], expect: 'OUT:hello $((1+2))' },
 ];
 
 group('heredoc-forms', async () => {
