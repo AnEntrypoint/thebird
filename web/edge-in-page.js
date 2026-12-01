@@ -48,8 +48,12 @@ const load = async () => {
   const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
-  const response = await fetch(engineUrl);
+  const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+  const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
+  const response = cachedEngine ?? await fetch(engineUrl);
   if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
+  if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
+  status.cached = Boolean(cachedEngine);
   status.requests += 1;
   const compressed = await readAll(response, manifest.engine.bytes);
   status.bytes.compressed = compressed.length;

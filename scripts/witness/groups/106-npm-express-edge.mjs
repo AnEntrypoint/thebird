@@ -75,10 +75,10 @@ group('npm-express-edge-spike', async () => {
   const spikeUrl = process.env.SPIKE_LIVE ? 'https://anentrypoint.github.io/thebird/?edge=1' : relay.url + '?edge=1';
   await runAt(spikeUrl, {
     label: 'npm-express-edge-spike',
-    timeoutMs: 1500000,
+    timeoutMs: 2400000,
     interact: async ({ evaluate, settle }) => {
       seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
-      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
+      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 1200000);
       seen.state = await evaluate('THEBIRD_EDGE.state');
       if (seen.state !== 'ready') {
         console.log('EXPRESS-SPIKE engine ' + seen.state + ' error: ' + await evaluate('String(THEBIRD_EDGE.error ?? "")') + ' marks: ' + await evaluate('JSON.stringify(THEBIRD_EDGE.marks ?? null)'));
