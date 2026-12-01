@@ -104,7 +104,7 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   const written = await status.run([WRITE_SCRIPT], { env: ENV });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
-  const run = name === 'sqlite3' ? await status.exec('sqlite3', argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
+  const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
   const read = await status.run([READ_SCRIPT], { env: ENV });
   if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
   const out = JSON.parse(await status.fs.readText(OUT));
