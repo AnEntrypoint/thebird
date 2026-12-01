@@ -105,5 +105,29 @@ export const PLANS = {
     ],
     "answer": "SHOW-DONE",
     "checkPage": "fetch('sites/showcase/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: document.querySelector('[data-webserver-id=\"showcase\"]') !== null }); }, (error) => { globalThis.__pageCheck = JSON.stringify({ error: String(error) }); })"
+  },
+  "progress-gui": {
+    "steps": [
+      {
+        "command": "mkdir -p /workspace/progress && cat > /workspace/progress/index.html << 'EOF'\n<!doctype html>\n<html><head><title>Work progress</title></head>\n<body><h1>Work progress</h1><progress value=\"2\" max=\"3\"></progress>\n<ol><li>plan: done</li><li>build: done</li><li>publish: working</li></ol></body></html>\nEOF\ncat /workspace/progress/index.html",
+        "expect": [
+          "Work progress"
+        ]
+      },
+      {
+        "tool": "thebird_register",
+        "args": {
+          "id": "progress",
+          "title": "Work progress",
+          "description": "a GUI that shows how the work is progressing",
+          "dir": "/workspace/progress"
+        },
+        "expect": [
+          "progress"
+        ]
+      }
+    ],
+    "answer": "PROGRESS-DONE",
+    "checkPage": "fetch('sites/progress/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Work progress'), shell: document.querySelector('[data-webserver-id=\"progress\"]') !== null }); });"
   }
 };

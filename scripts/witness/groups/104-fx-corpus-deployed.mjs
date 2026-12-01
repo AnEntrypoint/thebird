@@ -3,12 +3,13 @@ import { PLANS } from '../../fx-corpus-plans.mjs';
 import { stubPageScript } from '../../fx-stub-page.mjs';
 
 const LIVE = 'https://anentrypoint.github.io/thebird/';
+const plansToRun = () => plansToRun().filter(([id]) => !process.env.CORPUS_ONLY || process.env.CORPUS_ONLY.split(',').includes(id));
 const providerInit = () => 'window.THEBIRD_FX = ' + JSON.stringify({ model: 'stub/model', provider: { name: 'stubo', protocol: 'openai-chat-completions', baseUrl: 'https://stub.invalid/v1', models: { 'stub/model': { contextWindow: 200000, maxOutputTokens: 8192, supportsToolUse: true } } } }) + ';';
 
 group('fx-corpus-deployed', async () => {
   const stubScript = await stubPageScript();
   const results = {};
-  for (const [id, plan] of Object.entries(PLANS)) {
+  for (const [id, plan] of plansToRun()) {
     const seen = { welcome: false, screen: '' };
     const banner = "['Welcome to fx', 'Run /help for commands'].some((banner) => globalThis.thebird.text().includes(banner))";
     const run = await runAt(LIVE, {
@@ -47,7 +48,7 @@ group('fx-corpus-deployed', async () => {
     const last = records.at(-1);
     results[id] = { ...seen, tools: last?.toolMessages ?? [], requests: records.length };
   }
-  for (const [id, plan] of Object.entries(PLANS)) {
+  for (const [id, plan] of plansToRun()) {
     const result = results[id];
     const missing = plan.steps.map((step, index) => ({ index, missing: step.expect.filter((text) => !(result.tools[index] ?? '').includes(text)) })).filter((entry) => entry.missing.length > 0);
     const answered = result.screen.includes(plan.answer);
