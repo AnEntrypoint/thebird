@@ -1,6 +1,7 @@
 import init, { decompress } from './vendor/brotli/brotli_dec_wasm.js';
 import { createEdgeBridge } from './fx-edge-bridge.js';
 import { SHIM_PATH, SHIM_SOURCE, handleHttpRequest } from './edge-http-shim.js';
+import { loadRegistryFixtures, answerRegistryFromFixtures } from './edge-registry.js';
 import { endpoint } from './thebird-base.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
@@ -77,6 +78,8 @@ const load = async () => {
     dependencies.push(webcPackage);
   }
   mark('packages');
+  answerRegistryFromFixtures(await loadRegistryFixtures(), Object.fromEntries((manifest.packages ?? []).map((entry, index) => [entry.webcSha256, dependencies[index]])));
+  mark('registry');
   const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
   mark('sdk');
   const wasmer = new sdk.Wasmer();

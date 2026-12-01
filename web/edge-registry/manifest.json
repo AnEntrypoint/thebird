@@ -1,0 +1,13 @@
+{
+  "source": "captured from registry.wasmer.io/graphql while the edge engine started (getPackage queries)",
+  "fixtures": {
+    "wasmer-bash.json": {
+      "package": "wasmer/bash",
+      "sha256": "64b643c0fe1b461062348f1a5b0d8a8fac9f692fea24608970fd394879806358"
+    },
+    "wasmer-coreutils.json": {
+      "package": "wasmer/coreutils",
+      "sha256": "696feab21328d2147af2bb8415e8d6d93437277509cf6aa55c3afd85f4fca185"
+    }
+  }
+}
