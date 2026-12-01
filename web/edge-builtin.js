@@ -21,7 +21,7 @@ const apply = (root, before, after) => {
   for (const rel of Object.keys(before)) if (!(rel in after)) unlinkSync(`${root}/${rel}`);
 };
 
-const runOnEdge = async (name, argv, cwd) => {
+export const runOnEdge = async (name, argv, cwd) => {
   const files = walk(cwd, cwd, {});
   const reply = await requestPage({ name, argv, cwd, files });
   apply(cwd, files, reply.files);
@@ -33,3 +33,5 @@ const runOnEdge = async (name, argv, cwd) => {
 export const npmBuiltin = (argv, cwd) => runOnEdge('npm', argv, cwd);
 
 export const npxBuiltin = (argv, cwd) => runOnEdge('npx', argv, cwd);
+
+export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);

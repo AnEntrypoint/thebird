@@ -4,10 +4,9 @@ import { pythonBuiltin, pipBuiltin } from './python-in-page.js';
 import { curlBuiltin } from './curl-in-page.js';
 import { qjsBuiltin } from './qjs-in-txiki.js';
 import { tjsBuiltin } from './txiki-in-page.js';
-import { nodeBuiltin } from './node-in-txiki.js';
 import { fxBuiltin } from './fx-in-page.js';
 import { playwriterBuiltin } from './playwriter-in-page.js';
-import { npmBuiltin, npxBuiltin } from './npm-builtin.js';
+import { nodeBuiltin, npmBuiltin, npxBuiltin } from './edge-builtin.js';
 import { applyFeatureRequest } from './features-bridge.js';
 
 export const BUILTIN_NAMES = ['git', 'sqlite3', 'python3', 'pip', 'qjs', 'tjs', 'node', 'npm', 'npx', 'curl', 'wget', 'fx', 'playwriter', 'feature'];
@@ -19,7 +18,7 @@ const RUNNERS = {
   pip: ({ argv, signal }) => pipBuiltin(argv, signal),
   qjs: ({ argv, signal, timeoutMs }) => qjsBuiltin(argv, { signal, timeoutMs }),
   tjs: ({ argv, cwd, signal, timeoutMs }) => tjsBuiltin(argv, cwd, { signal, timeoutMs }),
-  node: ({ argv, cwd, signal, timeoutMs }) => nodeBuiltin(argv, cwd, { signal, timeoutMs }),
+  node: ({ argv, cwd }) => nodeBuiltin(argv, cwd),
   npm: ({ argv, cwd, signal, timeoutMs }) => npmBuiltin(argv, cwd, { signal, timeoutMs }),
   npx: ({ argv, cwd, signal, timeoutMs }) => npxBuiltin(argv, cwd, { signal, timeoutMs }),
   curl: ({ argv, cwd, signal }) => curlBuiltin('curl', argv, cwd, signal),

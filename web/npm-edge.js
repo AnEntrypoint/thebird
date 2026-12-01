@@ -82,6 +82,12 @@ const ensureNpm = async (status) => {
   await status.fs.readText(NPM_CLI);
 };
 
+const commandFor = (name, argv, cli) => {
+  if (name === 'node') return argv;
+  const flags = ['--no-audit', '--no-fund'].filter((flag) => !argv.includes(flag));
+  return [cli, ...argv, ...flags];
+};
+
 export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
   await startEdge();
@@ -95,8 +101,7 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   const written = await status.run([WRITE_SCRIPT], { env: ENV });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
-  const flags = ['--no-audit', '--no-fund'].filter((flag) => !argv.includes(flag));
-  const run = await status.runWithHttp([cli, ...argv, ...flags], { cwd, env: ENV });
+  const run = await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
   const read = await status.run([READ_SCRIPT], { env: ENV });
   if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
   const out = JSON.parse(await status.fs.readText(OUT));
