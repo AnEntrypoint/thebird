@@ -38,5 +38,5 @@ export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
 
 export const qjsBuiltin = (argv, cwd) => {
   if (argv.length !== 2 || argv[0] !== '-e') throw new Error('usage: qjs -e <code>');
-  return runOnEdge('node', ['-e', `const result = (0, eval)(${JSON.stringify(argv[1])}); if (result !== undefined) console.log(String(result));`], cwd);
+  return runOnEdge('node', ['-e', `const result = eval(${JSON.stringify(argv[1])}); if (result !== undefined) console.log(String(result));`], cwd);
 };
