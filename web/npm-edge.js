@@ -85,7 +85,7 @@ const ensureNpm = async (status) => {
 };
 
 const commandFor = (name, argv, cli) => {
-  if (name === 'node') return argv;
+  if (name === 'node') return argv.map((arg) => (arg === '-v' ? '--version' : arg));
   const flags = ['--no-audit', '--no-fund'].filter((flag) => !argv.includes(flag));
   return [cli, ...argv, ...flags];
 };
