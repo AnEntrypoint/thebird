@@ -42,10 +42,15 @@ const pageExpress = async (boot, env, handlerProbe) => {
     }
   };
   try {
-    const text = await step('fetch-bundle', 120000, async () => (await fetch('web/vendor/npm-cli/bundle.json')).text());
+    const text = await step('fetch-bundle', 120000, async () => {
+      const response = await fetch('web/vendor/npm-cli/bundle.json');
+      if (!response.ok) throw new Error('npm bundle answered ' + response.status);
+      return response.text();
+    });
     await step('write-bundle', 240000, () => THEBIRD_EDGE.fs.writeText('/workspace/.npm-cli-bundle.json', text));
     await step('write-bootstrap', 60000, () => THEBIRD_EDGE.fs.writeText('/workspace/.bootstrap.js', boot));
-    await step('unpack', 300000, () => THEBIRD_EDGE.run(['/workspace/.bootstrap.js'], { env }));
+    const unpacked = await step('unpack', 300000, () => THEBIRD_EDGE.run(['/workspace/.bootstrap.js'], { env }));
+    if (unpacked.exitCode !== 0) throw new Error('unpack exited ' + unpacked.exitCode + ': ' + unpacked.stderr.slice(0, 300));
     await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });
     await step('init', 120000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
     await step('install', 600000, () => THEBIRD_EDGE.runWithHttp(['/workspace/npm/bin/npm-cli.js', 'install', 'express', '--no-audit', '--no-fund', '--no-progress', '--loglevel=http'], { cwd: '/workspace/proj', env }));

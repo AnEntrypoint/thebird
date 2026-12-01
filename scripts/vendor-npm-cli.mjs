@@ -30,6 +30,7 @@ export function verifyVendorNpmCli() {
 }
 
 export function vendorNpmCli() {
+  mkdirSync(join(root, '.thebird'), { recursive: true });
   const scratch = mkdtempSync(join(root, '.thebird', 'npm-cli-'));
   try {
     const packed = spawnSync('npm', ['pack', pin.name + '@' + pin.version, '--silent', '--pack-destination', scratch], { encoding: 'utf8' });
