@@ -18,9 +18,11 @@ process.stdin.on('data', (chunk) => {
     if (settle) settle(reply);
     end = buffer.indexOf('\n');
   }
-  if (pending.size === 0) { process.stderr.write('SHIM trace pause\n'); try { process.stdin.pause(); } catch (error) { process.stderr.write('SHIM trace pause failed ' + error.message + '\n'); } }
+  if (pending.size === 0) { process.stderr.write('SHIM trace pause\n'); process.stdin.unref?.();
+  try { process.stdin.pause(); } catch (error) { process.stderr.write('SHIM trace pause failed ' + error.message + '\n'); } }
 });
 process.stdin.pause();
+process.stdin.unref?.();
 process.on('uncaughtException', (error) => { process.stderr.write('SHIM uncaught ' + ((error && error.stack) || error) + '\n'); process.exit(1); });
 process.on('unhandledRejection', (error) => { process.stderr.write('SHIM unhandled ' + ((error && error.stack) || error) + '\n'); });
 const fakeSocket = () => ({ remoteAddress: '', encrypted: true, setTimeout() { return this; }, setKeepAlive() { return this; }, setNoDelay() { return this; }, on() { return this; }, once() { return this; }, emit() { return false; }, destroy() { return this; }, ref() { return this; }, unref() { return this; } });
@@ -28,6 +30,7 @@ const roundTrip = (request) => new Promise((resolve) => {
   const id = nextId++;
   pending.set(id, resolve);
   process.stderr.write('SHIM trace resume ' + id + '\n');
+  process.stdin.ref?.();
   try { process.stdin.resume(); } catch (error) { process.stderr.write('SHIM trace resume failed ' + error.message + '\n'); }
   process.stderr.write('SHIM trace request ' + id + ' ' + request.method + ' ' + request.url + '\n');
   process.stdout.write('HTTPREQ ' + JSON.stringify(Object.assign({ id }, request)) + '\n');
