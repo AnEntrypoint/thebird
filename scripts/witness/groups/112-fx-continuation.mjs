@@ -2,7 +2,8 @@ import { check, getRelay, group, runAt, TUI_SCREEN } from '../shared.mjs';
 import { stubPageScript } from '../../fx-stub-page.mjs';
 
 const LIVE = 'https://anentrypoint.github.io/thebird/';
-const FIRST = '[cut:mid-call] build it';
+const OK_FLOW = process.env.CONT_OK === '1';
+const FIRST = OK_FLOW ? '[cut:none] build it' : '[cut:mid-call] build it';
 const RESEND = '[cut:none] build it again';
 const ANSWER = 'tool-result=seen';
 const FAILED = ['incomplete stream', 'Connection interrupted', 'next try in', 'request failed'];
@@ -24,14 +25,18 @@ group('fx-continuation', async () => {
       await settle(banner, 300000);
       seen.welcome = await evaluate(banner);
       if (!seen.welcome) return;
-      await type('[cut:mid-call] build it');
+      await type(FIRST);
       await press('Enter');
-      await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 300000);
-      await press('c', { ctrl: true });
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      if (OK_FLOW) {
+        await settle("globalThis.thebird.text().includes('" + ANSWER + "')", 300000);
+      } else {
+        await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 300000);
+        await press('c', { ctrl: true });
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+      }
       await type('[cut:none] build it again');
       await press('Enter');
-      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 1", 300000).then(() => true, () => false);
+      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000).then(() => true, () => false);
       seen.screen = await evaluate(TUI_SCREEN);
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
     },
