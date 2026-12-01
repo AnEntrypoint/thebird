@@ -200,7 +200,7 @@ const engineBoot = (async () => {
     engineReady = true;
     await pty.refreshPrompt();
     document.body.dataset.shellMs = String(Math.round(performance.now()));
-    if (params.get('edge') === '1') startEdge();
+    startEdge();
   } catch (err) {
     splash.failed(err.message);
     pty.writeOutput(`engine error: ${err.message}\n`);
