@@ -115,6 +115,7 @@ import './witness/groups/94-fx-provider-trace.mjs';
 import './witness/groups/95-pages-thebird-endpoints.mjs';
 import './witness/groups/96-fx-openai-tool-stream.mjs';
 import './witness/groups/110-fx-resend-after-failure.mjs';
+import './witness/groups/111-stub-injection-probe.mjs';
 import './witness/groups/98-edge-on-the-pages-prefix.mjs';
 import './witness/groups/100-shell-live.mjs';
 import './witness/groups/109-npm-shell-edge.mjs';
