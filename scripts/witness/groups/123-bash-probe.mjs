@@ -8,7 +8,7 @@ group('bash-probe', async () => {
     timeoutMs: 900000,
     interact: async ({ evaluate, settle }) => {
       await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 400000).catch(() => {});
-      await evaluate("globalThis.__bash = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'bash', argv: ['-c', 'echo hi-from-bash; echo $((6*7)); command -v cat ls touch mkdir; ls /usr/bin | head -3; ls /bin | head -3'], cwd: '/workspace/probe', files: {} })).then((r) => { globalThis.__bash = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr.slice(-400) }); }, (e) => { globalThis.__bash = 'THREW ' + e.message; });");
+      await evaluate("globalThis.__bash = null; import(new URL('web/npm-edge.js', location.href).href).then((m) => m.runNpmOnEdge({ name: 'bash', argv: ['-c', 'echo hi-from-bash; echo $((6*7)); for c in sed awk jq tar gawk; do command -v $c || echo missing-$c; done'], cwd: '/workspace/probe', files: {} })).then((r) => { globalThis.__bash = JSON.stringify({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr.slice(-400) }); }, (e) => { globalThis.__bash = 'THREW ' + e.message; });");
       await settle('globalThis.__bash !== null', 600000).catch(() => {});
       seen.out = await evaluate('String(globalThis.__bash)');
     },
