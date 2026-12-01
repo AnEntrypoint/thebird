@@ -26,6 +26,9 @@ group('fx-resend-after-failure', async () => {
       await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 240000);
       seen.failedScreen = await evaluate(TUI_SCREEN);
       await settle("globalThis.thebird.text().includes('" + ANSWER + "') || globalThis.thebird.text().includes('" + CANCELLED + "')", 120000).catch(() => {});
+      await press('c', { ctrl: true });
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      seen.afterCancel = await evaluate(TUI_SCREEN);
       await type('[cut:none] build it again');
       await press('Enter');
       seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 2", 240000).then(() => true, () => false);
@@ -34,5 +37,5 @@ group('fx-resend-after-failure', async () => {
   });
   await stub.close();
   const screenOf = (name) => seen[name] ?? '';
-  check('a resent prompt after a failed turn is answered, and the screen never shows request failed: cancelled', seen.welcome === true && seen.resendAnswered === true && !screenOf('resendScreen').includes(CANCELLED), JSON.stringify({ welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, cancelled: screenOf('resendScreen').includes(CANCELLED), tail: screenOf('resendScreen').split('\n').filter((line) => line.trim()).slice(-8) }));
+  check('after Ctrl-C the TUI shows no request failed: cancelled, and a resent prompt is answered', seen.welcome === true && seen.resendAnswered === true && !screenOf('afterCancel').includes(CANCELLED) && !screenOf('resendScreen').includes(CANCELLED), JSON.stringify({ welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, cancelledAfterCtrlC: screenOf('afterCancel').includes(CANCELLED), cancelledAfterResend: screenOf('resendScreen').includes(CANCELLED), tail: screenOf('resendScreen').split('\n').filter((line) => line.trim()).slice(-8) }));
 });
