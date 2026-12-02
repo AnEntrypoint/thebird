@@ -75,7 +75,7 @@ function eofError(open) {
 
 function unterminated(what, at) {
   if (!(what in BASH_CLOSERS)) return syntaxError(`unterminated ${what}`);
-  return bashSyntaxError("unexpected EOF while looking for matching `" + BASH_CLOSERS[what] + "'", { at, eof: at === undefined });
+  return bashSyntaxError("unexpected EOF while looking for matching `" + BASH_CLOSERS[what] + "'", { at, eof: true });
 }
 
 function backquoteEnd(src, start) {
@@ -865,7 +865,7 @@ export function parseScript(src, firstLine, substitution = false) {
 
 function syntaxReport(err, src, origin = 'bash: -c') {
   if (!err.bash) return err.message + '\n';
-  const line = err.line ?? (err.eof ? src.replace(/\n$/, '').split('\n').length + 1 : 1 + (src.slice(0, err.at ?? src.length).match(/\n/g) ?? []).length);
+  const line = err.line ?? (err.eof ? src.replace(/\n$/, '').split('\n').length : 1 + (src.slice(0, err.at ?? src.length).match(/\n/g) ?? []).length);
   const prefix = origin + ': line ' + line + ': ';
   const echoed = err.echo ? prefix + '`' + src.split('\n')[line - 1] + "'\n" : '';
   const head = err.message ? prefix + err.message + '\n' : '';

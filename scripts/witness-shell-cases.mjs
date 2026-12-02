@@ -111,6 +111,7 @@ export const cases = [
   ["a newline inside double quotes is kept in the word", () => JSON.stringify(parse.parseScript("echo \"a\nb\"")).includes("\"s\":\"a\\nb\"")],
   ["a one-character word tokenizes as one token", () => { const tokens = parse.tokenize("1"); return tokens.length === 1 && tokens[0].text === '1'; }],
   ["an unterminated command substitution at the end is an EOF error", () => { try { parse.parseScript("echo $(a"); return false; } catch (err) { return err.eof === true; } }],
-  ["an unterminated double quote at the end is not flagged as EOF", () => { try { parse.parseScript("echo \"a"); return false; } catch (err) { return err.eof === false; } }],
+  ["an unterminated double quote at the end is an EOF error, so the REPL reads on", () => { try { parse.parseScript("echo \"a"); return false; } catch (err) { return err.eof === true; } }],
+  ["an unterminated backquote and parameter expansion at the end are EOF errors", () => ["echo `a", "echo ${x"].every((src) => { try { parse.parseScript(src); return false; } catch (err) { return err.eof === true; } })],
   ["an unterminated arithmetic expansion inside double quotes is an unexpected EOF", () => String(parse.syntaxText("$((\"\\\"\"\"\\\"\"")).includes("unexpected EOF while looking for matching `)'")],
 ];

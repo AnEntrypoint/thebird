@@ -570,8 +570,8 @@
  {
   "name": "shell-parse-1",
   "file": "web/shell-parse.js",
-  "anchor": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: at === undefined });",
-  "replace": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: at !== undefined });",
+  "anchor": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: true });",
+  "replace": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: false });",
   "command": [
    "node",
    "scripts/witness-shell.mjs"
