@@ -3,7 +3,7 @@ import { createHost } from './shims/bashkit-host.js';
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { runSessionLine } from './edge-builtin.js';
 
-const PAGE_BUILTINS = new Set(['git', 'python3', 'pip', 'fx', 'playwriter', 'feature']);
+const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
 let pipeCount = 0;
 import { lookupPrologue } from './shell-lookup.js';
 import { createShell as createCoreShell, syntaxText, tokenize } from './shell-core.js';
