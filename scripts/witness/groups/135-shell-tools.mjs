@@ -1,18 +1,19 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const STEPS = [
-  { name: 'grep', command: "printf 'alpha\\nbeta\\n' | grep bet", pattern: '^beta$' },
+  { name: 'grep', command: "printf 'alpha\nbeta\n' | grep bet", pattern: '^beta$' },
   { name: 'find', command: 'mkdir -p ft && touch ft/a.txt && find ft -name a.txt', pattern: '^ft/a.txt$' },
-  { name: 'xargs', command: "printf 'x1\\n' | xargs echo xa-", pattern: '^xa- x1$' },
-  { name: 'head', command: "printf '1\\n2\\n3\\n' | head -n 1", pattern: '^1$' },
-  { name: 'tail', command: "printf '1\\n2\\n3\\n' | tail -n 1", pattern: '^3$' },
-  { name: 'sort', command: "printf 'b\\na\\n' | sort | head -n 1", pattern: '^a$' },
-  { name: 'uniq', command: "printf 'u\\nu\\nv\\n' | uniq | wc -l", pattern: '^2$' },
-  { name: 'wc', command: "printf 'a b\\n' | wc -w", pattern: '^2$' },
+  { name: 'xargs', command: "printf 'x1\n' | xargs echo xa-", pattern: '^xa- x1$' },
+  { name: 'head', command: "printf '1\n2\n3\n' | head -n 1", pattern: '^1$' },
+  { name: 'tail', command: "printf '1\n2\n3\n' | tail -n 1", pattern: '^3$' },
+  { name: 'sort', command: "printf 'b\na\n' | sort | head -n 1", pattern: '^a$' },
+  { name: 'uniq', command: "printf 'u\nu\nv\n' | uniq | wc -l", pattern: '^2$' },
+  { name: 'wc', command: "printf 'a b\n' | wc -w", pattern: '^2$' },
   { name: 'cut', command: 'echo k:v | cut -d: -f2', pattern: '^v$' },
   { name: 'tr', command: 'echo abc | tr a-z A-Z', pattern: '^ABC$' },
   { name: 'sed', command: "echo s1 | sed 's/1/Z/'", pattern: '^sZ$' },
   { name: 'awk', command: "echo 1 2 | awk '{print $2}'", pattern: '^2$' },
+  { name: 'diff', command: "printf 'a\\nb\\n' > d1.txt && printf 'a\\nc\\n' > d2.txt && (diff d1.txt d2.txt; true)", pattern: '^2c2$' },
   { name: 'jq', command: "echo '{\"a\":5}' | jq .a", pattern: '^5$' },
 ];
 
@@ -31,7 +32,7 @@ group('shell-tools', async () => {
         await press('Enter');
         await type('echo ' + marker(step.name) + '-$?');
         await press('Enter');
-        await settle("globalThis.thebird.text().split('\\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 900000).catch(() => {});
+        await settle("globalThis.thebird.text().split('\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 900000).catch(() => {});
       }
       seen.text = await evaluate('globalThis.thebird.text()');
     },

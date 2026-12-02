@@ -5,7 +5,7 @@ const BUNDLE = new URL('./vendor/npm-cli/bundle.json', import.meta.url).href;
 const NPM_CLI = '/workspace/.thebird/runtime/npm/bin/npm-cli.js';
 const NPX_CLI = '/workspace/.thebird/runtime/npm/bin/npx-cli.js';
 const HOME = '/workspace/.thebird/runtime/home';
-const ENV = { HOME, USERPROFILE: HOME, TMPDIR: '/workspace/.thebird/runtime/tmp', PATH: '/usr/local/bin:/usr/bin:/bin' };
+const ENV = { HOME, USERPROFILE: HOME, TMPDIR: '/workspace/.thebird/runtime/tmp', PATH: '/workspace/.thebird/runtime/bin:/usr/local/bin:/usr/bin:/bin' };
 const SYNC = '/workspace/.thebird/runtime/sync';
 const IN = `${SYNC}/in.json`;
 const OUT = `${SYNC}/out.json`;
@@ -90,7 +90,17 @@ const READ_SOURCE = [
   "fs.writeFileSync('/workspace/.thebird/runtime/sync/out.json', JSON.stringify({ files: changed, all: Object.keys(files) }));",
 ].join('\n');
 
-const ensureNpmOnce = (status) => (npmReady ??= ensureNpm(status).catch((error) => {
+const DIFF_DIR = '/workspace/.thebird/runtime/bin';
+
+const installDiff = async (status) => {
+  const source = await (await fetch(new URL('sandbox-diff.cjs', import.meta.url))).text();
+  await status.fs.mkdir(DIFF_DIR, { recursive: true });
+  await status.fs.writeText(DIFF_DIR + '/diff.cjs', source);
+  await status.fs.writeText(DIFF_DIR + '/diff', '#!/bin/sh\nexec node ' + DIFF_DIR + '/diff.cjs "$@"\n');
+  await status.exec('bash', ['-c', 'chmod +x ' + DIFF_DIR + '/diff'], { env: ENV });
+};
+
+const ensureNpmOnce = (status) => (npmReady ??= ensureNpm(status).then(() => installDiff(status).catch(() => {})).catch((error) => {
   npmReady = null;
   throw error;
 }));
@@ -127,7 +137,7 @@ const exclusive = (work) => {
 
 export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, deleted }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
-  await withDeadline(startEdge(), 60000, 'the edge engine (it keeps loading; retry shortly)');
+  await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
   await ensureNpmOnce(status);
