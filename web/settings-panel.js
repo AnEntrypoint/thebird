@@ -21,7 +21,7 @@ export const applyFx = (patch) => {
   for (const field of FIELDS) if (!stored[field.name]) delete stored[field.name];
   localStorage.setItem(STORE, JSON.stringify(stored));
   const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
-  globalThis.THEBIRD_FX = { ...current, ...Object.fromEntries(FIELDS.map((field) => [field.name, stored[field.name]])) };
+  globalThis.THEBIRD_FX = { ...current, ...Object.fromEntries(FIELDS.map((field) => [field.name, stored[field.name] ?? ''])) };
   return globalThis.THEBIRD_FX;
 };
 
