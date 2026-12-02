@@ -5,6 +5,15 @@ import { runSessionLine } from './edge-builtin.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
 let pipeCount = 0;
+const takeRedirects = (text) => {
+  const targets = {};
+  const stripped = text.replace(/(^|\s)(\d?)(>>?)\s*([^\s&|;]+)/g, (match, lead, fd, op, target) => {
+    targets[fd === '2' ? 'stderr' : 'stdout'] = { target, append: op === '>>' };
+    return lead;
+  });
+  return { stripped, targets };
+};
+
 const splitSegments = (src) => {
   const parts = [];
   let op = null;
@@ -223,11 +232,24 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
 
     async runEdge(command) {
       const runSegment = async (text, last) => {
-        const line = text.trim();
-        const [first, ...rest] = line.split(/\s+/);
-        if (!line.includes('|') && PAGE_BUILTINS.has(first)) {
-          const output = String((await runBuiltin(first, rest, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
-          return { exitCode: 0, output };
+        const { stripped, targets } = takeRedirects(text.trim());
+        const line = stripped.trim();
+        const [name, ...argv] = line.split(/\s+/);
+        const finish = async (output, exitCode) => {
+          let kept = output;
+          if (targets.stdout) {
+            if (targets.stdout.target !== '/dev/null') await runSessionLine(`cat ${targets.stdout.append ? '>>' : '>'} ${targets.stdout.target} << 'THEBIRD_R_EOF'\n${kept}\nTHEBIRD_R_EOF`, current, exitCode);
+            kept = '';
+          }
+          if (targets.stderr?.target === '/dev/null' && exitCode !== 0) kept = '';
+          return { exitCode, output: kept };
+        };
+        if (!text.includes('|') && PAGE_BUILTINS.has(name)) {
+          try {
+            return await finish(String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? ''), 0);
+          } catch (error) {
+            return finish(error.stdout ?? `${error.message}\n`, error.exitCode ?? 1);
+          }
         }
         let sandboxLine = line;
         const stages = line.split('|');
