@@ -3,9 +3,20 @@ import { createEdgeBridge } from './fx-edge-bridge.js';
 import { SHIM_PATH, SHIM_SOURCE, handleHttpRequest } from './edge-http-shim.js';
 import { loadRegistryFixtures, answerRegistryFromFixtures } from './edge-registry.js';
 import { endpoint } from './thebird-base.js';
+import { openDecodedCache, readDecoded, writeDecoded, digestHex } from './edge-cache.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
 const BASH_WEBC_SHA256 = '059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1';
+
+const loadRegistryFixturesCached = async (cache) => {
+  const manifestText = await (await fetch(new URL('./edge-registry/manifest.json', import.meta.url), { cache: 'no-cache' })).text();
+  const key = `fixtures:${await digestHex(new TextEncoder().encode(manifestText))}`;
+  const warm = await readDecoded(cache, key, await digestHex(new TextEncoder().encode(manifestText)));
+  if (warm) return JSON.parse(new TextDecoder().decode(warm));
+  const fixtures = await loadRegistryFixtures();
+  await writeDecoded(cache, key, new TextEncoder().encode(JSON.stringify(fixtures)));
+  return fixtures;
+};
 
 const withDeadline = (promise, ms, message) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
 
@@ -57,12 +68,16 @@ const load = async () => {
   if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
   status.cached = Boolean(cachedEngine);
   status.requests += 1;
-  const compressed = await readAll(response, manifest.engine.bytes);
-  status.bytes.compressed = compressed.length;
+  const decodedCache = await openDecodedCache();
+  const engineKey = `decoded:${manifest.webc.sha256}`;
+  const warmEngine = await readDecoded(decodedCache, engineKey, manifest.webc.sha256);
+  const compressed = warmEngine ? null : await readAll(response, manifest.engine.bytes);
+  status.bytes.compressed = manifest.engine.bytes;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
-  await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
-  const webc = decompress(compressed);
+  if (!warmEngine) await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
+  const webc = warmEngine ?? decompress(compressed);
+  if (!warmEngine) await writeDecoded(decodedCache, engineKey, webc);
   status.bytes.webc = webc.length;
   mark('decoded');
   if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
@@ -79,7 +94,8 @@ const load = async () => {
     dependencies.push(webcPackage);
   }
   mark('packages');
-  answerRegistryFromFixtures(await loadRegistryFixtures(), Object.fromEntries((manifest.packages ?? []).map((entry, index) => [entry.webcSha256, dependencies[index]])));
+  const fixtureSet = await loadRegistryFixturesCached(decodedCache);
+  answerRegistryFromFixtures(fixtureSet, Object.fromEntries((manifest.packages ?? []).map((entry, index) => [entry.webcSha256, dependencies[index]])));
   mark('registry');
   const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
   mark('sdk');
