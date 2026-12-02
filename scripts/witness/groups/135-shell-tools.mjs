@@ -1,13 +1,15 @@
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const STEPS = [
-  { name: 'grep', command: "printf 'alpha\nbeta\n' | grep bet", pattern: '^beta$' },
+  { name: 'grep', command: "printf 'alpha\\nbeta\\n' | grep bet", pattern: '^beta$' },
+  { name: 'grep-red', command: "printf 'alpha\\nbeta\\n' | grep -c bet", pattern: '^1$' },
   { name: 'find', command: 'mkdir -p ft && touch ft/a.txt && find ft -name a.txt', pattern: '^ft/a.txt$' },
   { name: 'xargs', command: "printf 'x1\n' | xargs echo xa-", pattern: '^xa- x1$' },
-  { name: 'head', command: "printf '1\n2\n3\n' | head -n 1", pattern: '^1$' },
-  { name: 'tail', command: "printf '1\n2\n3\n' | tail -n 1", pattern: '^3$' },
-  { name: 'sort', command: "printf 'b\na\n' | sort | head -n 1", pattern: '^a$' },
-  { name: 'uniq', command: "printf 'u\nu\nv\n' | uniq | wc -l", pattern: '^2$' },
+  { name: 'head', command: "printf '1\\n2\\n3\\n' | head -n 1", pattern: '^1$' },
+  { name: 'head-red', command: "printf '1\\n2\\n3\\n' | head -n 2 | tail -n 1", pattern: '^2$' },
+  { name: 'tail', command: "printf '1\\n2\\n3\\n' | tail -n 1", pattern: '^3$' },
+  { name: 'sort', command: "printf 'b\\na\\n' | sort | head -n 1", pattern: '^a$' },
+  { name: 'uniq', command: "printf 'u\\nu\\nv\\n' | uniq | wc -l", pattern: '^2$' },
   { name: 'wc', command: "printf 'a b\n' | wc -w", pattern: '^2$' },
   { name: 'cut', command: 'echo k:v | cut -d: -f2', pattern: '^v$' },
   { name: 'tr', command: 'echo abc | tr a-z A-Z', pattern: '^ABC$' },
