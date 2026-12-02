@@ -1,4 +1,4 @@
-import { runTjs } from './txiki-in-page.js';
+import { nativeFs } from './git-native.js';
 import { existsSync } from './shims/fs.js';
 
 const PROGRAM = new URL('./git-program.js', import.meta.url).href;
@@ -69,7 +69,17 @@ export async function gitBuiltin(argv, cwd = DIR) {
   const [sub] = argv;
   if (REMOTE_VERBS.has(sub)) throw new Error(`git ${sub}: remote access is refused in the in-page shell before any request is made`);
   const dir = repositoryDirFor(sub, cwd, existsSync);
-  const { output, status } = await runTjs(programFor(await loadSources(), argv, dir), cwd);
-  if (status !== 0) throw new Error(failureText(output));
-  return output.trimEnd();
+  const { program, isomorphic, acorn, gate, buffer } = await loadSources();
+  const runner = new Function('native', 'parent', `${programFor({ program, isomorphic, acorn, gate, buffer }, argv, dir).replace('const native = globalThis.__thebirdFs;\ndelete globalThis.__thebirdFs;\n', '')}`);
+  let out = '';
+  const capture = console.log;
+  console.log = (...parts) => { out += parts.map(String).join(' ') + '\n'; };
+  try {
+    await runner(nativeFs, null);
+  } catch (err) {
+    throw new Error(failureText(String(err?.message ?? err)));
+  } finally {
+    console.log = capture;
+  }
+  return out.trimEnd();
 }

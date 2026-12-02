@@ -3,7 +3,6 @@ import { existsSync, flushFs, hydrate, mkdirSync, readdirSync, writeFileSync } f
 import { posix } from './shims/path.js';
 import { createShell } from './bash-shell.js';
 import { onPythonPhase } from './python-in-page.js';
-import { clearCancel, setCancelWord } from './txiki-in-page.js';
 import { settleTakeover } from './takeover.js';
 import { publishWebserver } from './publish-webserver.js';
 import { baseHref } from './thebird-base.js';
@@ -92,7 +91,6 @@ try {
       } else if (data.query === 'cwd') {
         reply = { id: data.id, ok: true, result: shell.cwd() };
       } else {
-        clearCancel();
         globalThis.THEBIRD_FX = data.fx;
         const result = await shell.run(data.run, { onOutput: (stdout, stderr) => postMessage({ output: stdout + stderr }) });
         reply = { id: data.id, ok: true, result };
@@ -104,10 +102,7 @@ try {
     postMessage(reply);
   };
   self.onmessage = ({ data }) => {
-    if (data.init) {
-      setCancelWord(data.init.flag ? new Int32Array(data.init.flag) : null);
-      return;
-    }
+    if (data.init) return;
     if (data.takeoverDone) {
       settleTakeover(data.takeoverDone);
       return;

@@ -1,5 +1,5 @@
 import { connect } from './vendor/birdman/client.js';
-import { runTjs, TJS_CANCELLED, TJS_TIMED_OUT } from './txiki-in-page.js';
+import { runProgram, PROGRAM_CANCELLED as TJS_CANCELLED, PROGRAM_TIMED_OUT as TJS_TIMED_OUT } from './program-runner.js';
 
 const DEFAULT_TIMEOUT_MS = 10000;
 const NAVIGATION_TIMEOUT_MS = 10000;
@@ -252,7 +252,7 @@ const builtin = async (name, argv, cwd, signal) => {
 const runExpression = async (code, { timeout = DEFAULT_TIMEOUT_MS, signal } = {}) => {
   await connectBirdman();
   logs = [];
-  const { output, status } = await runTjs(programSource(code, timeout), '/workspace', { signal, timeoutMs: timeout, builtin });
+  const { output, status } = await runProgram(programSource(code, timeout), '/workspace', { signal, timeoutMs: timeout, builtin });
   if (status === TJS_CANCELLED) throw new Error('cancelled');
   if (status === TJS_TIMED_OUT) throw new Error(`code timed out after ${timeout} ms`);
   const marker = output.lastIndexOf(MARKER);
