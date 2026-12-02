@@ -88,6 +88,11 @@ const READ_SOURCE = [
   "fs.writeFileSync('/workspace/.sync/out.json', JSON.stringify({ files: changed, all: Object.keys(files) }));",
 ].join('\n');
 
+const ensureNpmOnce = (status) => (npmReady ??= ensureNpm(status).catch((error) => {
+  npmReady = null;
+  throw error;
+}));
+
 const ensureNpm = async (status) => {
   try {
     await status.fs.readText(NPM_CLI);
@@ -109,23 +114,36 @@ const commandFor = (name, argv, cli) => {
   return [cli, ...argv, ...flags];
 };
 
+let syncChain = Promise.resolve();
+let npmReady = null;
+
+const exclusive = (work) => {
+  const run = syncChain.then(work);
+  syncChain = run.catch(() => {});
+  return run;
+};
+
 export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
   await startEdge();
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
-  await ensureNpm(status);
-  await status.fs.mkdir(SYNC, { recursive: true });
-  await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known }));
-  await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
-  await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
-  const written = await status.run([WRITE_SCRIPT], { env: ENV });
+  await ensureNpmOnce(status);
+  const written = await exclusive(async () => {
+    await status.fs.mkdir(SYNC, { recursive: true });
+    await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known }));
+    await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
+    await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
+    return status.run([WRITE_SCRIPT], { env: ENV });
+  });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
   const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
-  const read = await status.run([READ_SCRIPT], { env: ENV });
-  if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
-  const out = JSON.parse(await status.fs.readText(OUT));
+  const out = await exclusive(async () => {
+    const read = await status.run([READ_SCRIPT], { env: ENV });
+    if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
+    return JSON.parse(await status.fs.readText(OUT));
+  });
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files, all: out.all };
 };
 

@@ -138,6 +138,7 @@ import './witness/groups/106-npm-express-edge.mjs';
 import './witness/groups/107-edge-https-probe.mjs';
 import './witness/groups/130-job-table.mjs';
 import './witness/groups/132-settings-panel.mjs';
+import './witness/groups/133-spawn-probe.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
