@@ -1,36 +1,26 @@
 import { Buffer } from './shims/buffer.js';
-import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from './shims/fs.js';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from './shims/fs.js';
 import { requestPage } from './npm-request.js';
+import { reconcile, walkTree } from './sync-state.js';
 
-const walk = (dir, root, out) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) {
-      out[`${full.slice(root.length + 1)}/`] = '';
-      walk(full, root, out);
-    } else out[full.slice(root.length + 1)] = Buffer.from(readFileSync(full)).toString('base64');
-  }
-  return out;
-};
-
-const apply = (root, before, after) => {
-  for (const [rel, data] of Object.entries(after)) {
-    if (before[rel] === data) continue;
-    const full = `${root}/${rel}`;
-    if (rel.endsWith('/')) {
-      mkdirSync(full, { recursive: true });
-      continue;
-    }
-    mkdirSync(full.slice(0, full.lastIndexOf('/')), { recursive: true });
-    writeFileSync(full, Buffer.from(data, 'base64'));
-  }
-  for (const rel of Object.keys(before)) if (!(rel in after)) unlinkSync(`${root}/${rel}`);
+const disk = {
+  readdir: (dir) => readdirSync(dir, { withFileTypes: true }).map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() })),
+  readBase64: (path) => Buffer.from(readFileSync(path)).toString('base64'),
+  write: (path, base64) => writeFileSync(path, Buffer.from(base64, 'base64')),
+  mkdir: (path) => mkdirSync(path, { recursive: true }),
+  exists: (path) => existsSync(path),
+  unlink: (path) => unlinkSync(path),
+  removeDirIfEmpty: (path) => {
+    try {
+      rmdirSync(path);
+    } catch {}
+  },
 };
 
 export const runOnEdge = async (name, argv, cwd) => {
-  const files = walk(cwd, cwd, {});
+  const files = walkTree(disk, cwd);
   const reply = await requestPage({ name, argv, cwd, files });
-  apply(cwd, files, reply.files);
+  reconcile(disk, cwd, files, reply);
   const stdout = reply.stdout.trimEnd();
   if (reply.exitCode !== 0) {
     const text = reply.stderr.trimEnd() || `${name} exited ${reply.exitCode} with no output`;
@@ -51,14 +41,10 @@ const synced = new Map();
 
 export const runSessionLine = async (command, cwd, status) => {
   const known = synced.get(cwd) ?? null;
-  const files = walk(cwd, cwd, {});
+  const files = walkTree(disk, cwd);
   const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
   const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, keep: Object.keys(files), known });
-  const alive = new Set(reply.all ?? Object.keys(files));
-  const before = known ?? files;
-  for (const rel of Object.keys(before)) if (!alive.has(rel) && !(rel in (reply.files ?? {}))) unlinkSync(`${cwd}/${rel}`);
-  apply(cwd, before, reply.files ?? {});
-  synced.set(cwd, Object.fromEntries([...alive].map((rel) => [rel, (reply.files ?? {})[rel] ?? files[rel] ?? '']))); 
+  synced.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
 };
 

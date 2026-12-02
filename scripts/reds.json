@@ -775,5 +775,27 @@
    "scripts/witness-shell.mjs"
   ],
   "timeoutMs": 120000
+ },
+ {
+  "name": "sync-unchanged",
+  "file": "web/sync-state.js",
+  "anchor": "if (alive.has(rel) || rel in sent) continue;",
+  "replace": "if (rel in sent) continue;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "sync-missing",
+  "file": "web/sync-state.js",
+  "anchor": "if (!fs.exists(full)) continue;",
+  "replace": "",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
  }
 ]

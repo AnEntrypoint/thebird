@@ -126,7 +126,7 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
   const read = await status.run([READ_SCRIPT], { env: ENV });
   if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
   const out = JSON.parse(await status.fs.readText(OUT));
-  return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files };
+  return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files, all: out.all };
 };
 
 export const runBashLine = async ({ command, cwd, files, keep, known, status }) => {

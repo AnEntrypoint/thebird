@@ -2,6 +2,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const Buffer = globalThis.Buffer;
 const web = (name) => pathToFileURL(join(root, 'web', name)).href;
 const parse = await import(web('shell-parse.js'));
 const split = await import(web('shell-split.js'));
@@ -70,6 +71,41 @@ const invalid = ['case x in a) echo', 'while true; do echo x', 'f() { echo hi', 
 for (const src of valid) check('the parser accepts ' + JSON.stringify(src), parse.syntaxText(src) === null, String(parse.syntaxText(src)));
 for (const src of invalid) check('the parser rejects ' + JSON.stringify(src), typeof parse.syntaxText(src) === 'string');
 check('a quoted backslash-escaped quote is one word, not an open string', !parse.tokenize('echo "a\\"b"').some((token) => token.warning));
+
+const fsNode = await import('node:fs');
+const osNode = await import('node:os');
+const pathNode = await import('node:path');
+const sync = await import(web('sync-state.js'));
+const nodeDisk = {
+  readdir: (dir) => fsNode.readdirSync(dir, { withFileTypes: true }).map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() })),
+  readBase64: (path) => fsNode.readFileSync(path).toString('base64'),
+  write: (path, base64) => fsNode.writeFileSync(path, Buffer.from(base64, 'base64')),
+  mkdir: (path) => fsNode.mkdirSync(path, { recursive: true }),
+  exists: (path) => fsNode.existsSync(path),
+  unlink: (path) => fsNode.unlinkSync(path),
+  removeDirIfEmpty: (path) => { try { fsNode.rmdirSync(path); } catch {} },
+};
+const scratch = fsNode.mkdtempSync(pathNode.join(osNode.tmpdir(), 'sync-witness-'));
+const b64 = (text) => Buffer.from(text).toString('base64');
+const onDiskNames = (dir) => fsNode.readdirSync(dir).sort();
+const reconciledOk = (fn) => { try { return fn(); } catch (err) { return 'threw: ' + err.message; } };
+
+fsNode.writeFileSync(pathNode.join(scratch, 'gone.txt'), 'g');
+fsNode.writeFileSync(pathNode.join(scratch, 'kept.txt'), 'k');
+const before130 = sync.walkTree(nodeDisk, scratch);
+fsNode.unlinkSync(pathNode.join(scratch, 'gone.txt'));
+const afterOutside = reconciledOk(() => sync.reconcile(nodeDisk, scratch, before130, { files: { 'new.txt': b64('n') }, all: ['kept.txt', 'new.txt'] }));
+check('a file deleted outside the line does not fail the next line', typeof afterOutside === 'object', String(afterOutside));
+check('the next line keeps unchanged files and writes its new one', JSON.stringify(onDiskNames(scratch)) === JSON.stringify(['kept.txt', 'new.txt']), JSON.stringify(onDiskNames(scratch)));
+
+const unchanged = sync.reconcile(nodeDisk, scratch, afterOutside, { files: {}, all: ['kept.txt', 'new.txt'] });
+check('a reply that carries only changed files deletes no unchanged file', JSON.stringify(onDiskNames(scratch)) === JSON.stringify(['kept.txt', 'new.txt']) && Object.keys(unchanged).length === 2, JSON.stringify(onDiskNames(scratch)));
+
+fsNode.renameSync(pathNode.join(scratch, 'new.txt'), pathNode.join(scratch, 'moved.txt'));
+const afterMove = reconciledOk(() => sync.reconcile(nodeDisk, scratch, unchanged, { files: {}, all: ['kept.txt'] }));
+check('a file moved outside the line is not unlinked twice', typeof afterMove === 'object' && JSON.stringify(onDiskNames(scratch)) === JSON.stringify(['kept.txt', 'moved.txt']), JSON.stringify(onDiskNames(scratch)));
+
+fsNode.rmSync(scratch, { recursive: true, force: true });
 
 console.log(`RESULT pass=${passes} fail=${failures}`);
 process.exit(failures === 0 ? 0 : 1);
