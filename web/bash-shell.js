@@ -1,15 +1,12 @@
-import { Bash, ExecutionProfile, initBashkit } from './vendor/bashkit/index.js';
-import { createHost } from './shims/bashkit-host.js';
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { runSessionLine } from './edge-builtin.js';
 import { lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
+import { tokenize } from './shell-core.js';
+import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync } from './shims/fs.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
-let pipeCount = 0;
-import { lookupPrologue } from './shell-lookup.js';
-import { createShell as createCoreShell, syntaxText, tokenize } from './shell-core.js';
-
-let heredocPending = null;
+const COMMAND_TIMEOUT_MS = 900000;
+const JOB_DIR = '/workspace/.thebird/jobs';
 
 const heredocOpen = (src) => {
   try {
@@ -19,301 +16,169 @@ const heredocOpen = (src) => {
   }
 };
 
-const withNewline = (text) => (text ? text + '\n' : '');
-const EMULATED = /\b(uname|whoami|hostname|id|ps|kill|tar)\b/;
-const COMMAND_TIMEOUT_MS = 900000;
-const CORE_NAMES = ['sort', 'touch'];
-const JOB_NAMES = ['wait', 'jobs'];
-const coreWrapper = (name) => `${name}() {\n  command ${name} "$@"\n  local rc\n  rc="$(thebird_status)"\n  thebird_stderr >&2\n  return "$rc"\n}\n`;
-const EMULATION_NOTE ='note: uname, whoami, hostname, id, ps, kill and tar are in-page emulations; they report sandbox values and see only the in-page shell, not this machine';
-
-export function backgroundSplit(command) {
-  const parts = [];
-  let start = 0;
-  let quote = null;
-  for (let i = 0; i < command.length; i++) {
-    const c = command[i];
-    if (quote) {
-      if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"') i++;
-      continue;
-    }
-    if (c === '\\') i++;
-    else if (c === '"' || c === "'") quote = c;
-    else if (c === '&') {
-      if (command[i + 1] === '&') i++;
-      else if (['>', '<', '|', ';'].includes(command[i - 1]) || command[i + 1] === '>') continue;
-      else {
-        parts.push(command.slice(start, i));
-        start = i + 1;
-      }
-    }
-  }
-  return { background: parts, foreground: command.slice(start) };
-}
-
-const coreHost = (host) => ({
-  read: (path) => {
-    const bytes = host.read(path);
-    return typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes);
-  },
-  write: (path, text) => host.write(path, new TextEncoder().encode(text)),
-  exists: (path) => host.exists(path),
-  touch: (path, access, modify) => host.touch(path, access, modify),
-  stat: (path) => {
-    try {
-      const info = host.stat(path);
-      return { ...info, dir: info.type === 'dir', file: info.type === 'file' };
-    } catch {
-      return null;
-    }
-  },
-});
-
-const commandRunner = (cwd, signal, commandTimeoutMs) => {
-  let shell = null;
-  const cancel = () => shell?.cancel();
-  signal.addEventListener('abort', cancel, { once: true });
-  return async (command) => {
-    shell ??= await createShell({ cwd, commandTimeoutMs });
-    return shell.run(command);
-  };
+const backgroundSplit = (line) => {
+  const parts = splitSegments(line);
+  const last = parts.at(-1);
+  if (!last || !line.trimEnd().endsWith('&') || line.trimEnd().endsWith('&&')) return { foreground: line, background: null };
+  return { foreground: line.slice(0, line.lastIndexOf('&')), background: last.text.trim().replace(/&\s*$/, '') };
 };
 
-export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMAND_TIMEOUT_MS } = {}) {
-  await initBashkit();
-  const host = createHost();
-  let abort = new AbortController();
-  let engineCancelled = false;
-  let builtinStatus = 1;
-  let pendingStderr = '';
-  const jobs = new Map();
-  let jobSeq = 0;
-  let lineOutput = null;
-  let pendingOutput = '';
-  const deliver = (text) => {
-    if (!text) return;
-    if (lineOutput) lineOutput(text);
-    else pendingOutput += text;
-  };
-  const customBuiltins = Object.fromEntries(BUILTIN_NAMES.map((name) => [name, (ctx) => runBuiltin(name, ctx.argv, { cwd: ctx.cwd, signal: abort.signal, timeoutMs: commandTimeoutMs, exec: commandRunner(ctx.cwd, abort.signal, commandTimeoutMs) }).then((text) => {
-    builtinStatus = 0;
-    return withNewline(text);
-  }, (err) => {
-    engineCancelled ||= err?.message === 'cancelled';
-    builtinStatus = err?.message === 'cancelled' ? 130 : (err?.exitCode ?? 1);
-    if (err?.stdout !== undefined) return withNewline(err.stdout);
-    throw err;
-  })]));
-  customBuiltins.thebird_status = () => String(builtinStatus);
-  customBuiltins.thebird_stderr = () => {
-    const text = pendingStderr;
-    pendingStderr = '';
-    return text;
-  };
-  for (const name of CORE_NAMES) {
-    customBuiltins[name] = async (ctx) => {
-      const { code, out, err } = await createCoreShell({ host: coreHost(host), cwd: ctx.cwd }).command([name, ...ctx.argv], ctx.stdin ?? '');
-      builtinStatus = code;
-      pendingStderr = err;
-      return out;
-    };
-  }
+export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMAND_TIMEOUT_MS } = {}) => {
   let current = cwd;
   let status = 0;
-  const startJob = (text) => {
-    const id = ++jobSeq;
-    const jobBash = new Bash({ cwd: current, fs: host, customBuiltins, timeoutMs: commandTimeoutMs, profile: ExecutionProfile.Interactive });
-    const job = { id, command: text.trim(), status: 'running', exitCode: 0 };
-    jobs.set(id, job);
-    const timer = setTimeout(() => {
-      if (job.status !== 'running') return;
-      job.status = 'reaped';
-      job.exitCode = 124;
-      jobBash.cancel();
-      deliver(`thebird: job ${id} reaped at its deadline\n`);
-    }, commandTimeoutMs);
-    job.promise = jobBash.execute(text).then((result) => {
-      clearTimeout(timer);
-      if (job.status !== 'running') return;
-      job.status = 'done';
-      job.exitCode = result.exitCode;
-      deliver(result.stdout + result.stderr);
-    }, (err) => {
-      clearTimeout(timer);
-      if (job.status !== 'running') return;
-      job.status = 'failed';
-      job.exitCode = 1;
-      deliver(`${err?.message ?? 'job failed'}\n`);
-    });
-    return job;
-  };
-  customBuiltins.wait = async (ctx) => {
-    let err = '';
-    let code = 0;
-    const selected = [];
-    if (ctx.argv.length === 0) selected.push(...jobs.values());
-    for (const arg of ctx.argv) {
-      const job = jobs.get(Number(arg.replace(/^%/, '')));
-      if (job) selected.push(job);
-      else {
-        err += `wait: ${arg}: no such job\n`;
-        code = 127;
-      }
-    }
-    for (const job of selected) {
-      await job.promise;
-      code = job.exitCode;
-      jobs.delete(job.id);
-    }
-    builtinStatus = code;
-    pendingStderr = err;
-    return '';
-  };
-  customBuiltins.jobs = async () => {
-    builtinStatus = 0;
-    return withNewline([...jobs.values()].map((job) => `[${job.id}]  ${job.status === 'running' ? 'Running' : job.status === 'done' ? 'Done' : job.status === 'reaped' ? 'Terminated' : 'Exit ' + job.exitCode}  ${job.command} &`).join('\n'));
-  };
-  const bash = new Bash({ cwd, fs: host, customBuiltins, timeoutMs: commandTimeoutMs, profile: ExecutionProfile.Interactive });
-  await bash.execute(lookupPrologue([...BUILTIN_NAMES, ...CORE_NAMES]));
-  await bash.execute([...CORE_NAMES, ...JOB_NAMES].map(coreWrapper).join(''));
-  const commandNames = [...new Set((await bash.execute('for n in $(compgen -c); do command -v "$n" >/dev/null && echo "$n"; done')).stdout.split('\n').filter(Boolean))].sort();
+  let heredocPending = null;
+  let pipeCount = 0;
+  let jobCount = 0;
+  let abort = new AbortController();
   let running = false;
   let cancelled = false;
-  let size = '';
+  let columns = 80;
+  let rows = 24;
+  const jobs = new Map();
+  let sandboxCommands = null;
+
+  const envPrefix = () => `export COLUMNS=${columns} LINES=${rows}; `;
+
+  const runSegment = async (text, last) => {
+    const source = text.trim();
+    const { stripped, targets } = takeRedirects(source);
+    const sourceStages = splitPipes(source);
+    const head = splitPipes(stripped)[0].trim();
+    const name = head.split(/\s+/)[0];
+    const finish = async (output, exitCode) => {
+      let kept = output;
+      if (targets.stdout) {
+        if (targets.stdout.target !== '/dev/null') await runSessionLine(`cat ${targets.stdout.append ? '>>' : '>'} ${targets.stdout.target} << 'THEBIRD_R_EOF'\n${kept}\nTHEBIRD_R_EOF`, current, exitCode);
+        kept = '';
+      }
+      if (targets.stderr?.target === '/dev/null' && exitCode !== 0) kept = '';
+      return { exitCode, output: kept && !kept.endsWith('\n') ? `${kept}\n` : kept };
+    };
+    const runPage = async () => {
+      const argv = await expandWords(head.slice(name.length).trim(), last);
+      return String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
+    };
+    const lookup = sourceStages.length === 1 ? lookupAnswer(head.split(/\s+/), PAGE_BUILTINS) : null;
+    if (lookup !== null) return finish(lookup, 0);
+    if (sourceStages.length === 1 && PAGE_BUILTINS.has(name)) {
+      try {
+        return await finish(await runPage(), 0);
+      } catch (error) {
+        return finish(error.stdout ?? `${error.message}\n`, error.exitCode ?? 1);
+      }
+    }
+    let sandboxLine = source;
+    if (sourceStages.length > 1 && PAGE_BUILTINS.has(name)) {
+      const pipe = `/workspace/.thebird/pipe/${Date.now()}-${pipeCount++}`;
+      const output = await runPage();
+      await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
+      sandboxLine = `cat ${pipe} | ${sourceStages.slice(1).join('|')}`;
+    }
+    const result = await runSessionLine(envPrefix() + sandboxLine, current, last);
+    current = result.cwd || current;
+    return { exitCode: result.exitCode, output: result.stdout + result.stderr };
+  };
+
+  const expandWords = async (rest, last) => {
+    if (!needsExpansion(rest)) return rest.split(/\s+/).filter(Boolean);
+    const result = await runSessionLine(`printf '%s\\037' ${rest}`, current, last);
+    if (result.exitCode !== 0) throw Object.assign(new Error(result.stderr), { exitCode: result.exitCode, stdout: result.stderr });
+    return result.stdout.split('\x1f').slice(0, -1);
+  };
+
+  const runForeground = async (command) => {
+    let last = status;
+    let output = '';
+    for (const { op, text } of splitSegments(command)) {
+      if (op === '&&' && last !== 0) continue;
+      if (op === '||' && last === 0) continue;
+      const result = await runSegment(text, last);
+      last = result.exitCode;
+      output += result.output;
+    }
+    status = last;
+    return { ok: last === 0, exitCode: last, signal: null, output };
+  };
+
+  const startJob = (line) => {
+    jobCount += 1;
+    const id = jobCount;
+    const job = { id, command: line, state: 'running', exitCode: null, output: '' };
+    jobs.set(id, job);
+    job.done = runForeground(line).then((result) => {
+      job.state = 'done';
+      job.exitCode = result.exitCode;
+      job.output = result.output;
+    }, (error) => {
+      job.state = 'done';
+      job.exitCode = 1;
+      job.output = String(error?.message ?? error);
+    });
+    return id;
+  };
+
+  const builtinsForJobs = {
+    jobs: () => [...jobs.values()].map((job) => `[${job.id}] ${job.state === 'running' ? 'Running' : 'Done'}\t${job.command}\n`).join(''),
+    wait: async (ids) => {
+      const targets = ids.length ? ids.map(Number) : [...jobs.keys()];
+      for (const id of targets) await jobs.get(id)?.done;
+      let out = '';
+      for (const id of targets) {
+        const job = jobs.get(id);
+        if (!job) continue;
+        out += job.output;
+        status = job.exitCode;
+      }
+      return out;
+    },
+  };
+
   return {
-    async run(command, options = {}) {
+    async run(command, { onOutput } = {}) {
       const text = heredocPending === null ? command : `${heredocPending}${command}\n`;
       if (heredocOpen(text)) {
         heredocPending = `${text}\n`;
         return { ok: true, exitCode: 0, signal: null, output: '' };
       }
       heredocPending = null;
-      return this.runEdge(text, options);
-    },
-
-    async runEdge(command) {
-      const expandWords = async (rest, last) => {
-        if (!needsExpansion(rest)) return rest.split(/\s+/).filter(Boolean);
-        const result = await runSessionLine(`printf '%s\\037' ${rest}`, current, last);
-        if (result.exitCode !== 0) throw Object.assign(new Error(result.stderr), { exitCode: result.exitCode, stdout: result.stderr });
-        return result.stdout.split('\x1f').slice(0, -1);
-      };
-      const runSegment = async (text, last) => {
-        const source = text.trim();
-        const { stripped, targets } = takeRedirects(source);
-        const sourceStages = splitPipes(source);
-        const head = splitPipes(stripped)[0].trim();
-        const name = head.split(/\s+/)[0];
-        const finish = async (output, exitCode) => {
-          let kept = output;
-          if (targets.stdout) {
-            if (targets.stdout.target !== '/dev/null') await runSessionLine(`cat ${targets.stdout.append ? '>>' : '>'} ${targets.stdout.target} << 'THEBIRD_R_EOF'\n${kept}\nTHEBIRD_R_EOF`, current, exitCode);
-            kept = '';
-          }
-          if (targets.stderr?.target === '/dev/null' && exitCode !== 0) kept = '';
-          return { exitCode, output: kept && !kept.endsWith('\n') ? `${kept}\n` : kept };
-        };
-        const runPage = async () => {
-          const argv = await expandWords(head.slice(name.length).trim(), last);
-          return String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
-        };
-        const lookup = sourceStages.length === 1 ? lookupAnswer(head.split(/\s+/), PAGE_BUILTINS) : null;
-        if (lookup !== null) return finish(lookup, 0);
-        if (sourceStages.length === 1 && PAGE_BUILTINS.has(name)) {
-          try {
-            return await finish(await runPage(), 0);
-          } catch (error) {
-            return finish(error.stdout ?? `${error.message}\n`, error.exitCode ?? 1);
-          }
-        }
-        let sandboxLine = source;
-        if (sourceStages.length > 1 && PAGE_BUILTINS.has(name)) {
-          const pipe = `/workspace/.thebird/pipe/${Date.now()}-${pipeCount++}`;
-          const output = await runPage();
-          await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
-          sandboxLine = `cat ${pipe} | ${sourceStages.slice(1).join('|')}`;
-        }
-        const result = await runSessionLine(sandboxLine, current, last);
-        current = result.cwd || current;
-        return { exitCode: result.exitCode, output: result.stdout + result.stderr };
-      };
-      let last = status;
-      let output = '';
-      for (const { op, text } of splitSegments(command)) {
-        if (op === '&&' && last !== 0) continue;
-        if (op === '||' && last === 0) continue;
-        const result = await runSegment(text, last);
-        last = result.exitCode;
-        output += result.output;
-      }
-      status = last;
-      return { ok: last === 0, exitCode: last, signal: null, output };
-    },
-
-    async runLine(command, { onOutput } = {}) {
-      const split = backgroundSplit(command);
-      let collected = pendingOutput;
-      pendingOutput = '';
-      lineOutput = onOutput ? (text) => onOutput(text, '') : (text) => { collected += text; };
-      for (const part of split.background) startJob(part);
-      const foreground = split.foreground;
-      if (foreground.trim() === '') {
-        status = 0;
-        lineOutput = null;
-        return { ok: true, exitCode: 0, signal: null, output: collected };
-      }
-      const restore = status === 0 ? '' : `(exit ${status}); `;
+      const split = backgroundSplit(text);
       running = true;
       cancelled = false;
-      engineCancelled = false;
       abort = new AbortController();
-      let result;
-      let streamed = Boolean(onOutput);
       try {
-        result = await bash.execute(size + restore + foreground, onOutput ? { onOutput } : {});
-      } catch (err) {
-        if (!cancelled && /^parse error at line /.test(err.message)) {
-          const text = syntaxText(foreground);
-          if (text !== null) {
-            status = 2;
-            lineOutput = null;
-            return { ok: false, exitCode: 2, signal: null, output: text };
-          }
+        if (split.background !== null) {
+          const id = startJob(split.background);
+          if (split.foreground.trim() === '') return { ok: true, exitCode: 0, signal: null, output: `[${id}] started\n` };
+          const foreground = await runForeground(split.foreground);
+          return { ...foreground, output: foreground.output + `[${id}] started\n` };
         }
-        if (!cancelled) {
-          lineOutput = null;
-          throw err;
+        const words = text.trim().split(/\s+/);
+        if (words[0] === 'jobs') return { ok: true, exitCode: 0, signal: null, output: builtinsForJobs.jobs() };
+        if (words[0] === 'wait') {
+          const output = await builtinsForJobs.wait(words.slice(1));
+          return { ok: true, exitCode: status, signal: null, output };
         }
+        const result = await runForeground(text);
+        if (onOutput && result.output) onOutput(result.output, '');
+        return result;
       } finally {
         running = false;
-        bash.clearCancel();
       }
-      if (cancelled || engineCancelled) {
-        streamed = false;
-        result = { exitCode: 130, stdout: '', stderr: 'cancelled\n' };
-      }
-      status = result.exitCode;
-      current = (await bash.execute('pwd')).stdout.trim() || current;
-      lineOutput = null;
-      const note = EMULATED.test(command) ? withNewline(EMULATION_NOTE) : '';
-      const text = streamed ? '' : result.stdout + result.stderr;
-      return { ok: result.exitCode === 0, exitCode: result.exitCode, signal: null, output: collected + text + note };
     },
-    resize({ cols, rows }) {
-      size = `export COLUMNS=${cols} LINES=${rows}; `;
-    },
-    cancel() {
+    async cancel() {
       if (!running) return;
       cancelled = true;
       abort.abort();
-      bash.cancel();
+    },
+    resize({ cols, rows: nextRows }) {
+      columns = cols;
+      rows = nextRows;
     },
     cwd() {
       return current;
     },
     commands() {
-      return commandNames;
+      return [...new Set([...BUILTIN_NAMES, ...(sandboxCommands ?? []), 'jobs', 'wait'])].sort();
     },
   };
-}
+};

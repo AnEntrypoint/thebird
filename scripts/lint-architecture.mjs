@@ -142,7 +142,6 @@ function architectureStatic() {
   record('`parseFetchArgs` in `web/curl-in-page.js` reads short clusters', outcome(fileHas('web/curl-in-page.js', 'export function parseFetchArgs') && fileHas('web/curl-in-page.js', 'Object.hasOwn(spec.shortFlags'), 'curl-in-page.js reads the flag table'));
   record('A flag the page cannot honour is refused with the command to use instead', outcome(fileHas('web/curl-in-page.js', 'const refuse') && fileHas('web/curl-in-page.js', 'ADVICE'), 'curl-in-page.js refuses with advice'));
   record('The page\'s shell functions', outcome(fileHas('web/shell-lookup.js', 'builtin command -v') && fileHas('web/shell-lookup.js', 'builtin type'), 'shell-lookup.js defines the functions over builtin command -v and builtin type'));
-  record('`ps`, `uname`, `hostname`, `id`, `whoami`, `kill` and `tar` are emulations', outcome(fileHas('web/bash-shell.js', 'EMULATION_NOTE') && fileHas('web/bash-shell.js', 'uname|whoami|hostname|id|ps|kill|tar'), 'bash-shell.js labels these commands as emulations'));
   record('Background jobs run in the page shell', outcome(!fileHas('web/shell-worker.js', 'background jobs are not supported'), 'shell-worker.js no longer refuses a background line'));
   record('Symlinks are link entries', outcome(fileHas('web/shims/fs.js', 'links.json') && fileHas('web/shims/fs.js', 'LINKS_FILE'), 'fs.js stores its link table in links.json'));
   record('`fs.watch` is a no-op', outcome(witness.includes('fs.watch returns an inert handle') && !fileHas('web/shims/fs.js', 'chmod') && !fileHas('web/shims/fs.js', 'lock'), 'the witness checks the inert handle, and fs.js has no file modes or locks'));
@@ -169,7 +168,6 @@ function architectureStatic() {
   cites('`git commit -m` runs `web/commit-gate.js`', ['in-page git commit without DESIGN.md is refused and names it', 'git commit with nothing staged is refused by the gate']);
   cites('Symlinks are link entries', ['in-page ln -s makes a link that readlink reports, and a read and a stat follow it', 'in-page symlinks survive a browser restart, ls -l shows them, and rm removes only the link']);
   cites('`fs.watch` is a no-op', ['fs.watch returns an inert handle: close is a no-op and on/once return the handle']);
-  cites('`ps`, `uname`, `hostname`, `id`, `whoami`, `kill` and `tar` are emulations', ['in-page uname, whoami and tar are labelled as emulations, and plain commands are not']);
   cites('| `sqlite3` | sqlite/sqlite package', ['sqlite3 creates a database and answers a query on the edge sandbox', 'node -e reads the same database through node:sqlite', 'in-page sqlite3 database survives a browser restart']);
   cites('| `python3` | Pyodide 314.0.7', ['in-page python3 runs a one-line script through Pyodide', 'in-page python3 sees a shell rewrite made after its last call', 'in-page python3 removes a file it deletes and the shell sees it gone']);
   cites('Errors show the output and summary with URLs removed', ['in-page python3 error text keeps a readable link instead of bashkit cutting it at //', 'in-page python3 reports a traceback as an error']);
@@ -328,7 +326,6 @@ function liveRecords(blocks) {
   record('| `python3` | Pyodide 314.0.7', P('python-c', (t) => /^42$/m.test(t), 'python3 -c runs'));
   record('`node` is an alias for the txiki engine', P('node', (t) => /^v\d+\.\d+\.\d+\nrc=0$/m.test(t), 'node -v prints the txiki version'));
   record('a host binary that is not in the page, such as `ruby`', P('host', (t) => /rc=127/.test(t), 'ruby exits 127'));
-  record('`ps`, `uname`, `hostname`, `id`, `whoami`, `kill` and `tar` are emulations', P('tar', (t) => /tar \(bashkit\)/.test(t), 'tar reports bashkit'));
   record('each in-page builtin reports as a builtin', P('type-t', (t) => t === 'builtin', '`type -t git` says builtin'));
   record('The page\'s shell functions', P('type-fn', (t) => /function/.test(t), '`type which` says it is a function'));
   record('Background jobs run in the page shell', P('amp', (t) => /^x$/m.test(t), 'a bare & runs in the core shell, and the line after it prints'));

@@ -81,7 +81,7 @@ Decision: the live 900 s cut is not witnessed. A single browser session would ne
 
 The page's shell functions `which`, `command -v` and `type` (`web/shell-lookup.js`) answer from bashkit's own `builtin command -v` and `builtin type`, except that each in-page builtin reports as a builtin, and `which` prints the name for it. Shell functions are visible to `type` and `compgen -c`; `type -a` is not handled.
 
-`ps`, `uname`, `hostname`, `id`, `whoami`, `kill` and `tar` are emulations that report sandbox values. A command that names one of them gets a note saying so.
+The terminal dispatches each line to the page builtins or to sandbox bash, and the shell keeps a job table for background `&` lines.
 
 Background jobs run in the page shell. `cmd &` starts a job in its own bashkit instance on the page filesystem, and the job outlives its line until its deadline (`commandTimeoutMs`); the job is then reaped. `wait` and `jobs` see jobs across lines. Witnessed by groups 87 and 88. `node` is an alias for the txiki engine (see the txiki section), and a host binary that is not in the page, such as `ruby`, exits 127.
 

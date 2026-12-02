@@ -47,10 +47,18 @@ export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
 
 export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 
+const synced = new Map();
+
 export const runSessionLine = async (command, cwd, status) => {
+  const known = synced.get(cwd) ?? null;
   const files = walk(cwd, cwd, {});
-  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files });
-  apply(cwd, files, reply.files);
+  const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
+  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, keep: Object.keys(files), known });
+  const alive = new Set(reply.all ?? Object.keys(files));
+  const before = known ?? files;
+  for (const rel of Object.keys(before)) if (!alive.has(rel) && !(rel in (reply.files ?? {}))) unlinkSync(`${cwd}/${rel}`);
+  apply(cwd, before, reply.files ?? {});
+  synced.set(cwd, Object.fromEntries([...alive].map((rel) => [rel, (reply.files ?? {})[rel] ?? files[rel] ?? '']))); 
   return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
 };
 
