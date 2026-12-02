@@ -24,6 +24,7 @@ const sessionScript = (command) => [
   `pwd > ${SESSION}/cwd`,
   `export -p > ${SESSION}/env`,
   `echo $__thebird_rc > ${SESSION}/status`,
+  'printf "\\x1e%s\\x1e" "$(pwd)" >&2',
   'exit $__thebird_rc',
 ].join('\n');
 
@@ -125,4 +126,8 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files };
 };
 
-export const runBashLine = ({ command, cwd, files }) => runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command)], cwd, files });
+export const runBashLine = async ({ command, cwd, files }) => {
+  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command)], cwd, files });
+  const marker = result.stderr.match(/\x1e([^\x1e]*)\x1e/);
+  return { ...result, stderr: result.stderr.replace(/\x1e[^\x1e]*\x1e/, ''), cwd: marker ? marker[1] : cwd };
+};

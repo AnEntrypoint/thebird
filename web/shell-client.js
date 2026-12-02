@@ -1,4 +1,4 @@
-import { runNpmOnEdge } from './npm-edge.js';
+import { runBashLine, runNpmOnEdge } from './npm-edge.js';
 const CANCEL_GRACE_MS = 1500;
 
 const fxConfig = () => {
@@ -30,7 +30,7 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
   let featureSink = () => {};
 
   function answerEdge({ id, payload }) {
-    runNpmOnEdge(payload)
+    (payload.name === 'bash-session' ? runBashLine({ command: payload.argv[0], cwd: payload.cwd, files: payload.files }) : runNpmOnEdge(payload))
       .then((result) => worker.postMessage({ edgeDone: { id, ok: true, result } }), (error) => worker.postMessage({ edgeDone: { id, ok: false, error: String(error?.message ?? error) } }));
   }
 

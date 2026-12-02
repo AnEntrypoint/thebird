@@ -47,6 +47,13 @@ export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
 
 export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 
+export const runSessionLine = async (command, cwd) => {
+  const files = walk(cwd, cwd, {});
+  const reply = await requestPage({ name: 'bash-session', argv: [command], cwd, files });
+  apply(cwd, files, reply.files);
+  return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
+};
+
 export const qjsBuiltin = (argv, cwd) => {
   if (argv.length !== 2 || argv[0] !== '-e') throw new Error('usage: qjs -e <code>');
   return runOnEdge('node', ['-e', `try { const result = eval(${JSON.stringify(argv[1])}); if (result !== undefined) console.log(String(result)); } catch (error) { console.error(String(error.name) + ': ' + String(error.message)); process.exit(1); }`], cwd);
