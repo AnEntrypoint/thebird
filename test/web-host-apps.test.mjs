@@ -133,6 +133,17 @@ test('close stops the supervised app process', { timeout: APP_TIMEOUT_MS }, asyn
   assert.throws(() => process.kill(demo.pid, 0));
 });
 
+test('without /proc readiness falls back to the listener check', { timeout: APP_TIMEOUT_MS }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'web-host-fallback-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await registerApp(dir, 'fallback', appSource('fallback'));
+  const supervisor = createSupervisor({ projectRoot: dir, readyTimeoutMs: 20000, hasProc: false, log: () => {} });
+  t.after(() => supervisor.stopAll());
+  await supervisor.ensure('fallback');
+  const [entry] = supervisor.status();
+  assert.equal(entry.state, 'running');
+});
+
 test('a listener that is not the app does not make it ready', { timeout: APP_TIMEOUT_MS }, async (t) => {
   const quietDir = await mkdtemp(join(tmpdir(), 'web-host-foreign-'));
   t.after(() => rm(quietDir, { recursive: true, force: true }));

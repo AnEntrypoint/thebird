@@ -142,7 +142,7 @@ const infoOf = (record) => ({
   url: record.port ? 'http://127.0.0.1:' + record.port + '/' : null,
 });
 
-export function createSupervisor({ projectRoot = process.cwd(), freePort = defaultFreePort, spawnApp = defaultSpawnApp, log = (message) => console.error(message), readyTimeoutMs = 30000 } = {}) {
+export function createSupervisor({ projectRoot = process.cwd(), freePort = defaultFreePort, spawnApp = defaultSpawnApp, log = (message) => console.error(message), readyTimeoutMs = 30000, hasProc = existsSync('/proc/net/tcp') } = {}) {
   const apps = new Map();
   const logPathFor = (id) => join(resolve(projectRoot), '.thebird', 'app-logs', id + '.log');
 
@@ -173,7 +173,7 @@ export function createSupervisor({ projectRoot = process.cwd(), freePort = defau
     const deadline = Date.now() + readyTimeoutMs;
     for (;;) {
       if (record.child !== child || exited(child)) throw new Error(record.id + ' exited before it was ready');
-      if ((await probe(port)) && ownsPort(child, port)) return;
+      if ((await probe(port)) && (!hasProc || ownsPort(child, port))) return;
       if (Date.now() >= deadline) throw new Error(record.id + ' did not answer on 127.0.0.1:' + port + ' within ' + readyTimeoutMs + ' ms');
       await sleep(100);
     }
