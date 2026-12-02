@@ -6,7 +6,6 @@ node_modules/
 .env
 config.bat
 runs/
-web/vendor/bashkit/
 _site/
 .playwriter/
 .gm/

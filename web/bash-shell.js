@@ -1,7 +1,7 @@
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { runSessionLine } from './edge-builtin.js';
-import { lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
-import { tokenize } from './shell-core.js';
+import { backgroundSplit, lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
+import { tokenize } from './shell-parse.js';
 import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync } from './shims/fs.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
@@ -14,13 +14,6 @@ const heredocOpen = (src) => {
   } catch {
     return false;
   }
-};
-
-const backgroundSplit = (line) => {
-  const parts = splitSegments(line);
-  const last = parts.at(-1);
-  if (!last || !line.trimEnd().endsWith('&') || line.trimEnd().endsWith('&&')) return { foreground: line, background: null };
-  return { foreground: line.slice(0, line.lastIndexOf('&')), background: last.text.trim().replace(/&\s*$/, '') };
 };
 
 export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMAND_TIMEOUT_MS } = {}) => {

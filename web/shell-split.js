@@ -98,3 +98,9 @@ export const lookupAnswer = (words, builtins) => {
   if (name === undefined || !builtins.has(name) || rest.length !== (command === 'command' ? 2 : 1)) return null;
   return command === 'type' ? name + ' is a shell builtin\n' : name + '\n';
 };
+
+export const backgroundSplit = (line) => {
+  const trimmed = line.trimEnd();
+  if (trimmed.endsWith('&') && !trimmed.endsWith('&&')) return { foreground: '', background: trimmed.slice(0, -1).trim() };
+  return { foreground: line, background: null };
+};

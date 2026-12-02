@@ -9,7 +9,7 @@ import { startWebHost } from '../src/web-host.js';
 import { createSupervisor } from '../src/app-supervisor.js';
 import { registerServer, serverFolder } from '../src/webserver-registry.js';
 
-const SITE_FILES = ['web/features.json', 'web/features.js', 'web/features-bridge.js', 'web/features-in-txiki.js', 'web/features-program.js', 'web/vendor/txiki/tjs.wasm'];
+const SITE_FILES = ['web/features.json', 'web/features.js', 'web/features-bridge.js'];
 const APP_TIMEOUT_MS = 60000;
 
 const appSource = (id) => `import { createServer } from 'node:http';

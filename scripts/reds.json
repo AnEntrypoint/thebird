@@ -1,176 +1,779 @@
 [
-{"name":"lifecycle","file":"src/web-host-manager.js","anchor":"process.kill(entry.pid, 'SIGTERM');","replace":"void entry.pid;","check":"alive(pid)"},
-{"name":"hostcheck","file":"src/web-host.js","anchor":"'.json': 'application/json; charset=utf-8'","replace":"'.json': 'text/plain; charset=utf-8'","check":"host:check"},
-{"name":"hostserve","file":"scripts/serve-web-host.mjs","anchor":"options.isolated = false;","replace":"void 0;","check":"serve-web-host.mjs"},
-{"name":"aliases","file":"package.json","anchor":"\"host:status\": \"node bin/thebird-web-host.js status\"","replace":"\"host:status\": \"node bin/thebird-web-host.js stat\"","check":"craft:samples"},
-{"name":"craft","file":"bin/thebird-craft.js","anchor":"ok: true, registered","replace":"ok: false, registered","check":"apps.every"},
-{"name":"webstatus","file":"src/webserver-registry.js","anchor":"const servers = await listServers(projectRoot);","replace":"const servers = [];","check":"statusIds"},
-{"name":"mcp","file":"src/web-host.js","anchor":"body.method === 'ping' ? 'pong'","replace":"body.method === 'ping' ? 'pung'","check":"__thebird/mcp"},
-{"name":"terminal","file":"web/terminal.html","anchor":"<div id=\"terminal\"></div>","replace":"","check":"terminal.html"},
-{"name":"hostserveAlias","file":"package.json","anchor":"\"host:serve\": \"node scripts/serve-web-host.mjs\"","replace":"\"host:serve\": \"node scripts/serve-web-host.mjs --no-isolation\"","check":"scripts[name]"},
-{"name":"rate429","file":"scripts/witness/shared.mjs","anchor":"    if (res.status === 429) continue;\n","replace":"","check":"providerVerdict"},
-{"name":"verdict429","file":"scripts/witness/shared.mjs","anchor":"? 'skip' : 'fail')","replace":"? 'fail' : 'fail')","check":"liveVerdict("},
-{"name":"binrunner","file":"scripts/witness/shared.mjs","anchor":"'bin', name + '.js'","replace":"'bin', name + '.mjs'","check":"Cli"},
-{"name":"pollanswer","file":"scripts/witness/shared.mjs","anchor":"'HTTP ' + res.status, headers: res.headers }","replace":"'HTTP 599', headers: res.headers }","check":"pollAnswer"},
-{"name":"leak","file":"scripts/witness/shared.mjs","anchor":"async function stopPid(pid) {\n  if (!alive(pid)) return;","replace":"async function stopPid(pid) {\n  return;","check":"trackPid"},
-{"name":"rundir","file":"scripts/browser-driver.mjs","anchor":"  rmSync(runDir, { recursive: true, force: true });\n  return closed;","replace":"  return closed;","check":"closeBrowserTrees"},
-{"name":"settle","file":"scripts/browser-driver.mjs","anchor":"waitFor(expression, wait).then(() => true,","replace":"waitFor(expression, wait).then(() => false,","check":"settle"},
-{"name":"coldstart","file":"scripts/witness/shared.mjs","anchor":"blockUrls, timeoutMs = COLD_START_MS, label","replace":"blockUrls, timeoutMs = 1, label","check":"inputReady"},
-{"name":"dead","file":"web/shims/fs.js","anchor":"export function currentRevision() {","replace":"export function fileIsDirty() {}\nexport function currentRevision() {","check":"createHub"},
-{"name":"limitreason","file":"scripts/witness/shared.mjs","anchor":"(body.error.metadata.limit_usd === undefined ? '' : ' of $' + body.error.metadata.limit_usd)","replace":"' of $' + body.error.metadata.limit_usd","check":"providerVerdict"},
-{"name":"rows","file":"scripts/witness-shell.mjs","anchor":"    const r = await bash(script);\n    check(label + ': '","replace":"    const r = await bash(script + '; exit 7');\n    check(label + ': '","command":["npm","run","-s","witness:shell"]},
-{"name":"txtouch","file":"web/shell-program.js","anchor":"    tjs.utime(path, access ? Infinity : NaN, modify ? Infinity : NaN);\n","replace":"","check":"txtouch-"},
-{"name":"webhost","file":"bin/thebird-web-host.js","anchor":"const port = Number(option('port', DEFAULT_PORT));","replace":"const port = Number(DEFAULT_PORT);","check":"thebird-web-host"},
-{"name":"feature","file":"web/features-bridge.js","anchor":"if (op === 'remove') return features.remove(id);","replace":"if (op === 'remove') return undefined;","check":"cov-feature"},
-{"name":"webserver","file":"src/webserver-registry.js","anchor":"  await rename(temp, path);\n","replace":"","check":"statusIds"},
-{"name":"relay","file":"src/relay.js","anchor":"server.listen(port, host, ok);","replace":"server.listen(0, host, ok);","check":"thebird-relay.js"},
-{"name":"liveurl","file":"scripts/witness/shared.mjs","anchor":"const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';","replace":"const OPENROUTER_URL = 'http://127.0.0.1:1/v1/chat/completions';","check":"liveRun"},
-{"name":"keylimitscope","file":"scripts/witness/shared.mjs","anchor":"if (res.status === 403 && body?.error?.metadata?.scope === 'key_limit') return","replace":"if (res.status === 403) return","check":"providerVerdict"},
-{"name":"status500","file":"scripts/witness/shared.mjs","anchor":"return { verdict: 'fail', detail: 'HTTP ' + res.status","replace":"return { verdict: 'skip', detail: 'HTTP ' + res.status","check":"providerVerdict"},
-{"name":"scratchdir","file":"test/scratch.mjs","anchor":"  made.push(dir);\n","replace":"","command":["node","--test","test/scratch.test.mjs"]},
-{"name":"prints","file":"scripts/witness-shell.mjs","anchor":"check(title, r.stdout === stdout && r.stderr === stderr","replace":"check(title, r.stdout !== stdout && r.stderr === stderr","command":["npm","run","-s","witness:shell"]},
-{"name":"bashhelper","file":"scripts/witness-shell.mjs","anchor":"const bash = async (script) => (await shell({})).run(script);","replace":"const bash = async (script) => (await shell({})).run(script + '; echo extra');","command":["npm","run","-s","witness:shell"]},
-{"name":"runnerstop","file":"scripts/reds.mjs","anchor":"  writeFileSync(live.file, live.text);\n};","replace":"};","command":["bash","-c","S=$(mktemp -d \"${TMPDIR:-/workspace/tmp/thebird}/runnerstop-XXXXXX\"); cp scripts/witness-shell.mjs \"$S/before.mjs\"; node scripts/reds.mjs rows > /dev/null 2>&1 & p=$!; sleep 1; kill -TERM $p; wait $p; sleep 1; left=$(ps -eo args= | grep -E \"[n]ode scripts/witness-shell\" | grep -v grep); clean=$(cmp -s \"$S/before.mjs\" scripts/witness-shell.mjs && echo y); cp \"$S/before.mjs\" scripts/witness-shell.mjs; rm -rf \"$S\"; [ \"$clean\" = y ] && [ -z \"$left\" ]"]},
-{"name":"core32","file":"web/shell-core.js","anchor":"const INTEGER_COMPARE = { '-eq': (x, y) => x === y, '-ne': (x, y) => x !== y, '-lt': (x, y) => x < y, '-le': (x, y) => x <= y, '-gt': (x, y) => x > y, '-ge': (x, y) => x >= y };","replace":"const INTEGER_COMPARE = { '-eq': (x, y) => x !== y, '-ne': (x, y) => x !== y, '-lt': (x, y) => x < y, '-le': (x, y) => x <= y, '-gt': (x, y) => x > y, '-ge': (x, y) => x >= y };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core300","file":"web/shell-core.js","anchor":"    } else if (c === '\\\\' && src[i + 1] === '\\n') {","replace":"    } else if (c !== '\\\\' && src[i + 1] === '\\n') {","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core444","file":"web/shell-core.js","anchor":"const isWord = (token, text) => token?.parts?.length === 1 && token.parts[0].k === 'lit' && token.parts[0].s === text;","replace":"const isWord = (token, text) => token?.parts?.length !== 1 && token.parts[0].k === 'lit' && token.parts[0].s === text;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core724","file":"web/shell-core.js","anchor":"      if (tokens[pos]?.op === ';;') pos++;","replace":"      if (tokens[pos]?.op !== ';;') pos++;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core896","file":"web/shell-core.js","anchor":"  const near = err.near === undefined ? '' : prefix + 'syntax error near `' + err.near + \"'\\n\";","replace":"  const near = err.near !== undefined ? '' : prefix + 'syntax error near `' + err.near + \"'\\n\";","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1296","file":"web/shell-core.js","anchor":"        else if (ch === 'x') value |= 1;","replace":"        else if (ch !== 'x') value |= 1;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1418","file":"web/shell-core.js","anchor":"        if (equivalenceBase(candidate) === base) members.add(candidate);","replace":"        if (equivalenceBase(candidate) !== base) members.add(candidate);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1651","file":"web/shell-core.js","anchor":"    if ((op === '/' || op === '%') && b === 0) fail('division by zero');","replace":"    if ((op !== '/' || op === '%') && b === 0) fail('division by zero');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1787","file":"web/shell-core.js","anchor":"    if (segment === '..') parts.pop();","replace":"    if (segment !== '..') parts.pop();","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1914","file":"web/shell-arith.js","anchor":"old === null ? right : operate","replace":"old !== null ? right : operate","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2055","file":"web/shell-core.js","anchor":"        const inner = searchedDirectories(target.startsWith('/') ? target : (current === '/' ? '' : current) + '/' + target, true, depth + 1);","replace":"        const inner = searchedDirectories(target.startsWith('/') ? target : (current !== '/' ? '' : current) + '/' + target, true, depth + 1);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2179","file":"web/shell-core.js","anchor":"      out += mode === 'quote' ? \"'\\\\''\" : \"\\\\''\";","replace":"      out += mode !== 'quote' ? \"'\\\\''\" : \"\\\\''\";","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2487","file":"web/shell-core.js","anchor":"        if (last && last.line === line) last.count++;","replace":"        if (last && last.line !== line) last.count++;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2605","file":"web/shell-core.js","anchor":"      if (format === undefined) return ok(now.toUTCString() + '\\n');","replace":"      if (format !== undefined) return ok(now.toUTCString() + '\\n');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2630","file":"web/shell-core.js","anchor":"      if (pattern === undefined) return { code: 2, out: '', err: 'grep: no pattern given\\n' };","replace":"      if (pattern !== undefined) return { code: 2, out: '', err: 'grep: no pattern given\\n' };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2756","file":"web/shell-core.js","anchor":"      const [first, step, last] = argv.length === 1 ? ['1', '1', argv[0]] : argv.length === 2 ? [argv[0], '1', argv[1]] : argv;","replace":"      const [first, step, last] = argv.length !== 1 ? ['1', '1', argv[0]] : argv.length === 2 ? [argv[0], '1', argv[1]] : argv;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2835","file":"web/shell-core.js","anchor":"      const names = referenceFile === null ? positional.slice(1) : positional;","replace":"      const names = referenceFile !== null ? positional.slice(1) : positional;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3037","file":"web/shell-core.js","anchor":"if (args[0] === '-v') return lookupNames(args.slice(1));","replace":"if (args[0] !== '-v') return lookupNames(args.slice(1));","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3202","file":"web/shell-core.js","anchor":"      if (op === '-f' || op === '-d') {","replace":"      if (op !== '-f' || op === '-d') {","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3305","file":"web/shell-core.js","anchor":"      else if (part.k === 'param' && part.index === '@') chars.push(...elementChars(arrayItems(part.name), '@', inDouble));","replace":"      else if (part.k !== 'param' && part.index === '@') chars.push(...elementChars(arrayItems(part.name), '@', inDouble));","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3327","file":"web/shell-core.js","anchor":"    if (part.op === '?' || part.op === ':?') {","replace":"    if (part.op !== '?' || part.op === ':?') {","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3541","file":"web/shell-core.js","anchor":"    if (host.stat(dir)?.dir === true) return null;","replace":"    if (host.stat(dir)?.dir !== true) return null;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3685","file":"web/shell-core.js","anchor":"        if (err && typeof err === 'object') err.output = await applyOutputRedirects(node.redirects, scratch.out, scratch.err, sink);","replace":"        if (err && typeof err !== 'object') err.output = await applyOutputRedirects(node.redirects, scratch.out, scratch.err, sink);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3800","file":"web/shell-core.js","anchor":"      else if (target === 'err') errText += text;","replace":"      else if (target !== 'err') errText += text;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3933","file":"web/shell-core.js","anchor":"      if (verb === 'mv') host.remove(src, info.dir);","replace":"      if (verb !== 'mv') host.remove(src, info.dir);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core4049","file":"web/shell-core.js","anchor":"    if (expr.op === '>') return collate(leftText, rightText) > 0 ? 0 : 1;","replace":"    if (expr.op !== '>') return collate(leftText, rightText) > 0 ? 0 : 1;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"ambiguous","file":"web/shell-core.js","anchor":"    const unclear = await ambiguity(redirect, sink);\n    if (unclear) return unclear;\n    const path = await wordPath(redirect.target, sink);\n    if (path === NULL_DEVICE) return null;","replace":"    const path = await wordPath(redirect.target, sink);\n    if (path === NULL_DEVICE) return null;","command":["npm","run","-s","witness:shell"]},
-{"name":"core1835","file":"web/shell-arith.js","anchor":"case '<=': return flag(left <= right);","replace":"case '<=!': return flag(left <= right);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core2272","file":"web/shell-core.js","anchor":"        if (signo === null) return { code: 1, out: '', err: `kill: ${spec}: invalid signal specification\\n` };","replace":"        if (signo !== null) return { code: 1, out: '', err: `kill: ${spec}: invalid signal specification\\n` };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"livescratch","file":"scripts/lint-architecture.mjs","anchor":"    child.on('close', () => rmSync(scratch, { recursive: true, force: true }));\n","replace":"","command":["node","scripts/lint-live-timeout.mjs"],"timeoutMs":600000},
-{"name":"parts","file":"scripts/witness.mjs","anchor":"position % total === index - 1","replace":"position % total === index","command":["node","--test","test/witness-parts.test.mjs"],"timeoutMs":600000},
-{"name":"listscratch","file":"scripts/witness/shared.mjs","anchor":"process.on('exit', () => { for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true }); });","replace":"process.on('exit', () => {});","command":["node","--test","test/witness-parts.test.mjs"],"timeoutMs":600000},
-{"name":"hosthost","file":"web/fx-host.js","anchor":"host: 'thebird'","replace":"host: 'fx'","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"hostcaps","file":"web/fx-host-core.js","anchor":"? ['tools'] : []), ...Object.keys(modules)","replace":"? ['tools', 'verbs'] : []), ...Object.keys(modules)","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"hostmodule","file":"web/fx-host.js","anchor":"    path,\n","replace":"","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"hostguard","file":"web/fx-host-core.js","anchor":"      throw unsupported(name + '.' + key);","replace":"      return undefined;","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"hosttool","file":"web/fx-host.js","anchor":"fs.writeFileSync(file, content);","replace":"fs.writeFileSync(file, '');","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"enginehost","file":"web/node-in-txiki.js","anchor":"    host: 'thebird',\n    modules: { fs: fsModule,","replace":"    host: 'fx',\n    modules: { fs: fsModule,","check":"fx:host","timeoutMs":300000},
-{"name":"enginealias","file":"web/node-in-txiki.js","anchor":"const key = name.replace(/^(node:|fx:host\\/)/, '');","replace":"const key = name;","check":"fx:host","timeoutMs":300000},
-{"name":"enginepath","file":"web/node-in-txiki.js","anchor":"path: tjsPath, ","replace":"","check":"fx:host","timeoutMs":300000},
-{"name":"twointerface","file":"web/fx-host-core.js","anchor":"interface: 1,","replace":"interface: 2,","check":"fx-host-plugin.mjs","timeoutMs":300000},
-{"name":"twotimers","file":"web/node-in-txiki.js","anchor":", 'timers/promises': { setTimeout: wait, scheduler: { wait } } }","replace":" }","check":"fx-host-plugin.mjs","timeoutMs":300000},
-{"name":"twoimport","file":"web/node-in-txiki.js","anchor":"code = 'import ' + JSON.stringify(MIRROR_ROOT + '/prelude.mjs') + ';\\n' + hostImports(source);","replace":"code = 'import ' + JSON.stringify(MIRROR_ROOT + '/prelude.mjs') + ';\\n' + source;","check":"fx-host-plugin.mjs","timeoutMs":300000},
-{"name":"hosturl","file":"web/fx-host.js","anchor":"    url: { URL, URLSearchParams },\n","replace":"","command":["node","--test","test/fx-host.test.mjs"],"timeoutMs":120000},
-{"name":"engineurl","file":"web/node-in-txiki.js","anchor":"url: { URL, URLSearchParams }, ","replace":"","check":"fx:host","timeoutMs":300000},
-{"name":"sibmirror","file":"web/node-in-txiki.js","anchor":"      source = mirrorRelativeImports(fs.readFileSync(path, 'utf8'), dirname(path), fs);","replace":"      source = fs.readFileSync(path, 'utf8');","check":"sibling","timeoutMs":300000},
-{"name":"mirrorwrite","file":"web/host-imports.js","anchor":"    fs.writeFileSync(target, source);","replace":"","command":["node","--test","test/host-imports.test.mjs"],"timeoutMs":120000},
-{"name":"core3438","file":"web/shell-core.js","anchor":"if (part.k === 'dq') return","replace":"if (part.k !== 'dq') return","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core1834","file":"web/shell-arith.js","anchor":"case '>': return flag(left > right);","replace":"case '>!': return flag(left > right);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"core3233","file":"web/shell-core.js","anchor":"    if (name === '?') return String(state.status);","replace":"    if (name !== '?') return String(state.status);","command":["npm","run","-s","witness:shell"],"timeoutMs":300000},
-{"name":"docpath","file":"AGENTS.md","anchor":"bin/thebird-relay.js","replace":"bin/thebird-relay.jsgone","command":["node","--test","test/doc-paths.test.mjs"],"timeoutMs":120000},
-{"name":"core806","file":"web/shell-core.js","anchor":"    if (token.parts.length === 1 && token.parts[0].k === 'lit' && !token.parts[0].s.includes('=') && tokens[pos + 1]?.op === '(' && token.parts[0].s !== '[[') throw nearToken(tokens[pos + 2] ?? { newline: true });","replace":"    if (token.parts.length !== 1 && token.parts[0].k === 'lit' && !token.parts[0].s.includes('=') && tokens[pos + 1]?.op === '(' && token.parts[0].s !== '[[') throw nearToken(tokens[pos + 2] ?? { newline: true });","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core1304","file":"web/shell-core.js","anchor":"      if (perms.includes('t') && target === 'o') special |= CHMOD_SPECIAL.o;","replace":"      if (perms.includes('t') && target !== 'o') special |= CHMOD_SPECIAL.o;","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core1836","file":"web/shell-arith.js","anchor":"case '>=': return flag(left >= right);","replace":"case '>=!': return flag(left >= right);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core1837","file":"web/shell-arith.js","anchor":"case '==': return flag(left === right);","replace":"case '==!': return flag(left === right);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core1838","file":"web/shell-arith.js","anchor":"case '!=': return flag(left !== right);","replace":"case '!=!': return flag(left !== right);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core1839","file":"web/shell-arith.js","anchor":"if (node.op === '&&') return","replace":"if (node.op !== '&&') return","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core2393","file":"web/shell-core.js","anchor":"      if (host.stat(dest)?.dir) dest = `${dest === '/' ? '' : dest}/${base}`;","replace":"      if (host.stat(dest)?.dir) dest = `${dest !== '/' ? '' : dest}/${base}`;","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core2966","file":"web/shell-core.js","anchor":"          if (value === undefined) vars.delete(name);","replace":"          if (value !== undefined) vars.delete(name);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3210","file":"web/shell-core.js","anchor":"        const [key, id] = op === '-O' ? ['uid', SHELL_UID] : ['gid', SHELL_GID];","replace":"        const [key, id] = op !== '-O' ? ['uid', SHELL_UID] : ['gid', SHELL_GID];","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3391","file":"web/shell-core.js","anchor":"    const dotted = baseChars[0]?.c === '.';","replace":"    const dotted = baseChars[0]?.c !== '.';","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3439","file":"web/shell-core.js","anchor":"    if (part.k === 'param') return `$${part.name}`;","replace":"    if (part.k !== 'param') return `$${part.name}`;","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3440","file":"web/shell-core.js","anchor":"    if (part.k === 'cmd') return `$(${part.src})`;","replace":"    if (part.k !== 'cmd') return `$(${part.src})`;","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3441","file":"web/shell-core.js","anchor":"    if (part.k === 'arith') return `$((${part.src}))`;","replace":"    if (part.k !== 'arith') return `$((${part.src}))`;","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3503","file":"web/shell-core.js","anchor":"      for (const [name, value] of saved) {\n        if (value === undefined) vars.delete(name);","replace":"      for (const [name, value] of saved) {\n        if (value !== undefined) vars.delete(name);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3697","file":"web/shell-core.js","anchor":"      if (entry) entry.pos += cursor.pos;\n      for (const [fd, value] of saved) {\n        if (value === undefined) fdTable.delete(fd);","replace":"      if (entry) entry.pos += cursor.pos;\n      for (const [fd, value] of saved) {\n        if (value !== undefined) fdTable.delete(fd);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3928","file":"web/shell-core.js","anchor":"        const failed = verb === 'mv' ? \"mv: cannot move '\" + name + \"' to '\" + dst + \"'\" : \"cp: cannot create regular file '\" + dst + \"'\";","replace":"        const failed = verb !== 'mv' ? \"mv: cannot move '\" + name + \"' to '\" + dst + \"'\" : \"cp: cannot create regular file '\" + dst + \"'\";","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core4311","file":"web/shell-core.js","anchor":"      return { ok: code === 0, exitCode: code, signal: null, stdout: sink.out, stderr: sink.err, output: sink.out + sink.err, bytes: sink.bytes ?? null };","replace":"      return { ok: code !== 0, exitCode: code, signal: null, stdout: sink.out, stderr: sink.err, output: sink.out + sink.err, bytes: sink.bytes ?? null };","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"core3000","file":"web/shell-core.js","anchor":"if (LOCALE_NAMES.includes(name)) settleLocale(quiet ? null : name, value === '');","replace":"if (LOCALE_NAMES.includes(name)) settleLocale(quiet ? null : name, value !== '');","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"arithsv1","file":"web/shell-arith.js","anchor":"return char === '@' ? 62n : 63n;","replace":"return char !== '@' ? 62n : 63n;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv2","file":"web/shell-arith.js","anchor":"if (base < 2n || base > 64n) throw failAt('invalid arithmetic base', token.start, token.start + token.text.length);","replace":"if (base < 2n && base > 64n) throw failAt('invalid arithmetic base', token.start, token.start + token.text.length);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv3","file":"web/shell-arith.js","anchor":"if (base < 2n || base > 64n) throw failAt('invalid arithmetic base', token.start, token.start + token.text.length);","replace":"if (base < 2n || base > 64n) throw failAt('invalid arithmetic base', token.start, token.start - token.text.length);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv4","file":"web/shell-arith.js","anchor":"if (base < 2n || base > 64n) throw failAt('invalid arithmetic base', token.start, token.start + token.text.length);","replace":"if (base < 2n || base >= 64n) throw failAt('invalid arithmetic base', token.start, token.start + token.text.length);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv5","file":"web/shell-arith.js","anchor":"if (digit >= base) throw failAt('value too great for base', token.start, token.start + token.text.length);","replace":"if (digit > base) throw failAt('value too great for base', token.start, token.start + token.text.length);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv6","file":"web/shell-arith.js","anchor":"if (/[89]/.test(token.text)) throw failAt('value too great for base', token.start, token.start + token.text.length);","replace":"if (/[89]/.test(token.text)) throw failAt('value too great for base', token.start, token.start - token.text.length);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv7","file":"web/shell-arith.js","anchor":"if (pos >= tokens.length) throw failToken(OPERAND_EXPECTED, lastIndex());","replace":"if (pos > tokens.length) throw failToken(OPERAND_EXPECTED, lastIndex());","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv8","file":"web/shell-arith.js","anchor":"return run(text, env.lookup, env.assign, env.depth + 1);","replace":"return run(text, env.lookup, env.assign, env.depth - 1);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv9","file":"web/shell-arith.js","anchor":"if (tokens.length === 0) return 0n;","replace":"if (tokens.length === 0) return 1n;","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv10","file":"web/shell-arith.js","anchor":"if (node.k !== 'var') throw failToken('attempted assignment to non-variable', lastIndex());","replace":"if (node.k !== 'var') throw failToken('attempted assignment to non-variableX', lastIndex());","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"arithsv11","file":"web/shell-arith.js","anchor":"left = { k: 'bin', op, left, right, start };","replace":"left = { k: 'binX', op, left, right, start };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"leakheredoc","file":"web/shell-core.js","anchor":"if (!terminated) doc.token.warning = heredocWarning(src, doc);","replace":"if (terminated) doc.token.warning = heredocWarning(src, doc);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"leakreturn","file":"web/shell-core.js","anchor":"if (frames.length === 0 && sourceDepth === 0) return","replace":"if (frames.length === 1 && sourceDepth === 0) return","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"leakwait","file":"web/shell-core.js","anchor":"if (!/^\\d+$/.test(arg)) {","replace":"if (false) {","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"leakprintf","file":"web/shell-core.js","anchor":"return ok(formatPrintf(argv));","replace":"return ok(formatPrintf(argv.slice(0, 0)));","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"pybundlesha","file":"web/python-bundle.js","anchor":"if (digest !== sha256) throw","replace":"if (false) throw","command":["node","--test","test/python-bundle-verify.test.mjs"],"timeoutMs":60000},
-{"name":"pybundlepin","file":"web/python-bundle.js","anchor":"if (CORE_PINS[name] && CORE_PINS[name] !== digest) throw","replace":"if (false) throw","command":["node","--test","test/python-bundle-verify.test.mjs"],"timeoutMs":60000},
-{"name":"pybundletrunc","file":"web/python-bundle.js","anchor":"if (data.length !== bytes) throw","replace":"if (false) throw","command":["node","--test","test/python-bundle-verify.test.mjs"],"timeoutMs":60000},
-{"name":"jobpending","file":"web/shell-core.js","anchor":"const pending = [...jobs.values()];","replace":"const pending = [];","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobreap","file":"web/shell-core.js","anchor":"for (const [key, job] of jobs) if (job.waited) jobs.delete(key);","replace":"for (const [key, job] of jobs) if (job.waited && false) jobs.delete(key);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobambig","file":"web/shell-core.js","anchor":"if (matches.length > 1) return { ambiguous: text };","replace":"if (matches.length > 9) return { ambiguous: text };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobprev","file":"web/shell-core.js","anchor":"if (spec === '-') return { job: all.at(-2) ?? all.at(-1) };","replace":"if (spec === '-') return { job: all.at(-1) };","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobkill","file":"web/shell-core.js","anchor":"`kill: ${target}: no such job","replace":"`kill: ${target}: no such jobs","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobfork","file":"web/shell-core.js","anchor":"saved: snapshotState() });","replace":"saved: null });","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobarrays","file":"web/shell-core.js","anchor":"arrays: [...arrays].map(([name, entries]) => [name, [...entries]]), positional: [...positional],","replace":"positional: [...positional],","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"jobdescribe","file":"web/shell-core.js","anchor":"if (cmd.type === 'subshell') return '( ' + describeList(cmd.list) + ' )';","replace":"if (cmd.type === 'subshell') return 'sub';","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdlocal","file":"web/shell-core.js","anchor":"if (frame && !frame.has(name)) frame.set(name, vars.get(name) ?? '');","replace":"if (false) frame.set(name, vars.get(name) ?? '');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdreadonly","file":"web/shell-core.js","anchor":"if (readonly.has(name)) throw new ReadonlyError(name, vars.get('LINENO') ?? '1');","replace":"if (false) throw new ReadonlyError(name, vars.get('LINENO') ?? '1');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdinteger","file":"web/shell-core.js","anchor":"if (attrs.includes('i')) return String(evaluateText(value));","replace":"if (attrs.includes('x')) return String(evaluateText(value));","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdgetopts","file":"web/shell-core.js","anchor":"    vars.set('OPTIND', String(nextIndex));","replace":"    vars.set('OPTIND', String(nextIndex + 1));","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdmapfile","file":"web/shell-core.js","anchor":"const selected = lines.slice(skip, count > 0 ? skip + count : undefined);","replace":"const selected = lines.slice(skip);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdalias","file":"web/shell-core.js","anchor":"else if (aliases.has(arg)) out += aliasText(arg);","replace":"else if (aliases.has(arg)) out += '';","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdshopt","file":"web/shell-core.js","anchor":"else if (mode !== null && names.length) shopts.set(name, mode);","replace":"else if (mode !== null && names.length) shopts.set(name, !mode);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdtrapexit","file":"web/shell-core.js","anchor":"const exitAction = traps.get('EXIT');","replace":"const exitAction = traps.get('EXITX');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdtrapsig","file":"web/shell-core.js","anchor":"traps.has(SIGNAL_NAMES[signo - 1])) {","replace":"traps.has(SIGNAL_NAMES[signo + 1])) {","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bderr","file":"web/shell-core.js","anchor":"traps.has('ERR')) await runErrorTrap(sink);","replace":"traps.has('ERRX')) await runErrorTrap(sink);","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdevalsyntax","file":"web/shell-core.js","anchor":"sink.err += syntaxReport(parsed.error, text, origin);","replace":"sink.err += syntaxReport(parsed.error, text, 'bash: -c');","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdsource","file":"web/shell-core.js","anchor":"if (!host.exists(path)) return { code: 1,","replace":"if (!host.exists(path)) return { code: 2,","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bddirs","file":"web/shell-core.js","anchor":"String(index).padStart(2) + '  ' + entry","replace":"String(index).padStart(3) + '  ' + entry","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdumask","file":"web/shell-core.js","anchor":"umaskValue.toString(8).padStart(4, '0')","replace":"umaskValue.toString(8).padStart(3, '0')","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdjobs","file":"web/shell-core.js","anchor":"return '[' + job.number + ']' + mark","replace":"return '[' + job.number + ']' + mark + ' '","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdbuiltin","file":"web/shell-core.js","anchor":"if (!Object.hasOwn(commands, argv[0]) && !inPage.has(argv[0])) return { code: 1,","replace":"if (false) return { code: 1,","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdreturnsource","file":"web/shell-core.js","anchor":"if (frames.length === 0 && sourceDepth === 0) return { code: 2","replace":"if (frames.length === 0) return { code: 2","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdsubshelldesc","file":"web/shell-core.js","anchor":"'( ' + describeList(cmd.list) + ' )'","replace":"'(' + describeList(cmd.list) + ')'","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdexportsnap","file":"web/shell-core.js","anchor":"readonly: [...readonly], attributes: [...attributes],","replace":"readonly: [], attributes: [],","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"bdlocalprint","file":"web/shell-core.js","anchor":"      if (isDeclared(name)) out += declarationLine(name)","replace":"      if (vars.has(name) || arrays.has(name) || readonly.has(name)) out += declarationLine(name)","command":["npm","run","-s","witness:shell"],"timeoutMs":60000},
-{"name":"concatparse","file":"web/shell-arith.js","anchor":"const tokenizeArithmetic = (text) => {","replace":"const tokenize = (text) => {","command":["node","--test","test/shell-program-parses.test.mjs"],"timeoutMs":120000},
-{"name":"readonlyprefix","file":"web/shell-core.js","anchor":"this.text = 'bash: line ' + line + ': ' + name + ': readonly variable';","replace":"this.text = name + ': readonly variable';","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"callerframe","file":"web/shell-core.js","anchor":"callStack[index].line + ' ' + callStack[index - 1].name","replace":"callStack[index].line + ' ' + callStack[index].name","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"localopt","file":"web/shell-core.js","anchor":"else if (!['declare', 'local'].includes(command) || 'aAfFgiIlnrtux'.includes(flag)) flags.push(flag);","replace":"else flags.push(flag);","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"bashbuiltinprefix","file":"web/shell-core.js","anchor":"? bashLine(line) : line)","replace":"? line : line)","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"commandnotfoundprefix","file":"web/shell-core.js","anchor":"err: bashLine(name + ': command not found') + LINE_FEED","replace":"err: name + ': command not found' + LINE_FEED","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valexport","file":"web/shell-core.js","anchor":"err += 'export: ' + String.fromCharCode(96) + arg","replace":"err += 'export: ' + arg","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valunset","file":"web/shell-core.js","anchor":"/^-./.test(arg) && arg !== '--'","replace":"false","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valreadonly","file":"web/shell-core.js","anchor":"/^-./.test(arg) && ![...arg.slice(1)].every((letter) => 'aAfp'","replace":"false && ![...arg.slice(1)].every((letter) => 'aAfp'","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valdirs","file":"web/shell-core.js","anchor":"/^[+-]/.test(arg)","replace":"false","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valprintf","file":"web/shell-core.js","anchor":"if (unknown) return","replace":"if (false) return","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valjobs","file":"web/shell-core.js","anchor":"if (specErrors !== '') return","replace":"if (false) return","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valkilllist","file":"web/shell-core.js","anchor":"if (badSignal !== undefined) return","replace":"if (false) return","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valexit","file":"web/shell-core.js","anchor":"if (argv[0] !== undefined && !/^-?","replace":"if (false && !/^-?","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valset","file":"web/shell-core.js","anchor":"&& !BASH_OPTION_NAMES.includes(argv[i + 1])","replace":"&& false","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valmapfile","file":"web/shell-core.js","anchor":"if (argv[0]?.startsWith('-') && ![","replace":"if (false && ![","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valcd","file":"web/shell-core.js","anchor":"if (badOption !== undefined) return { code: 2, out: '', err: 'cd: '","replace":"if (false) return { code: 2, out: '', err: 'cd: '","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"valkillsig","file":"web/shell-core.js","anchor":"targets[0] === '-s' || targets[0] === '-n'","replace":"targets[0] === '-x' || targets[0] === '-n'","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"missingcd","file":"web/shell-core.js","anchor":"if (!host.exists(target)) return { code: 1, out: '', err: ","replace":"if (false) return { code: 1, out: '', err: ","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"missingsource","file":"web/shell-core.js","anchor":"if (!host.exists(path)) return { code: 1, out: '', err: builtinError(argv[0]","replace":"if (false) return { code: 1, out: '', err: builtinError(argv[0]","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"exitcontinue","file":"web/shell-core.js","anchor":"return { code: 2, out: '', err: 'exit: ' + argv[0]","replace":"throw new ShellExit(2); return { code: 2, out: '', err: 'exit: ' + argv[0]","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"helpmiss","file":"web/shell-core.js","anchor":"if (Object.hasOwn(BASH_HELP, name)) out += BASH_HELP[name];","replace":"if (true) out += BASH_HELP[name];","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"bindlist","file":"web/shell-core.js","anchor":"if (argv[0] === '-l') return { code: 0, out: BASH_READLINE_FUNCTIONS","replace":"if (argv[0] === '-l') return { code: 0, out: BASH_READLINE_FUNCTIONS.slice(1)","command":["npm","run","-s","witness:shell"],"timeoutMs":120000},
-{"name":"bininks","file":"src/app-supervisor.js","anchor":"'--no-fund', '--no-bin-links']","replace":"'--no-fund']","command":["node","scripts/witness.mjs","--group=npm run host:check passes every check of the canonical host on its own port"],"timeoutMs":900000},
-{"name":"finalbudget","file":"scripts/browser-driver.mjs","anchor":", budgetMs = timeoutMs) => {","replace":", budgetMs = 1) => {","command":["node","scripts/witness.mjs","--group=playwriter-hello"],"timeoutMs":900000},
-{"name":"jobreapmsg","file":"web/bash-shell.js","anchor":"deliver(`thebird: job ${id} reaped at its deadline\\n`);","replace":"","command":["node","scripts/witness.mjs","--group=background jobs outlive their line; wait works across lines; a job is reaped at its deadline"],"timeoutMs":900000},
-{"name":"jobsplit","file":"web/bash-shell.js","anchor":"      const split = backgroundSplit(command);","replace":"      const split = { background: [], foreground: command };","command":["node","scripts/witness.mjs","--group=background jobs outlive their line; wait works across lines; a job is reaped at its deadline"],"timeoutMs":900000}
+ {
+  "name": "lifecycle",
+  "file": "src/web-host-manager.js",
+  "anchor": "process.kill(entry.pid, 'SIGTERM');",
+  "replace": "void entry.pid;",
+  "check": "alive(pid)"
+ },
+ {
+  "name": "hostcheck",
+  "file": "src/web-host.js",
+  "anchor": "'.json': 'application/json; charset=utf-8'",
+  "replace": "'.json': 'text/plain; charset=utf-8'",
+  "check": "host:check"
+ },
+ {
+  "name": "hostserve",
+  "file": "scripts/serve-web-host.mjs",
+  "anchor": "options.isolated = false;",
+  "replace": "void 0;",
+  "check": "serve-web-host.mjs"
+ },
+ {
+  "name": "aliases",
+  "file": "package.json",
+  "anchor": "\"host:status\": \"node bin/thebird-web-host.js status\"",
+  "replace": "\"host:status\": \"node bin/thebird-web-host.js stat\"",
+  "check": "craft:samples"
+ },
+ {
+  "name": "craft",
+  "file": "bin/thebird-craft.js",
+  "anchor": "ok: true, registered",
+  "replace": "ok: false, registered",
+  "check": "apps.every"
+ },
+ {
+  "name": "webstatus",
+  "file": "src/webserver-registry.js",
+  "anchor": "const servers = await listServers(projectRoot);",
+  "replace": "const servers = [];",
+  "check": "statusIds"
+ },
+ {
+  "name": "mcp",
+  "file": "src/web-host.js",
+  "anchor": "body.method === 'ping' ? 'pong'",
+  "replace": "body.method === 'ping' ? 'pung'",
+  "check": "__thebird/mcp"
+ },
+ {
+  "name": "terminal",
+  "file": "web/terminal.html",
+  "anchor": "<div id=\"terminal\"></div>",
+  "replace": "",
+  "check": "terminal.html"
+ },
+ {
+  "name": "hostserveAlias",
+  "file": "package.json",
+  "anchor": "\"host:serve\": \"node scripts/serve-web-host.mjs\"",
+  "replace": "\"host:serve\": \"node scripts/serve-web-host.mjs --no-isolation\"",
+  "check": "scripts[name]"
+ },
+ {
+  "name": "rate429",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "    if (res.status === 429) continue;\n",
+  "replace": "",
+  "check": "providerVerdict"
+ },
+ {
+  "name": "verdict429",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "? 'skip' : 'fail')",
+  "replace": "? 'fail' : 'fail')",
+  "check": "liveVerdict("
+ },
+ {
+  "name": "binrunner",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "'bin', name + '.js'",
+  "replace": "'bin', name + '.mjs'",
+  "check": "Cli"
+ },
+ {
+  "name": "pollanswer",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "'HTTP ' + res.status, headers: res.headers }",
+  "replace": "'HTTP 599', headers: res.headers }",
+  "check": "pollAnswer"
+ },
+ {
+  "name": "leak",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "async function stopPid(pid) {\n  if (!alive(pid)) return;",
+  "replace": "async function stopPid(pid) {\n  return;",
+  "check": "trackPid"
+ },
+ {
+  "name": "rundir",
+  "file": "scripts/browser-driver.mjs",
+  "anchor": "  rmSync(runDir, { recursive: true, force: true });\n  return closed;",
+  "replace": "  return closed;",
+  "check": "closeBrowserTrees"
+ },
+ {
+  "name": "settle",
+  "file": "scripts/browser-driver.mjs",
+  "anchor": "waitFor(expression, wait).then(() => true,",
+  "replace": "waitFor(expression, wait).then(() => false,",
+  "check": "settle"
+ },
+ {
+  "name": "coldstart",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "blockUrls, timeoutMs = COLD_START_MS, label",
+  "replace": "blockUrls, timeoutMs = 1, label",
+  "check": "inputReady"
+ },
+ {
+  "name": "dead",
+  "file": "web/shims/fs.js",
+  "anchor": "export function currentRevision() {",
+  "replace": "export function fileIsDirty() {}\nexport function currentRevision() {",
+  "check": "createHub"
+ },
+ {
+  "name": "limitreason",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "(body.error.metadata.limit_usd === undefined ? '' : ' of $' + body.error.metadata.limit_usd)",
+  "replace": "' of $' + body.error.metadata.limit_usd",
+  "check": "providerVerdict"
+ },
+ {
+  "name": "webhost",
+  "file": "bin/thebird-web-host.js",
+  "anchor": "const port = Number(option('port', DEFAULT_PORT));",
+  "replace": "const port = Number(DEFAULT_PORT);",
+  "check": "thebird-web-host"
+ },
+ {
+  "name": "feature",
+  "file": "web/features-bridge.js",
+  "anchor": "if (op === 'remove') return features.remove(id);",
+  "replace": "if (op === 'remove') return undefined;",
+  "check": "cov-feature"
+ },
+ {
+  "name": "webserver",
+  "file": "src/webserver-registry.js",
+  "anchor": "  await rename(temp, path);\n",
+  "replace": "",
+  "check": "statusIds"
+ },
+ {
+  "name": "relay",
+  "file": "src/relay.js",
+  "anchor": "server.listen(port, host, ok);",
+  "replace": "server.listen(0, host, ok);",
+  "check": "thebird-relay.js"
+ },
+ {
+  "name": "liveurl",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';",
+  "replace": "const OPENROUTER_URL = 'http://127.0.0.1:1/v1/chat/completions';",
+  "check": "liveRun"
+ },
+ {
+  "name": "keylimitscope",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "if (res.status === 403 && body?.error?.metadata?.scope === 'key_limit') return",
+  "replace": "if (res.status === 403) return",
+  "check": "providerVerdict"
+ },
+ {
+  "name": "status500",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "return { verdict: 'fail', detail: 'HTTP ' + res.status",
+  "replace": "return { verdict: 'skip', detail: 'HTTP ' + res.status",
+  "check": "providerVerdict"
+ },
+ {
+  "name": "scratchdir",
+  "file": "test/scratch.mjs",
+  "anchor": "  made.push(dir);\n",
+  "replace": "",
+  "command": [
+   "node",
+   "--test",
+   "test/scratch.test.mjs"
+  ]
+ },
+ {
+  "name": "runnerstop",
+  "file": "scripts/reds.mjs",
+  "anchor": "  writeFileSync(live.file, live.text);\n};",
+  "replace": "};",
+  "command": [
+   "bash",
+   "-c",
+   "S=$(mktemp -d \"${TMPDIR:-/workspace/tmp/thebird}/runnerstop-XXXXXX\"); cp scripts/witness-shell.mjs \"$S/before.mjs\"; node scripts/reds.mjs rows > /dev/null 2>&1 & p=$!; sleep 1; kill -TERM $p; wait $p; sleep 1; left=$(ps -eo args= | grep -E \"[n]ode scripts/witness-shell\" | grep -v grep); clean=$(cmp -s \"$S/before.mjs\" scripts/witness-shell.mjs && echo y); cp \"$S/before.mjs\" scripts/witness-shell.mjs; rm -rf \"$S\"; [ \"$clean\" = y ] && [ -z \"$left\" ]"
+  ]
+ },
+ {
+  "name": "livescratch",
+  "file": "scripts/lint-architecture.mjs",
+  "anchor": "    child.on('close', () => rmSync(scratch, { recursive: true, force: true }));\n",
+  "replace": "",
+  "command": [
+   "node",
+   "scripts/lint-live-timeout.mjs"
+  ],
+  "timeoutMs": 600000
+ },
+ {
+  "name": "parts",
+  "file": "scripts/witness.mjs",
+  "anchor": "position % total === index - 1",
+  "replace": "position % total === index",
+  "command": [
+   "node",
+   "--test",
+   "test/witness-parts.test.mjs"
+  ],
+  "timeoutMs": 600000
+ },
+ {
+  "name": "listscratch",
+  "file": "scripts/witness/shared.mjs",
+  "anchor": "process.on('exit', () => { for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true }); });",
+  "replace": "process.on('exit', () => {});",
+  "command": [
+   "node",
+   "--test",
+   "test/witness-parts.test.mjs"
+  ],
+  "timeoutMs": 600000
+ },
+ {
+  "name": "hosthost",
+  "file": "web/fx-host.js",
+  "anchor": "host: 'thebird'",
+  "replace": "host: 'fx'",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "hostcaps",
+  "file": "web/fx-host-core.js",
+  "anchor": "? ['tools'] : []), ...Object.keys(modules)",
+  "replace": "? ['tools', 'verbs'] : []), ...Object.keys(modules)",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "hostmodule",
+  "file": "web/fx-host.js",
+  "anchor": "    path,\n",
+  "replace": "",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "hostguard",
+  "file": "web/fx-host-core.js",
+  "anchor": "      throw unsupported(name + '.' + key);",
+  "replace": "      return undefined;",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "hosttool",
+  "file": "web/fx-host.js",
+  "anchor": "fs.writeFileSync(file, content);",
+  "replace": "fs.writeFileSync(file, '');",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "twointerface",
+  "file": "web/fx-host-core.js",
+  "anchor": "interface: 1,",
+  "replace": "interface: 2,",
+  "check": "fx-host-plugin.mjs",
+  "timeoutMs": 300000
+ },
+ {
+  "name": "hosturl",
+  "file": "web/fx-host.js",
+  "anchor": "    url: { URL, URLSearchParams },\n",
+  "replace": "",
+  "command": [
+   "node",
+   "--test",
+   "test/fx-host.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "mirrorwrite",
+  "file": "web/host-imports.js",
+  "anchor": "    fs.writeFileSync(target, source);",
+  "replace": "",
+  "command": [
+   "node",
+   "--test",
+   "test/host-imports.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "docpath",
+  "file": "AGENTS.md",
+  "anchor": "bin/thebird-relay.js",
+  "replace": "bin/thebird-relay.jsgone",
+  "command": [
+   "node",
+   "--test",
+   "test/doc-paths.test.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "pybundlesha",
+  "file": "web/python-bundle.js",
+  "anchor": "if (digest !== sha256) throw",
+  "replace": "if (false) throw",
+  "command": [
+   "node",
+   "--test",
+   "test/python-bundle-verify.test.mjs"
+  ],
+  "timeoutMs": 60000
+ },
+ {
+  "name": "pybundlepin",
+  "file": "web/python-bundle.js",
+  "anchor": "if (CORE_PINS[name] && CORE_PINS[name] !== digest) throw",
+  "replace": "if (false) throw",
+  "command": [
+   "node",
+   "--test",
+   "test/python-bundle-verify.test.mjs"
+  ],
+  "timeoutMs": 60000
+ },
+ {
+  "name": "pybundletrunc",
+  "file": "web/python-bundle.js",
+  "anchor": "if (data.length !== bytes) throw",
+  "replace": "if (false) throw",
+  "command": [
+   "node",
+   "--test",
+   "test/python-bundle-verify.test.mjs"
+  ],
+  "timeoutMs": 60000
+ },
+ {
+  "name": "bininks",
+  "file": "src/app-supervisor.js",
+  "anchor": "'--no-fund', '--no-bin-links']",
+  "replace": "'--no-fund']",
+  "command": [
+   "node",
+   "scripts/witness.mjs",
+   "--group=npm run host:check passes every check of the canonical host on its own port"
+  ],
+  "timeoutMs": 900000
+ },
+ {
+  "name": "finalbudget",
+  "file": "scripts/browser-driver.mjs",
+  "anchor": ", budgetMs = timeoutMs) => {",
+  "replace": ", budgetMs = 1) => {",
+  "command": [
+   "node",
+   "scripts/witness.mjs",
+   "--group=playwriter-hello"
+  ],
+  "timeoutMs": 900000
+ },
+ {
+  "name": "shell-split-0",
+  "file": "web/shell-split.js",
+  "anchor": "for (let i = 0; i < src.length; i++) {",
+  "replace": "for (let i = 0; i < src.length; i--) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-1",
+  "file": "web/shell-split.js",
+  "anchor": "else if (c === '\\\\' && quote === '\"') i++;",
+  "replace": "else if (c !== '\\\\' && quote === '\"') i++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-2",
+  "file": "web/shell-split.js",
+  "anchor": "if (c === '\\\\') i++;",
+  "replace": "if (c !== '\\\\') i++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-3",
+  "file": "web/shell-split.js",
+  "anchor": "else if (c === '(') depth++;",
+  "replace": "else if (c !== '(') depth++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-4",
+  "file": "web/shell-split.js",
+  "anchor": "else if (c === ')') depth--;",
+  "replace": "else if (c !== ')') depth--;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-5",
+  "file": "web/shell-split.js",
+  "anchor": "else if (depth === 0) {",
+  "replace": "else if (depth !== 0) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-6",
+  "file": "web/shell-split.js",
+  "anchor": "if (separator === undefined) continue;",
+  "replace": "if (separator !== undefined) continue;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-7",
+  "file": "web/shell-split.js",
+  "anchor": "export const splitSegments = (src) => splitTop(src, ['&&', '||', ';']).filter((part) => part.text.trim() !== '');",
+  "replace": "export const splitSegments = (src) => splitTop(src, ['&&', '||', ';']).filter((part) => part.text.trim() === '');",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-8",
+  "file": "web/shell-split.js",
+  "anchor": "export const splitPipes = (line) => splitTop(line, ['||', '|']).reduce((stages, part) => {",
+  "replace": "export const splitPipes = (line) => splitTop(line, ['&&', '|']).reduce((stages, part) => {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-9",
+  "file": "web/shell-split.js",
+  "anchor": "if (part.op === '||') stages[stages.length - 1] += '||' + part.text;",
+  "replace": "if (part.op !== '||') stages[stages.length - 1] += '||' + part.text;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-10",
+  "file": "web/shell-split.js",
+  "anchor": "for (; i < src.length; i++) {",
+  "replace": "for (; i < src.length; i--) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-11",
+  "file": "web/shell-split.js",
+  "anchor": "} else if (c === '\"' || c === \"'\") quote = c;",
+  "replace": "} else if (c !== '\"' || c === \"'\") quote = c;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-12",
+  "file": "web/shell-split.js",
+  "anchor": "for (let i = 0; i < text.length; i++) {",
+  "replace": "for (let i = 0; i < text.length; i--) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-split-13",
+  "file": "web/shell-split.js",
+  "anchor": "else if (c === '\\\\' && quote === '\"') stripped += text[++i] ?? '';",
+  "replace": "else if (c !== '\\\\' && quote === '\"') stripped += text[++i] ?? '';",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-0",
+  "file": "web/shell-parse.js",
+  "anchor": "const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...FD_OPS, ...FD_HEREDOCS, ...FD_INPUTS, '2>>', '2>&1', '2>&', '1>>', '1>&', '1>', '>&', '2>', '&>>', '&>', '&&', '||', '|&', ';;', '>>', '>', '<<<', '<<', '<', '|', '(', ')', ';', '&'];",
+  "replace": "const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...FD_OPS, ...FD_HEREDOCS, ...FD_INPUTS, '2>>', '2>&1', '2>&', '1>>', '1>&', '1>', '>&', '2>', '&>>', '&>', '||', '||', '|&', ';;', '>>', '>', '<<<', '<<', '<', '|', '(', ')', ';', '&'];",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-1",
+  "file": "web/shell-parse.js",
+  "anchor": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: at === undefined });",
+  "replace": "return bashSyntaxError(\"unexpected EOF while looking for matching `\" + BASH_CLOSERS[what] + \"'\", { at, eof: at !== undefined });",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-2",
+  "file": "web/shell-parse.js",
+  "anchor": "if (src[i] === '\\\\') i++;",
+  "replace": "if (src[i] !== '\\\\') i++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-3",
+  "file": "web/shell-parse.js",
+  "anchor": "else if (src[i] === '`') return i;",
+  "replace": "else if (src[i] !== '`') return i;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-4",
+  "file": "web/shell-parse.js",
+  "anchor": "for (let j = start + 1; j < src.length; j++) {",
+  "replace": "for (let j = start + 1; j < src.length; j--) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-5",
+  "file": "web/shell-parse.js",
+  "anchor": "if (src[j] === '\\\\') j++;",
+  "replace": "if (src[j] !== '\\\\') j++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-6",
+  "file": "web/shell-parse.js",
+  "anchor": "else if (src[j] === '\"') return j;",
+  "replace": "else if (src[j] !== '\"') return j;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-7",
+  "file": "web/shell-parse.js",
+  "anchor": "if (c === '\\\\') i++;",
+  "replace": "if (c !== '\\\\') i++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-8",
+  "file": "web/shell-parse.js",
+  "anchor": "else if (c === \"'\") {",
+  "replace": "else if (c !== \"'\") {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-9",
+  "file": "web/shell-parse.js",
+  "anchor": "} else if (c === '\"') i = skipDoubleQuote(src, i);",
+  "replace": "} else if (c !== '\"') i = skipDoubleQuote(src, i);",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-10",
+  "file": "web/shell-parse.js",
+  "anchor": "else if (c === '(') depth++;",
+  "replace": "else if (c !== '(') depth++;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-11",
+  "file": "web/shell-parse.js",
+  "anchor": "else if (c === ')' && --depth === 0) return i;",
+  "replace": "else if (c !== ')' && --depth === 0) return i;",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-12",
+  "file": "web/shell-parse.js",
+  "anchor": "if (next === '(' && src[i + 2] === '(') {",
+  "replace": "if (next !== '(' && src[i + 2] === '(') {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-13",
+  "file": "web/shell-parse.js",
+  "anchor": "if (src[close - 1] !== ')') throw syntaxError('bad arithmetic expansion');",
+  "replace": "if (src[close - 1] === ')') throw syntaxError('bad arithmetic expansion');",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-14",
+  "file": "web/shell-parse.js",
+  "anchor": "if (next !== undefined && /[?#@*$!0-9]/.test(next)) return { part: { k: 'param', name: next, op: null, word: [] }, end: i + 2 };",
+  "replace": "if (next === undefined && /[?#@*$!0-9]/.test(next)) return { part: { k: 'param', name: next, op: null, word: [] }, end: i + 2 };",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-15",
+  "file": "web/shell-parse.js",
+  "anchor": "while (src[j] !== '\"') {",
+  "replace": "while (src[j] === '\"') {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-16",
+  "file": "web/shell-parse.js",
+  "anchor": "if (c === '\\\\' && src[j + 1] === '\\n') {",
+  "replace": "if (c !== '\\\\' && src[j + 1] === '\\n') {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-17",
+  "file": "web/shell-parse.js",
+  "anchor": "} else if (c === '\\\\' && '$`\"\\\\\\n'.includes(src[j + 1])) {",
+  "replace": "} else if (c !== '\\\\' && '$`\"\\\\\\n'.includes(src[j + 1])) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-18",
+  "file": "web/shell-parse.js",
+  "anchor": "while (i < src.length && !breaks.has(src[i])) {",
+  "replace": "while (i < src.length || !breaks.has(src[i])) {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ },
+ {
+  "name": "shell-parse-19",
+  "file": "web/shell-parse.js",
+  "anchor": "} else if (c === '\"') {",
+  "replace": "} else if (c !== '\"') {",
+  "command": [
+   "node",
+   "scripts/witness-shell.mjs"
+  ],
+  "timeoutMs": 120000
+ }
 ]

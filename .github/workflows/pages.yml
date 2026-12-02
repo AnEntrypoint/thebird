@@ -45,13 +45,6 @@ jobs:
           sudo mkdir -p /workspace/tools
           sudo chown "$(id -u):$(id -g)" /workspace/tools
           tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C /workspace/tools
-      - name: Build tjs.wasm
-        env:
-          ZIG: /workspace/tools/zig-x86_64-linux-0.17.1/zig
-          TMPDIR: /tmp
-        run: node scripts/vendor-txiki.mjs
-      - name: Check tjs.wasm against the pin
-        run: echo "$(node -p "JSON.parse(require('fs').readFileSync('scripts/txiki/pin.json', 'utf8')).tjsWasmSha256")  web/vendor/txiki/tjs.wasm" | sha256sum -c -
       - name: Rebuild fx from gmfx when a token is set
         if: env.GMFX_TOKEN != ''
         env:

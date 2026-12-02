@@ -15,17 +15,17 @@ test.after(() => rmSync(scratch, { recursive: true, force: true }));
 const check = (env) => spawnSync(process.execPath, [runner, '--anchors'], { cwd: root, env: { ...process.env, ...env }, encoding: 'utf8' });
 
 test('every anchor in scripts/reds.json is present once, and the check mutates no file', () => {
-  const before = readFileSync(join(root, 'web', 'shell-core.js'), 'utf8');
+  const before = readFileSync(join(root, 'web', 'shell-split.js'), 'utf8');
   const run = check({});
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /^anchors: all \d+ unique$/m);
-  assert.equal(readFileSync(join(root, 'web', 'shell-core.js'), 'utf8'), before);
+  assert.equal(readFileSync(join(root, 'web', 'shell-split.js'), 'utf8'), before);
 });
 
 test('a missing anchor and a repeated anchor are both reported, and the check exits non-zero', () => {
   const table = join(scratch, 'broken.json');
   writeFileSync(table, JSON.stringify([
-    { name: 'gone', file: 'web/shell-core.js', anchor: 'no such text anywhere in this file zz', replace: 'x', command: ['true'] },
+    { name: 'gone', file: 'web/shell-split.js', anchor: 'no such text anywhere in this file zz', replace: 'x', command: ['true'] },
     { name: 'twice', file: 'test/fx-host.test.mjs', anchor: 'test(', replace: 'x', command: ['true'] },
     { name: 'once', file: 'scripts/reds.mjs', anchor: 'const root = join(', replace: 'x', command: ['true'] },
   ]));

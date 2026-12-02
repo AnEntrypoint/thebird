@@ -167,7 +167,7 @@ export async function startWebHost({ host = DEFAULT_HOST, port = DEFAULT_PORT, r
   const siteRoot = resolveSiteRoot(root, cwd);
   const info = await stat(siteRoot).catch(() => null);
   if (!info?.isDirectory()) throw new Error('site root is not a directory: ' + siteRoot);
-  if (isolated) for (const path of ['web/features.json', 'web/features.js', 'web/features-bridge.js', 'web/features-in-txiki.js', 'web/features-program.js', 'web/vendor/txiki/tjs.wasm']) { const present = await stat(join(siteRoot, path)).catch(() => null); if (!present?.isFile()) throw new Error('canonical site is stale or incomplete: ' + path + ' is missing; run node scripts/build-pages.mjs'); }
+  if (isolated) for (const path of ['web/features.json', 'web/features.js', 'web/features-bridge.js']) { const present = await stat(join(siteRoot, path)).catch(() => null); if (!present?.isFile()) throw new Error('canonical site is stale or incomplete: ' + path + ' is missing; run node scripts/build-pages.mjs'); }
   const handler = await createThebirdHandler({ projectRoot, isolated });
   const route = handler.route;
   const upgradeApp = handler.upgrade;

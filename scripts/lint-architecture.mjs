@@ -128,7 +128,6 @@ function architectureStatic() {
   cites('The witness checks the expiry', ['a command past the expiry window is cut at the window with the expiry message']);
   cites('With 900 s, a cold tabulate install completes', ['in-page pip installs a pure package from PyPI, and python3 imports it in the same page']);
 
-  record('`@everruns/bashkit-wasm` 0.20.3', versionIn('web/vendor/bashkit', '0.20.3'));
   record('isomorphic-git 1.44.11', versionIn('web/vendor/isomorphic-git.mjs', '1.44.11'));
   record('Pyodide 314.0.7 core, unpacked in the page from the stripped bundle', all(
     outcome(fileHas('web/python-bundle.js', 'pyodide-minimal.br') && fileHas('web/python-bundle.js', "'pyodide-minimal/1'"), 'python-bundle.js fetches pyodide-minimal.br and checks its format'),
@@ -141,7 +140,7 @@ function architectureStatic() {
   record('Names in the lock inside the bundle', outcome(fileHas('web/python-worker.js', 'bundledNames') && fileHas('web/python-bundle.js', 'pyodide-lock.json'), 'python-worker.js refuses names listed in pyodide-lock.json'));
   record('`parseFetchArgs` in `web/curl-in-page.js` reads short clusters', outcome(fileHas('web/curl-in-page.js', 'export function parseFetchArgs') && fileHas('web/curl-in-page.js', 'Object.hasOwn(spec.shortFlags'), 'curl-in-page.js reads the flag table'));
   record('A flag the page cannot honour is refused with the command to use instead', outcome(fileHas('web/curl-in-page.js', 'const refuse') && fileHas('web/curl-in-page.js', 'ADVICE'), 'curl-in-page.js refuses with advice'));
-  record('The page\'s shell functions', outcome(fileHas('web/shell-lookup.js', 'builtin command -v') && fileHas('web/shell-lookup.js', 'builtin type'), 'shell-lookup.js defines the functions over builtin command -v and builtin type'));
+  record('The page\'s shell functions', outcome(fileHas('web/shell-split.js', 'lookupAnswer') && fileHas('web/shell-split.js', 'is a shell builtin'), 'shell-split.js answers which, command -v and type for page builtins'));
   record('Background jobs run in the page shell', outcome(!fileHas('web/shell-worker.js', 'background jobs are not supported'), 'shell-worker.js no longer refuses a background line'));
   record('Symlinks are link entries', outcome(fileHas('web/shims/fs.js', 'links.json') && fileHas('web/shims/fs.js', 'LINKS_FILE'), 'fs.js stores its link table in links.json'));
   record('`fs.watch` is a no-op', outcome(witness.includes('fs.watch returns an inert handle') && !fileHas('web/shims/fs.js', 'chmod') && !fileHas('web/shims/fs.js', 'lock'), 'the witness checks the inert handle, and fs.js has no file modes or locks'));
@@ -177,7 +176,6 @@ function architectureStatic() {
   cites('The page\'s shell functions', ['which, command -v and type agree for every name Tab offers, path or builtin', 'in-page which drives an if: a found name passes and a missing one fails']);
   cites('each in-page builtin reports as a builtin', ['in-page git is reported as a builtin by type, command -v and which']);
   cites('Background jobs run in the page shell', ['in-page bash runs a background job and waits for it, and keeps &&, redirects and quoted ampersands']);
-  cites('`node` is an alias for the txiki engine', ['node -v prints a version']);
   cites('a host binary that is not in the page, such as `ruby`', ['in-page bash reports host tools it lacks as exit 127']);
   cites('Ctrl-C while busy drops the queue', ['in-page terminal Ctrl-C cancels a running command and the shell carries on']);
   cites('Every response carries', ['relay sends the cross-origin isolation headers']);
@@ -190,7 +188,7 @@ function architectureStatic() {
     outcome(fileHas('web/builtins.js', "'npm', 'npx'") && fileHas('web/builtins.js', 'npmBuiltin') && fileHas('web/builtins.js', 'npxBuiltin'), 'builtins.js dispatches npm and npx'),
     outcome(fileHas('web/edge-builtin.js', 'requestPage') && fileHas('web/npm-edge.js', 'runNpmOnEdge'), 'edge-builtin.js sends npm to the page, and npm-edge.js runs the real CLI on edge'),
     outcome(fileHas('scripts/vendor-npm.mjs', 'fflate') && fileHas('scripts/vendor-npm.mjs', 'integrity') && fileHas('scripts/vendor-npm.mjs', 'LICENSE'), 'vendor-npm.mjs pins and checks fflate, @noble/hashes and semver, and keeps their licences'),
-    outcome(witness.includes('npm install debug installs debug'), 'witness: npm -v, npx -v, npm install, npx semver and node'),
+    outcome(witness.includes("name: 'npm-install'"), 'witness: npm install and npm ls run in the stage 2 group'),
   ));
   record('| `fx` | fx core WebAssembly', all(
     outcome(fileHas('web/builtins.js', "'fx'") && fileHas('web/builtins.js', 'fxBuiltin'), 'builtins.js dispatches fx'),
@@ -212,7 +210,7 @@ function nodeReach(file, seen = new Set()) {
   });
 }
 
-const BROWSER_FILES = ['web/terminal.js', 'web/pty-adapter.js', 'web/shell-client.js', 'web/shell-worker.js', 'web/bash-shell.js', 'web/shell-lookup.js', 'web/git-in-page.js', 'web/fx-in-page.js', 'web/commit-gate.js', 'web/python-in-page.js', 'web/python-worker.js', 'web/curl-in-page.js', 'web/edge-builtin.js', 'web/npm-edge.js', 'web/npm-request.js'];
+const BROWSER_FILES = ['web/terminal.js', 'web/pty-adapter.js', 'web/shell-client.js', 'web/shell-worker.js', 'web/bash-shell.js', 'web/git-in-page.js', 'web/fx-in-page.js', 'web/commit-gate.js', 'web/python-in-page.js', 'web/python-worker.js', 'web/curl-in-page.js', 'web/edge-builtin.js', 'web/npm-edge.js', 'web/npm-request.js'];
 
 function agentsStatic() {
   record('Browser (page and worker)', outcome(BROWSER_FILES.every((file) => existsSync(repo(file)) && !nodeReach(repo(file))), 'none of the browser files reaches a Node module, directly or through a relative import'));
@@ -223,10 +221,6 @@ function agentsStatic() {
   const foreign = walk(repo('web/shims')).filter((file) => file.endsWith('.js')).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)]
     .filter(([, specifier]) => !specifier.startsWith('./')).map(([, specifier]) => ({ file: file.split('/').pop(), specifier })));
   record('`web/shims/` modules import only each other', outcome(foreign.length === 0, `non-relative shim imports: ${foreign.map((item) => `${item.file} -> ${item.specifier}`).join(', ') || 'none'}`));
-  record('`web/vendor/bashkit/` is generated by', outcome(isIgnored('web/vendor/bashkit/') && fileHas('scripts/vendor-bashkit.mjs', 'sha256'), 'web/vendor/bashkit/ is gitignored and its generator checks SHA-256'));
-  const txikiPinLiterals = [...read('.github/workflows/pages.yml').matchAll(/[0-9a-f]{64}(?=\s+web\/vendor\/txiki\/tjs\.wasm)/g)].map((match) => match[0]);
-  const txikiPin = JSON.parse(read('scripts/txiki/pin.json')).tjsWasmSha256;
-  record('The txiki wasm pin is one value', outcome(txikiPinLiterals.every((digest) => digest === txikiPin) && fileHas('.github/workflows/pages.yml', 'scripts/txiki/pin.json') && fileHas('scripts/vendor-txiki.mjs', 'txiki/pin.json'), `the workflow reads scripts/txiki/pin.json and the script reads the same file; ${txikiPinLiterals.length} literal pin(s) in pages.yml, all equal to the pin`));
   record('Pyodide is not vendored or generated', pyodideNotVendored());
   record('pip loads micropip from the CDN', all(
     outcome(witness.includes('the micropip wheel the page loads is the one pinned in the Pyodide lock') && fileHas('web/python-worker.js', 'v314.0.7'), 'the micropip pin is checked by the witness, and python-worker.js pins v314.0.7'),
@@ -242,7 +236,7 @@ function agentsStatic() {
   ));
   record('`COMMAND_TIMEOUT_MS` in `web/bash-shell.js` is 900000 and is passed', outcome(fileHas('web/bash-shell.js', 'COMMAND_TIMEOUT_MS = 900000') && fileHas('web/bash-shell.js', 'timeoutMs: commandTimeoutMs'), 'bash-shell.js sets the value and passes it to Bash'));
   record('`web/commit-gate.js` is the in-page gate', outcome(fileHas('web/commit-gate.js', 'export function runCommitGate') || fileHas('web/commit-gate.js', 'export async function runCommitGate'), 'commit-gate.js exports runCommitGate'));
-  record('`which`, `command -v` and `type` are defined in `web/shell-lookup.js`', outcome(fileHas('web/shell-lookup.js', 'builtin command -v'), 'shell-lookup.js defines the functions over builtin command -v'));
+  record('`which`, `command -v` and `type` are defined in `web/shell-split.js`', outcome(fileHas('web/shell-split.js', 'lookupAnswer'), 'shell-split.js answers which, command -v and type for page builtins'));
   record('It answers GET and HEAD for static files', outcome(fileHas('src/relay.js', 'HEAD') && fileHas('src/relay.js', 'GET'), 'relay.js names GET and HEAD'));
   cites('Ctrl-C ends a `curl`', ['in-page terminal Ctrl-C ends a curl waiting on a response, and the shell carries on']);
   cites('`.github/workflows/pages.yml` builds `_site/`', ['the built GitHub Pages site runs bash and python3 without COOP/COEP headers', 'pages.yml rebuilds fx from gmfx only when GMFX_TOKEN is set, and always verifies the committed fx against its manifest']);
@@ -324,7 +318,6 @@ function liveRecords(blocks) {
   const P = (id, pass, detail) => probe(blocks, id, pass, detail);
   record('| `sqlite3` | sqlite/sqlite package', P('sqlite', (t) => t.includes('1|two'), 'sqlite3 prints list mode'));
   record('| `python3` | Pyodide 314.0.7', P('python-c', (t) => /^42$/m.test(t), 'python3 -c runs'));
-  record('`node` is an alias for the txiki engine', P('node', (t) => /^v\d+\.\d+\.\d+\nrc=0$/m.test(t), 'node -v prints the txiki version'));
   record('a host binary that is not in the page, such as `ruby`', P('host', (t) => /rc=127/.test(t), 'ruby exits 127'));
   record('each in-page builtin reports as a builtin', P('type-t', (t) => t === 'builtin', '`type -t git` says builtin'));
   record('The page\'s shell functions', P('type-fn', (t) => /function/.test(t), '`type which` says it is a function'));

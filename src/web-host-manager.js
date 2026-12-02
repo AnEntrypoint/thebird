@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { DEFAULT_HOST, DEFAULT_PORT, DEFAULT_ROOT, resolveSiteRoot } from './web-host.js';
 
 const run = promisify(execFile);
-const REQUIRED_SITE_FILES = ['web/features.json', 'web/features.js', 'web/features-bridge.js', 'web/features-in-txiki.js', 'web/features-program.js', 'web/vendor/txiki/tjs.wasm'];
+const REQUIRED_SITE_FILES = ['web/features.json', 'web/features.js', 'web/features-bridge.js'];
 
 async function newestSource(projectRoot) {
   let newest = 0;

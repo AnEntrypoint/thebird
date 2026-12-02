@@ -1,7 +1,7 @@
 {
   "name": "thebird",
   "version": "0.2.0",
-  "description": "A bash terminal that runs in the browser: bashkit with in-page git, sqlite3, python3 and curl",
+  "description": "A bash terminal that runs in the browser: sandbox bash on edge.js, with in-page git, sqlite3, python3 and curl",
   "type": "module",
   "bin": {
     "thebird-relay": "./bin/thebird-relay.js",

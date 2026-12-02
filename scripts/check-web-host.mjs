@@ -9,7 +9,6 @@ const host = '127.0.0.1';
 const port = Number(process.env.THEBIRD_HOST_CHECK_PORT ?? 4173);
 const siteRoot = join(root, '_site');
 const base = `http://${host}:${port}`;
-const pin = JSON.parse(readFileSync(join(root, 'scripts', 'txiki', 'pin.json'), 'utf8')).tjsWasmSha256;
 let checks = 0;
 let failures = 0;
 
@@ -51,12 +50,10 @@ const untilServed = async (url, { deadlineMs = 120000, attemptMs = 10000, everyM
 
 const build = await command('scripts/build-pages.mjs', []);
 check('site build exits 0', build.code === 0, build.code);
-const featurePaths = ['features.js', 'features-bridge.js', 'features-in-txiki.js', 'features-program.js', 'features.json'].map((name) => join(siteRoot, 'web', name));
+const featurePaths = ['features.js', 'features-bridge.js', 'features.json'].map((name) => join(siteRoot, 'web', name));
 check('built site has feature modules and manifest', featurePaths.every((path) => existsSync(path)), featurePaths.filter((path) => !existsSync(path)).join(', ') || '5 files');
 const bundle = readFileSync(join(siteRoot, 'web', 'terminal.bundle.js'), 'utf8');
-check('built bundle wires the feature bridge', bundle.includes('THEBIRD_FEATURE_READY') && bundle.includes('runFeatureProgram'), 'bridge + txiki runner');
-const wasmHash = createHash('sha256').update(readFileSync(join(siteRoot, 'web', 'vendor', 'txiki', 'tjs.wasm'))).digest('hex');
-check('txiki wasm matches pinned sha256', wasmHash === pin, `${wasmHash.slice(0, 12)} / ${pin.slice(0, 12)}`);
+check('built bundle wires the feature bridge', bundle.includes('THEBIRD_FEATURE_READY'), 'bridge');
 
 const chromium = async (url) => {
   const result = await command('scripts/dump-dom-ready.mjs', [url]);
@@ -80,9 +77,6 @@ try {
   check('GET / content type is text/html', rootPage.type.startsWith('text/html'), rootPage.type);
   check('GET / sends COOP same-origin', rootPage.coop === 'same-origin', rootPage.coop);
   check('GET / sends COEP require-corp', rootPage.coep === 'require-corp', rootPage.coep);
-  const wasm = await http('/web/vendor/txiki/tjs.wasm');
-  check('GET tjs.wasm returns HTTP 200', wasm.status === 200, wasm.status);
-  check('GET tjs.wasm content type is application/wasm', wasm.type === 'application/wasm', wasm.type);
   const manifest = await http('/web/features.json');
   check('GET features.json returns HTTP 200', manifest.status === 200, manifest.status);
   check('GET features.json content type is application/json', manifest.type.startsWith('application/json'), manifest.type);
@@ -149,8 +143,6 @@ try {
   check('browser title is thebird terminal', dom.stdout.includes('<title>thebird</title>'), dom.stdout.match(/<title>[^<]*<\/title>/)?.[0] ?? 'missing');
   check('terminal engine is ready', dom.stdout.includes('data-engine="ready"'), 'data-engine="ready"');
   check('fx-programmed feature card is visible', dom.stdout.includes('data-feature-id="fx-visible-demo"') && dom.stdout.includes('fx-programmed feature'), 'fx-visible-demo');
-  check('txiki-programmed feature card is visible', dom.stdout.includes('data-feature-id="txiki-visible-demo"') && dom.stdout.includes('txiki.js programmed card'), 'txiki-visible-demo');
-  check('feature program reports ready', dom.stdout.includes('data-feature-program="ready"'), 'data-feature-program="ready"');
   check('feature mount has six cards', dom.stdout.includes('data-feature-count="6"'), 'data-feature-count="6"');
   check('user-wide webserver prompt is visible', dom.stdout.includes('data-feature-id="agent-webserver-prompt"'), 'agent-webserver-prompt');
   check('fx normal-computer prompt is visible', dom.stdout.includes('data-feature-id="fx-normal-computer-prompt"') && dom.stdout.includes('terminal tools are available'), 'fx-normal-computer-prompt');

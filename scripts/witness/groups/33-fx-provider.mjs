@@ -10,7 +10,6 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startRelay } from '../../../src/relay.js';
 import { closeBrowserTree, closeBrowserTrees, runTerminal, startBrowser, withTimeout } from '../../browser-driver.mjs';
-import { vendorBashkit } from '../../vendor-bashkit.mjs';
 import { vendorFx } from '../../vendor-fx.mjs';
 import { vendorFloosie } from '../../vendor-floosie.mjs';
 import { buildPages } from '../../build-pages.mjs';

@@ -14,7 +14,6 @@ Live: https://anentrypoint.github.io/thebird/ (GitHub Pages, deployed from `main
 After a fresh clone, generate the vendored runtime (needs network):
 
 ```bash
-node scripts/vendor-bashkit.mjs
 node scripts/vendor-fx.mjs
 node scripts/vendor-floosie.mjs
 ```
@@ -39,9 +38,9 @@ node scripts/build-pages.mjs
 npm run host
 ```
 
-Open `http://127.0.0.1:4173/`. `npm run host` sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, so `web/vendor/txiki/tjs.wasm`, OPFS/worker paths, cancellation and the vendored fx core work in a normal browser URL. `npm run host:status`, `npm run host:check` and `npm run host:stop` manage that exact host; `npm run host:serve` runs the same host in the foreground. `npm start` remains the source-tree development relay, not the canonical built-site host.
+Open `http://127.0.0.1:4173/`. `npm run host` sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, so OPFS/worker paths, cancellation and the vendored fx core work in a normal browser URL. `npm run host:status`, `npm run host:check` and `npm run host:stop` manage that exact host; `npm run host:serve` runs the same host in the foreground. `npm start` remains the source-tree development relay, not the canonical built-site host.
 
-fx and page scripts can program visible cards through `window.THEBIRD_FEATURES` (`web/features.js`), with `register`, `update`, `remove`, `list` and `clear`. `web/features.json` registers a demo card at boot, and `?featureProgram=1` runs `web/features-program.js` inside txiki to register another through `web/features-bridge.js`. See `docs/WEB_HOSTS.md` for the API, txiki bridge and runbook.
+fx and page scripts can program visible cards through `window.THEBIRD_FEATURES` (`web/features.js`), with `register`, `update`, `remove`, `list` and `clear`. `web/features.json` registers a demo card at boot. See `docs/WEB_HOSTS.md` for the API and runbook.
 
 `npm run host:check` verifies the pinned txiki wasm, HTTP 200, content types, COOP/COEP headers, the terminal title/engine, and headless Chromium DOM showing both the fx-programmed and txiki-programmed feature cards.
 

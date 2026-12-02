@@ -10,7 +10,6 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startRelay } from '../src/relay.js';
 import { closeBrowserTree, closeBrowserTrees, runTerminal, startBrowser, withTimeout } from './browser-driver.mjs';
-import { vendorBashkit } from './vendor-bashkit.mjs';
 import { vendorFx } from './vendor-fx.mjs';
 import { vendorFloosie } from './vendor-floosie.mjs';
 import { buildPages } from './build-pages.mjs';
@@ -20,15 +19,12 @@ import { PAGE_HOST_TOOL_NAMES } from '../web/fx-host-tools.js';
 import { COLD_START_MS, DEFAULT_CONTEXT_GROUPS, FX_TUI_TOOLS, GRAPHEMES, GROUP_BUDGET_MS, JOBS, LIVE_UNAVAILABLE, OPENROUTER_MODELS_URL, OPENROUTER_URL, PAGE_TOOLS, SITE_TYPES, TUI_PALETTE_RESIZE_SETTLED, TUI_RESIZE_SETTLED, TUI_SCREEN, TUI_STATE, TUI_TITLE, alive, binRunner, browserFor, check, chrome, craftCli, current, disposeContext, dotenvValue, fetchWithFallback, freeModels, freePort, getMirror, getRelay, group, groups, haveChrome, heavyTail, listening, liveCheck, liveProvider, liveRun, liveVerdict, loadAverage, pollAnswer, profileDir, providerVerdict, reapBrowserTrees, registryNet, root, runAt, runGroup, runHeavy, scope, scratchDir, scratchDirs, servePages, serveThenStop, services, shared, sharedBrowserFor, sharedBrowserStart, sharedPages, sharedProfile, skip, skipLive, spawnedPids, startChatStub, startProviderStub, stopPid, terminal, trackPid, webhostCli, webserverCli, within } from './witness/shared.mjs';
 import './witness/groups/01-relay.mjs';
 import './witness/groups/02-playwriter-hello.mjs';
-import './witness/groups/03-touch-m-and-a-change-only-the-time-they-name-as-.mjs';
-import './witness/groups/04-tjs-utime-sets-the-modification-time-that-tjs-st.mjs';
-import './witness/groups/05-uv-fs.mjs';
 import './witness/groups/06-fx-builtin.mjs';
 import './witness/groups/07-fx-tui.mjs';
 import './witness/groups/08-fx-tool-bridge.mjs';
 import './witness/groups/09-fx-graphemes.mjs';
 import './witness/groups/10-fx-tui-registry.mjs';
-import './witness/groups/11-the-txiki-shell-touch-m-and-a-set-the-times-that.mjs';
+import './witness/groups/11-shell-touch-times.mjs';
 import './witness/groups/12-thebird-web-host-serve-listens-on-the-port-it-is.mjs';
 import './witness/groups/13-feature-a-page-command-registers-a-feature-lists.mjs';
 import './witness/groups/14-thebird-webserver-register-scaffolds-a-server-th.mjs';
@@ -62,8 +58,7 @@ import './witness/groups/41-palette-colour.mjs';
 import './witness/groups/42-wide-chars.mjs';
 import './witness/groups/43-paste.mjs';
 import './witness/groups/44-host-tools.mjs';
-import './witness/groups/45-node-txiki-npm-registry.mjs';
-import './witness/groups/46-node-txiki-npm.mjs';
+import './witness/groups/46-node-npm-edge.mjs';
 import './witness/groups/47-loops.mjs';
 import './witness/groups/48-spin.mjs';
 import './witness/groups/49-nested.mjs';
@@ -83,7 +78,6 @@ import './witness/groups/62-streaming.mjs';
 import './witness/groups/63-history.mjs';
 import './witness/groups/64-command-tab.mjs';
 import './witness/groups/65-command-table.mjs';
-import './witness/groups/66-emulations.mjs';
 import './witness/groups/67-sqlite.mjs';
 import './witness/groups/68-python.mjs';
 import './witness/groups/69-site-manifest-retry.mjs';
@@ -142,6 +136,7 @@ import './witness/groups/104-fx-corpus-deployed.mjs';
 import './witness/groups/105-npm-cli-edge-spike.mjs';
 import './witness/groups/106-npm-express-edge.mjs';
 import './witness/groups/107-edge-https-probe.mjs';
+import './witness/groups/130-job-table.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
@@ -172,7 +167,6 @@ if (selected.length === 0) {
 }
 
 if (haveChrome && selected.some((entry) => entry.browser)) {
-  if (!existsSync(join(root, 'web', 'vendor', 'bashkit', 'bashkit_wasm_bg.wasm'))) await vendorBashkit();
   if (!existsSync(join(root, 'web', 'vendor', 'fx', 'fx-core.wasm'))) await vendorFx();
   if (!existsSync(join(root, 'web', 'vendor', 'floosie', 'browser.js'))) await vendorFloosie();
 } else if (selected.some((entry) => entry.browser)) {

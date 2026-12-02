@@ -1,40 +1,63 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { connect, createServer as createNetServer } from 'node:net';
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
-import { startNpmMirror } from '../../npm-mirror.mjs';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { networkInterfaces, tmpdir } from 'node:os';
-import { dirname, extname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startRelay } from '../../../src/relay.js';
-import { closeBrowserTree, closeBrowserTrees, runTerminal, startBrowser, withTimeout } from '../../browser-driver.mjs';
-import { vendorBashkit } from '../../vendor-bashkit.mjs';
-import { vendorFx } from '../../vendor-fx.mjs';
-import { vendorFloosie } from '../../vendor-floosie.mjs';
-import { buildPages } from '../../build-pages.mjs';
-import { startFxStubGateway, FX_STUB_KEY } from '../../fx-stub-gateway.mjs';
-import { PAGE_HOST_TOOL_NAMES } from '../../../web/fx-host-tools.js';
-import { COLD_START_MS, DEFAULT_CONTEXT_GROUPS, FX_TUI_TOOLS, GRAPHEMES, GROUP_BUDGET_MS, JOBS, LIVE_UNAVAILABLE, OPENROUTER_MODELS_URL, OPENROUTER_URL, PAGE_TOOLS, SITE_TYPES, TUI_PALETTE_RESIZE_SETTLED, TUI_RESIZE_SETTLED, TUI_SCREEN, TUI_STATE, TUI_TITLE, alive, binRunner, browserFor, check, chrome, craftCli, current, disposeContext, dotenvValue, fetchWithFallback, freeModels, freePort, getMirror, getRelay, group, groups, haveChrome, heavyTail, listening, liveCheck, liveProvider, liveRun, liveVerdict, loadAverage, pollAnswer, profileDir, providerVerdict, reapBrowserTrees, registryNet, root, runAt, runGroup, runHeavy, scope, scratchDir, scratchDirs, servePages, serveThenStop, services, shared, sharedBrowserFor, sharedBrowserStart, sharedPages, sharedProfile, skip, skipLive, spawnedPids, startChatStub, startProviderStub, stopPid, terminal, trackPid, webhostCli, webserverCli, within } from '../shared.mjs';
+import { check, getRelay, group, runAt } from '../shared.mjs';
 
-group('nested', async () => {
-  const nestedRuns = {};
-  await terminal([], {
-    interact: async ({ evaluate, waitFor }) => {
-      await evaluate(`(async () => {
-        const shell = await import(new URL('web/shell-in-txiki.js', location.href).href);
-        try {
-          const run = await shell.runShellInTxiki('git init nest-check >/dev/null && echo git-ok && node -e "console.log(2 + 2)" && qjs -e "1 + 2" && python3 -c "print(7 * 6)" && echo done', { cwd: '/workspace', timeoutMs: ${COLD_START_MS} });
-          globalThis.__nestedRun = { stdout: run.stdout, exitCode: run.exitCode, stderr: run.stderr };
-        } catch (err) {
-          globalThis.__nestedRun = { error: String(err.message ?? err) };
-        }
-      })()`);
-      await waitFor('globalThis.__nestedRun !== undefined', COLD_START_MS);
-      nestedRuns.run = JSON.parse(await evaluate('JSON.stringify(globalThis.__nestedRun)'));
+const STEPS = [
+  {
+    "name": "pipe",
+    "label": "a node stage pipes into a sed stage",
+    "command": "node -p \"7 * 6\" | sed \"s/^/P:/\"",
+    "pattern": "^P:42$"
+  },
+  {
+    "name": "bash-nested",
+    "label": "bash -c runs node inside the sandbox bash",
+    "command": "bash -c 'node -p \"6 * 7\"'",
+    "pattern": "^42$"
+  },
+  {
+    "name": "subshell",
+    "label": "a subshell runs its words",
+    "command": "(echo sub-$((2+5)))",
+    "pattern": "^sub-7$"
+  },
+  {
+    "name": "command-substitution",
+    "label": "a command substitution nests inside echo",
+    "command": "echo outer-$(echo inner-$((3*3)))",
+    "pattern": "^outer-inner-9$"
+  }
+];
+
+const marker = (name) => 'MARK-' + name;
+
+group("nested", async () => {
+  const relay = await getRelay();
+  const seen = {};
+  await runAt(relay.url + '?edge=1', {
+    label: "nested",
+    timeoutMs: 1500000,
+    interact: async ({ type, press, evaluate, settle }) => {
+      await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 600000).catch(() => {});
+      for (const step of STEPS) {
+        await type(step.command);
+        await press('Enter');
+        await type('echo ' + marker(step.name) + '-$?');
+        await press('Enter');
+        await settle("globalThis.thebird.text().split('\\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 900000).catch(() => {});
+      }
+      seen.text = await evaluate('globalThis.thebird.text()');
     },
   });
-  check('the txiki shell serves git, node, qjs and python3 from inside itself: each nested builtin runs on its own engine instance and returns its output', nestedRuns.run?.stdout === 'git-ok\n4\n3\n42\ndone\n' && nestedRuns.run?.exitCode === 0, JSON.stringify(nestedRuns.run));
-
+  const lines = (seen.text ?? '').split('\n');
+  const markAt = (name) => lines.findIndex((line) => line.startsWith(marker(name) + '-'));
+  const results = new Map();
+  let previous = -1;
+  for (const step of STEPS) {
+    const at = markAt(step.name);
+    const exit = at >= 0 ? lines[at].slice(marker(step.name).length + 1).trim() : null;
+    const body = lines.slice(previous + 1, at >= 0 ? at : undefined).join('\n');
+    const pass = exit === '0' && new RegExp(step.pattern, 'm').test(body);
+    results.set(step.name, pass);
+    check(step.label, pass, JSON.stringify({ exit, body: body.slice(-400) }));
+    if (at >= 0) previous = at;
+  }
 });
