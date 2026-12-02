@@ -1,3 +1,4 @@
+import { createServer as netCreateServer } from 'node:net';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
@@ -130,6 +131,21 @@ test('close stops the supervised app process', { timeout: APP_TIMEOUT_MS }, asyn
   const demo = (await portsOf(host)).find((app) => app.id === 'demo');
   await host.close();
   assert.throws(() => process.kill(demo.pid, 0));
+});
+
+test('a listener that is not the app does not make it ready', { timeout: APP_TIMEOUT_MS }, async (t) => {
+  const quietDir = await mkdtemp(join(tmpdir(), 'web-host-foreign-'));
+  t.after(() => rm(quietDir, { recursive: true, force: true }));
+  await registerApp(quietDir, 'quiet', quietSource);
+  const foreign = netCreateServer();
+  await new Promise((done) => foreign.listen(0, '127.0.0.1', done));
+  t.after(() => new Promise((done) => foreign.close(done)));
+  const port = foreign.address().port;
+  const supervisor = createSupervisor({ projectRoot: quietDir, readyTimeoutMs: 800, freePort: async () => port, log: () => {} });
+  t.after(() => supervisor.stopAll());
+  await assert.rejects(supervisor.ensure('quiet'), /did not answer on 127\.0\.0\.1:\d+ within 800 ms/);
+  const [entry] = supervisor.status();
+  assert.equal(entry.state, 'failed');
 });
 
 test('a Node app that never listens ends in the failed state', { timeout: APP_TIMEOUT_MS }, async (t) => {

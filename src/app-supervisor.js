@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { closeSync, existsSync, openSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { createServer, connect } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -27,6 +27,69 @@ const probe = (port) => new Promise((ok) => {
   socket.once('error', () => finish(false));
   socket.setTimeout(1000, () => finish(false));
 });
+
+const listeningInodes = (port) => {
+  const hex = port.toString(16).toUpperCase().padStart(4, '0');
+  const inodes = new Set();
+  for (const name of ['/proc/net/tcp', '/proc/net/tcp6']) {
+    let text;
+    try {
+      text = readFileSync(name, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const line of text.split('\n').slice(1)) {
+      const columns = line.trim().split(/\s+/);
+      if (columns.length < 10 || columns[3] !== '0A' || columns[1].split(':')[1] !== hex) continue;
+      inodes.add(columns[9]);
+    }
+  }
+  return inodes;
+};
+
+const socketOwners = (inodes) => {
+  const owners = new Set();
+  for (const entry of readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
+    let descriptors;
+    try {
+      descriptors = readdirSync(`/proc/${entry}/fd`);
+    } catch {
+      continue;
+    }
+    for (const descriptor of descriptors) {
+      let target;
+      try {
+        target = readlinkSync(`/proc/${entry}/fd/${descriptor}`);
+      } catch {
+        continue;
+      }
+      const match = /^socket:\[(\d+)\]$/.exec(target);
+      if (match && inodes.has(match[1])) owners.add(Number(entry));
+    }
+  }
+  return owners;
+};
+
+const parentPid = (pid) => {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]);
+  } catch {
+    return 0;
+  }
+};
+
+const ownsPort = (child, port) => {
+  if (!child?.pid) return false;
+  for (const owner of socketOwners(listeningInodes(port))) {
+    let cursor = owner;
+    for (let hops = 0; cursor > 1 && hops < 64; hops++) {
+      if (cursor === child.pid) return true;
+      cursor = parentPid(cursor);
+    }
+  }
+  return false;
+};
 
 const signalGroup = (child, signal) => {
   try { process.kill(-child.pid, signal); } catch { child.kill(signal); }
@@ -110,7 +173,7 @@ export function createSupervisor({ projectRoot = process.cwd(), freePort = defau
     const deadline = Date.now() + readyTimeoutMs;
     for (;;) {
       if (record.child !== child || exited(child)) throw new Error(record.id + ' exited before it was ready');
-      if (await probe(port)) return;
+      if ((await probe(port)) && ownsPort(child, port)) return;
       if (Date.now() >= deadline) throw new Error(record.id + ' did not answer on 127.0.0.1:' + port + ' within ' + readyTimeoutMs + ' ms');
       await sleep(100);
     }
