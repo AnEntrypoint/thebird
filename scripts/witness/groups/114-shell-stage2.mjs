@@ -9,7 +9,7 @@ const STEPS = [
   { name: 'npm-view', command: 'npm view express version', expect: '5.' },
   { name: 'npm-install', command: 'cd /workspace/s2 && npm install express >/dev/null 2>&1 && npm ls express', expect: 'express@' },
   { name: 'npx', command: 'cd /workspace/s2 && npx -y semver 1.2.3', expect: '1.2.3' },
-  { name: 'background-server', command: "node -e \"require('http').createServer((q, s) => s.end(String(6 * 7))).listen(8099)\" & sleep 2; curl -s http://127.0.0.1:8099/", expect: '42' },
+  { name: 'background-server', command: "node -e \"require('http').createServer((q, s) => s.end('OUT:' + String(6 * 7))).listen(8099)\" & sleep 2; curl -s http://127.0.0.1:8099/", expect: 'OUT:42' },
 ];
 
 const marker = (name) => 'MARK-' + name;

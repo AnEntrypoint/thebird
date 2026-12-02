@@ -14,8 +14,9 @@ const BOOT_SCRIPT = '/workspace/.bootstrap.js';
 const INTERNAL = ['.sync', '.home', '.tmp', '.thebird', '.bootstrap.js', '.npm-cli-bundle.json', '.edge-http-shim.cjs', 'npm'];
 const SESSION = '/workspace/.thebird/session';
 
-const sessionScript = (command) => [
+const sessionScript = (command, status) => [
   `mkdir -p ${SESSION}`,
+  status === undefined ? ':' : `echo ${status} > ${SESSION}/status`,
   `cd "$(cat ${SESSION}/cwd 2>/dev/null || echo /workspace)"`,
   `. ${SESSION}/env 2>/dev/null`,
   `(exit "$(cat ${SESSION}/status 2>/dev/null || echo 0)")`,
@@ -126,8 +127,8 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files };
 };
 
-export const runBashLine = async ({ command, cwd, files }) => {
-  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command)], cwd, files });
+export const runBashLine = async ({ command, cwd, files, status }) => {
+  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status)], cwd, files });
   const marker = result.stderr.match(/\x1e([^\x1e]*)\x1e/);
   return { ...result, stderr: result.stderr.replace(/\x1e[^\x1e]*\x1e/, ''), cwd: marker ? marker[1] : cwd };
 };

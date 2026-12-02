@@ -30,7 +30,7 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
   let featureSink = () => {};
 
   function answerEdge({ id, payload }) {
-    (payload.name === 'bash-session' ? runBashLine({ command: payload.argv[0], cwd: payload.cwd, files: payload.files }) : runNpmOnEdge(payload))
+    (payload.name === 'bash-session' ? runBashLine({ command: payload.argv[0], cwd: payload.cwd, files: payload.files, status: payload.argv[1] === '' ? undefined : Number(payload.argv[1]) }) : runNpmOnEdge(payload))
       .then((result) => worker.postMessage({ edgeDone: { id, ok: true, result } }), (error) => worker.postMessage({ edgeDone: { id, ok: false, error: String(error?.message ?? error) } }));
   }
 

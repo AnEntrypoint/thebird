@@ -5,6 +5,36 @@ import { runSessionLine } from './edge-builtin.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
 let pipeCount = 0;
+const splitSegments = (src) => {
+  const parts = [];
+  let op = null;
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === '\\' && quote === '"') i++;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (depth === 0 && (c === '&' || c === '|' || c === ';')) {
+      const pair = src.slice(i, i + 2);
+      const separator = pair === '&&' || pair === '||' ? pair : c === ';' ? ';' : null;
+      if (separator === null) continue;
+      parts.push({ op, text: src.slice(start, i) });
+      op = separator;
+      i += separator.length - 1;
+      start = i + 1;
+    }
+  }
+  parts.push({ op, text: src.slice(start) });
+  return parts.filter((part) => part.text.trim() !== '');
+};
+
 import { lookupPrologue } from './shell-lookup.js';
 import { createShell as createCoreShell, syntaxText, tokenize } from './shell-core.js';
 
@@ -192,32 +222,37 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
     },
 
     async runEdge(command) {
-      const line = command.trim();
-      if (line === '') return { ok: true, exitCode: 0, signal: null, output: '' };
-      const words = (segment) => segment.trim().split(/\s+/);
-      const runPage = async (segment) => {
-        const [name, ...argv] = words(segment);
-        return String((await runBuiltin(name, argv, { cwd: current, signal: new AbortController().signal, timeoutMs: commandTimeoutMs })) ?? '');
+      const runSegment = async (text, last) => {
+        const line = text.trim();
+        const [first, ...rest] = line.split(/\s+/);
+        if (!line.includes('|') && PAGE_BUILTINS.has(first)) {
+          const output = String((await runBuiltin(first, rest, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
+          return { exitCode: 0, output };
+        }
+        let sandboxLine = line;
+        const stages = line.split('|');
+        if (stages.length > 1 && PAGE_BUILTINS.has(stages[0].trim().split(/\s+/)[0])) {
+          const pipe = `/workspace/.thebird/pipe/${Date.now()}-${pipeCount++}`;
+          const [name, ...argv] = stages[0].trim().split(/\s+/);
+          const output = String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
+          await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
+          sandboxLine = `cat ${pipe} | ${stages.slice(1).join('|')}`;
+        }
+        const result = await runSessionLine(sandboxLine, current, last);
+        current = result.cwd || current;
+        return { exitCode: result.exitCode, output: result.stdout + result.stderr };
       };
-      if (!line.includes('|') && PAGE_BUILTINS.has(words(line)[0])) {
-        const output = await runPage(line);
-        status = 0;
-        return { ok: true, exitCode: 0, signal: null, output };
+      let last = status;
+      let output = '';
+      for (const { op, text } of splitSegments(command)) {
+        if (op === '&&' && last !== 0) continue;
+        if (op === '||' && last === 0) continue;
+        const result = await runSegment(text, last);
+        last = result.exitCode;
+        output += result.output;
       }
-      let sandboxLine = line;
-      let prefix = '';
-      const stages = line.split('|');
-      if (stages.length > 1 && PAGE_BUILTINS.has(words(stages[0])[0])) {
-        const pipe = `/workspace/.thebird/pipe/${Date.now()}-${pipeCount++}`;
-        const output = await runPage(stages[0]);
-        await runSessionLine(`mkdir -p /workspace/.thebird/pipe && printf '%s' "$1" > ${pipe}`.replace('"$1"', `'${output.replace(/'/g, "'\\''")}'`), current);
-        sandboxLine = `cat ${pipe} | ${stages.slice(1).join('|')}`;
-        prefix = '';
-      }
-      const result = await runSessionLine(sandboxLine, current);
-      current = result.cwd || current;
-      status = result.exitCode;
-      return { ok: result.exitCode === 0, exitCode: result.exitCode, signal: null, output: prefix + result.stdout + result.stderr };
+      status = last;
+      return { ok: last === 0, exitCode: last, signal: null, output };
     },
 
     async runLine(command, { onOutput } = {}) {
