@@ -62,6 +62,18 @@
       "sha256": "8e53221cd089dfd90e95ed96d2604db01d8d5fba9a9bda1752db27a4b65f5cc7",
       "bytes": 771738,
       "url": "https://cdn.wasmer.io/webcimages/8e53221cd089dfd90e95ed96d2604db01d8d5fba9a9bda1752db27a4b65f5cc7.webc"
+    },
+    {
+      "name": "wasmer icedcoffee/awk 20260426.0.1",
+      "sha256": "4f45d22973cdc6b32bb2bc3e6b44f7a98f1fb8e30e305787a0f6b67583ec9ee7",
+      "bytes": 1454392,
+      "url": "https://cdn.wasmer.io/webcimages/4f45d22973cdc6b32bb2bc3e6b44f7a98f1fb8e30e305787a0f6b67583ec9ee7.webc"
+    },
+    {
+      "name": "wasmer icedcoffee/jq 1.8.3",
+      "sha256": "912a0dc758d9cab47dfefb6de3f909a3d80a3551b1481eb87805ae7c77f095b2",
+      "bytes": 2004551,
+      "url": "https://cdn.wasmer.io/webcimages/912a0dc758d9cab47dfefb6de3f909a3d80a3551b1481eb87805ae7c77f095b2.webc"
     }
   ],
   "sharedBuild": {

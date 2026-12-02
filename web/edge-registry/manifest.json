@@ -20,6 +20,14 @@
     "wasmer-tar.json": {
       "package": "wasmer/tar",
       "sha256": "fdc802aea94d0eed18c0d81b293ce3e1ec60ba15afe38378448d724e19b2cff5"
+    },
+    "icedcoffee-awk.json": {
+      "package": "icedcoffee/awk",
+      "sha256": "23d9843c7b65add29a271dec9b5083c6bf9eb6ff9cdd2443d90e4ea96305a327"
+    },
+    "icedcoffee-jq.json": {
+      "package": "icedcoffee/jq",
+      "sha256": "0ae4aa3a1efc769fe9d40483db9e8bb5311a19e278db8b83798dc9007692ed01"
     }
   }
 }
