@@ -129,7 +129,7 @@ for (const [mod, protocol] of [[https, 'https:'], [http, 'http:']]) {
 }
 `;
 
-export const SHIM_PATH = '/workspace/.edge-http-shim.cjs';
+export const SHIM_PATH = '/.thebird/runtime/edge-http-shim.cjs';
 
 export { SHIM_SOURCE };
 
