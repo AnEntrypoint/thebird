@@ -1,3 +1,4 @@
+import { withDeadline } from './deadline.js';
 const UNAVAILABLE = (tool) => `${tool} is not available on the thebird page yet`;
 
 const failure = (content) => ({ content, isError: true });
@@ -174,7 +175,7 @@ export function createPageHostTools(host = {}) {
       idempotent: false,
       execute(input) {
         if (typeof host.bash !== 'function') return failure(UNAVAILABLE('bash'));
-        return Promise.resolve(host.bash(String(input?.command ?? ''))).then(
+        return withDeadline(Promise.resolve(host.bash(String(input?.command ?? ''))), 150000, 'bash').then(
           (result) => ({ content: typeof result?.output === 'string' ? result.output : '', isError: result?.exitCode !== 0 }),
           (error) => failure(error?.message ?? String(error)),
         );
