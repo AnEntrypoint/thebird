@@ -4,11 +4,11 @@ const STEPS = [
   { name: 'heredoc-unquoted', lines: ['mkdir -p /workspace/s2 && cat > /workspace/s2/a.txt << EOF', 'hello $((1+2))', 'EOF', "sed 's/^/OUT:/' /workspace/s2/a.txt"], expect: 'OUT:hello 3' },
   { name: 'heredoc-dash', lines: ["cat > /workspace/s2/b.txt <<-'EOT'", '\tindented', '\tEOT', "sed 's/^/OUT:/' /workspace/s2/b.txt"], expect: 'OUT:indented' },
   { name: 'npm-init', command: 'cd /workspace/s2 && npm init -y >/dev/null && npm pkg get name', expect: '"s2"' },
-  { name: 'npm-run', command: "cd /workspace/s2 && npm pkg set scripts.hi='echo hi-from-npm' >/dev/null && npm run hi", expect: 'hi-from-npm' },
-  { name: 'npm-test', command: "cd /workspace/s2 && npm pkg set scripts.test='echo tests-pass' >/dev/null && npm test", expect: 'tests-pass' },
+  { name: 'npm-run', command: "cd /workspace/s2 && npm pkg set scripts.hi='echo hi-$((40+2))' >/dev/null && npm run hi", expect: 'hi-42' },
+  { name: 'npm-test', command: "cd /workspace/s2 && npm pkg set scripts.test='echo tests-$((40+2))' >/dev/null && npm test", expect: 'tests-42' },
   { name: 'npm-view', command: 'npm view express version', expect: '5.' },
   { name: 'npm-install', command: 'cd /workspace/s2 && npm install express >/dev/null 2>&1 && npm ls express', expect: 'express@' },
-  { name: 'npx', command: 'cd /workspace/s2 && npx -y semver 1.2.3', expect: '1.2.3' },
+  { name: 'npx', command: 'cd /workspace/s2 && npx -y semver -i patch 1.2.3', expect: '1.2.4' },
   { name: 'background-server', command: "node -e \"require('http').createServer((q, s) => s.end('OUT:' + String(6 * 7))).listen(8099)\" & sleep 2; curl -s http://127.0.0.1:8099/", expect: 'OUT:42' },
 ];
 

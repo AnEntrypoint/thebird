@@ -132,6 +132,7 @@ import './witness/groups/124-awk-jq-probe.mjs';
 import './witness/groups/125-bash-session-probe.mjs';
 import './witness/groups/126-npm-after-bash.mjs';
 import './witness/groups/127-sandbox-sh-probe.mjs';
+import './witness/groups/128-node-spawn-probe.mjs';
 import './witness/groups/98-edge-on-the-pages-prefix.mjs';
 import './witness/groups/100-shell-live.mjs';
 import './witness/groups/109-npm-shell-edge.mjs';

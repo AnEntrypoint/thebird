@@ -2,48 +2,10 @@ import { Bash, ExecutionProfile, initBashkit } from './vendor/bashkit/index.js';
 import { createHost } from './shims/bashkit-host.js';
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { runSessionLine } from './edge-builtin.js';
+import { lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
 let pipeCount = 0;
-const takeRedirects = (text) => {
-  const targets = {};
-  const stripped = text.replace(/(^|\s)(\d?)(>>?)\s*([^\s&|;]+)/g, (match, lead, fd, op, target) => {
-    targets[fd === '2' ? 'stderr' : 'stdout'] = { target, append: op === '>>' };
-    return lead;
-  });
-  return { stripped, targets };
-};
-
-const splitSegments = (src) => {
-  const parts = [];
-  let op = null;
-  let depth = 0;
-  let quote = null;
-  let start = 0;
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (quote) {
-      if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"') i++;
-      continue;
-    }
-    if (c === '"' || c === "'") quote = c;
-    else if (c === '(') depth++;
-    else if (c === ')') depth--;
-    else if (depth === 0 && (c === '&' || c === '|' || c === ';')) {
-      const pair = src.slice(i, i + 2);
-      const separator = pair === '&&' || pair === '||' ? pair : c === ';' ? ';' : null;
-      if (separator === null) continue;
-      parts.push({ op, text: src.slice(start, i) });
-      op = separator;
-      i += separator.length - 1;
-      start = i + 1;
-    }
-  }
-  parts.push({ op, text: src.slice(start) });
-  return parts.filter((part) => part.text.trim() !== '');
-};
-
 import { lookupPrologue } from './shell-lookup.js';
 import { createShell as createCoreShell, syntaxText, tokenize } from './shell-core.js';
 
@@ -231,10 +193,18 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
     },
 
     async runEdge(command) {
+      const expandWords = async (rest, last) => {
+        if (!needsExpansion(rest)) return rest.split(/\s+/).filter(Boolean);
+        const result = await runSessionLine(`printf '%s\\037' ${rest}`, current, last);
+        if (result.exitCode !== 0) throw Object.assign(new Error(result.stderr), { exitCode: result.exitCode, stdout: result.stderr });
+        return result.stdout.split('\x1f').slice(0, -1);
+      };
       const runSegment = async (text, last) => {
-        const { stripped, targets } = takeRedirects(text.trim());
-        const line = stripped.trim();
-        const [name, ...argv] = line.split(/\s+/);
+        const source = text.trim();
+        const { stripped, targets } = takeRedirects(source);
+        const sourceStages = splitPipes(source);
+        const head = splitPipes(stripped)[0].trim();
+        const name = head.split(/\s+/)[0];
         const finish = async (output, exitCode) => {
           let kept = output;
           if (targets.stdout) {
@@ -242,23 +212,27 @@ export async function createShell({ cwd = '/workspace', commandTimeoutMs = COMMA
             kept = '';
           }
           if (targets.stderr?.target === '/dev/null' && exitCode !== 0) kept = '';
-          return { exitCode, output: kept };
+          return { exitCode, output: kept && !kept.endsWith('\n') ? `${kept}\n` : kept };
         };
-        if (!text.includes('|') && PAGE_BUILTINS.has(name)) {
+        const runPage = async () => {
+          const argv = await expandWords(head.slice(name.length).trim(), last);
+          return String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
+        };
+        const lookup = sourceStages.length === 1 ? lookupAnswer(head.split(/\s+/), PAGE_BUILTINS) : null;
+        if (lookup !== null) return finish(lookup, 0);
+        if (sourceStages.length === 1 && PAGE_BUILTINS.has(name)) {
           try {
-            return await finish(String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? ''), 0);
+            return await finish(await runPage(), 0);
           } catch (error) {
             return finish(error.stdout ?? `${error.message}\n`, error.exitCode ?? 1);
           }
         }
-        let sandboxLine = line;
-        const stages = line.split('|');
-        if (stages.length > 1 && PAGE_BUILTINS.has(stages[0].trim().split(/\s+/)[0])) {
+        let sandboxLine = source;
+        if (sourceStages.length > 1 && PAGE_BUILTINS.has(name)) {
           const pipe = `/workspace/.thebird/pipe/${Date.now()}-${pipeCount++}`;
-          const [name, ...argv] = stages[0].trim().split(/\s+/);
-          const output = String((await runBuiltin(name, argv, { cwd: current, signal: abort.signal, timeoutMs: commandTimeoutMs })) ?? '');
+          const output = await runPage();
           await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
-          sandboxLine = `cat ${pipe} | ${stages.slice(1).join('|')}`;
+          sandboxLine = `cat ${pipe} | ${sourceStages.slice(1).join('|')}`;
         }
         const result = await runSessionLine(sandboxLine, current, last);
         current = result.cwd || current;
