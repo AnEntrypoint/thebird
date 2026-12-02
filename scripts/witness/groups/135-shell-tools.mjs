@@ -32,7 +32,8 @@ group('shell-tools', async () => {
         await press('Enter');
         await type('echo ' + marker(step.name) + '-$?');
         await press('Enter');
-        await settle("globalThis.thebird.text().split('\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 180000).catch(() => {});
+        const answered = await settle("globalThis.thebird.text().split('\\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 180000);
+        console.log(`STEP shell-tools ${step.name} ${answered ? 'answered' : 'no answer within 180 s'}`);
       }
       seen.text = await evaluate('globalThis.thebird.text()');
     },

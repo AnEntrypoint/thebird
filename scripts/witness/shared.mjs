@@ -243,7 +243,10 @@ export async function runGroup(entry) {
   const loadBefore = loadAverage();
   console.log(`START ${entry.name}${entry.heavy ? ' (heavy)' : ''} load ${loadBefore}`);
   try {
-    await within(scope.run(context, entry.run), entry.deadlineMs ?? GROUP_BUDGET_MS, entry.name, currentWait);
+    await within(scope.run(context, entry.run), entry.deadlineMs ?? GROUP_BUDGET_MS, entry.name, currentWait).catch((error) => {
+      console.log(`DEADLINE ${entry.name}: ${error.message}`);
+      throw error;
+    });
   } catch (error) {
     context.results.push({ name: `${entry.name} raised an error`, ok: false });
     console.log(`FAIL ${entry.name} raised an error: ${error.message}`);
