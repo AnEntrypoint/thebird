@@ -10,19 +10,19 @@ const CLI_VERSION = vendor.manifest.version;
 const BOOT = [
   "const fs = require('fs');",
   "const path = require('path');",
-  "const bundle = JSON.parse(fs.readFileSync('/workspace/.npm-cli-bundle.json', 'utf8'));",
+  "const bundle = JSON.parse(fs.readFileSync('/.thebird/runtime/npm-cli-bundle.json', 'utf8'));",
   "for (const [rel, data] of Object.entries(bundle.files)) {",
-  "  const target = path.join('/workspace/npm', rel);",
+  "  const target = path.join('/.thebird/runtime/npm', rel);",
   "  fs.mkdirSync(path.dirname(target), { recursive: true });",
   "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
   "}",
-  "fs.mkdirSync('/workspace/.home/.npm', { recursive: true });",
-  "fs.mkdirSync('/workspace/.tmp', { recursive: true });",
-  "fs.writeFileSync('/workspace/.home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/workspace/.home/.npm\\n');",
+  "fs.mkdirSync('/.thebird/runtime/home/.npm', { recursive: true });",
+  "fs.mkdirSync('/.thebird/runtime/tmp', { recursive: true });",
+  "fs.writeFileSync('/.thebird/runtime/home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/.thebird/runtime/home/.npm\\n');",
   "console.log('unpacked ' + Object.keys(bundle.files).length);",
 ].join('\n');
 
-const ENV = { HOME: '/workspace/.home', USERPROFILE: '/workspace/.home', TMPDIR: '/workspace/.tmp' };
+const ENV = { HOME: '/.thebird/runtime/home', USERPROFILE: '/.thebird/runtime/home', TMPDIR: '/.thebird/runtime/tmp' };
 
 const pageSpike = async (boot, env) => {
   globalThis.__npmLines = [];
@@ -48,12 +48,12 @@ const pageSpike = async (boot, env) => {
   };
   try {
     const text = await step('fetch-bundle', 120000, async () => (await fetch('web/vendor/npm-cli/bundle.json')).text());
-    await step('write-bundle', 240000, () => THEBIRD_EDGE.fs.writeText('/workspace/.npm-cli-bundle.json', text));
-    await step('write-bootstrap', 60000, () => THEBIRD_EDGE.fs.writeText('/workspace/.bootstrap.js', boot));
-    await step('unpack', 300000, () => THEBIRD_EDGE.run(['/workspace/.bootstrap.js'], { env }));
-    await step('version', 120000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', '--version'], { cwd: '/workspace', env }));
+    await step('write-bundle', 240000, () => THEBIRD_EDGE.fs.writeText('/.thebird/runtime/npm-cli-bundle.json', text));
+    await step('write-bootstrap', 60000, () => THEBIRD_EDGE.fs.writeText('/.thebird/runtime/bootstrap.js', boot));
+    await step('unpack', 300000, () => THEBIRD_EDGE.run(['/.thebird/runtime/bootstrap.js'], { env }));
+    await step('version', 120000, () => THEBIRD_EDGE.run(['/.thebird/runtime/npm/bin/npm-cli.js', '--version'], { cwd: '/workspace', env }));
     await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });
-    await step('init', 120000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
+    await step('init', 120000, () => THEBIRD_EDGE.run(['/.thebird/runtime/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
     await step('pkg', 60000, () => THEBIRD_EDGE.fs.readText('/workspace/proj/package.json'));
   } catch (error) {
     log('stopped: ' + String(error?.message ?? error).slice(0, 200));

@@ -3,21 +3,21 @@ import { check, getRelay, group, runAt } from '../shared.mjs';
 const BOOT = [
   "const fs = require('fs');",
   "const path = require('path');",
-  "const bundle = JSON.parse(fs.readFileSync('/workspace/.npm-cli-bundle.json', 'utf8'));",
+  "const bundle = JSON.parse(fs.readFileSync('/.thebird/runtime/npm-cli-bundle.json', 'utf8'));",
   "for (const [rel, data] of Object.entries(bundle.files)) {",
-  "  const target = path.join('/workspace/npm', rel);",
+  "  const target = path.join('/.thebird/runtime/npm', rel);",
   "  fs.mkdirSync(path.dirname(target), { recursive: true });",
   "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
   "}",
-  "fs.mkdirSync('/workspace/.home/.npm', { recursive: true });",
-  "fs.mkdirSync('/workspace/.tmp', { recursive: true });",
-  "fs.writeFileSync('/workspace/.home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/workspace/.home/.npm\\n');",
+  "fs.mkdirSync('/.thebird/runtime/home/.npm', { recursive: true });",
+  "fs.mkdirSync('/.thebird/runtime/tmp', { recursive: true });",
+  "fs.writeFileSync('/.thebird/runtime/home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/.thebird/runtime/home/.npm\\n');",
   "console.log('unpacked ' + Object.keys(bundle.files).length);",
 ].join('\n');
 
 const HANDLER_PROBE = "const express = require('/workspace/proj/node_modules/express');\nconst EventEmitter = require('events');\nconst { Readable } = require('stream');\nconst app = express();\napp.get('/api/progress', (req, res) => res.json({ steps: 3, done: 2, state: 'working' }));\nconst res = new EventEmitter();\nres.statusCode = 200; res.headers = {}; res.body = ''; res.headersSent = false; res.finished = false;\nres.setHeader = (k, v) => { res.headers[String(k).toLowerCase()] = v; };\nres.getHeader = (k) => res.headers[String(k).toLowerCase()];\nres.removeHeader = (k) => { delete res.headers[String(k).toLowerCase()]; };\nres.hasHeader = (k) => String(k).toLowerCase() in res.headers;\nres.getHeaders = () => Object.assign({}, res.headers);\nres.writeHead = (status, headers) => { res.statusCode = status; for (const [k, v] of Object.entries(headers || {})) res.setHeader(k, v); res.headersSent = true; return res; };\nres.write = (chunk) => { res.body += String(chunk); return true; };\nres.end = (chunk, encoding, callback) => { if (chunk) res.body += typeof chunk === 'string' ? chunk : String(chunk); res.finished = true; res.headersSent = true; res.emit('finish'); if (typeof callback === 'function') callback(); return res; };\nconst req = Object.assign(new Readable({ read() {} }), { method: 'GET', url: '/api/progress', headers: { host: 'localhost' }, httpVersion: '1.1', connection: {}, socket: {} });\nreq.push(null);\napp.handle(req, res, (error) => { console.log('express-next ' + (error ? error.message : 'none')); });\nconst finish = setInterval(() => { if (res.finished) { clearInterval(finish); console.log('express-json ' + res.statusCode + ' ' + res.body); } }, 20);\nsetTimeout(() => { if (!res.finished) console.log('express-json timeout'); clearInterval(finish); }, 5000);";
 
-const ENV = { HOME: '/workspace/.home', USERPROFILE: '/workspace/.home', TMPDIR: '/workspace/.tmp' };
+const ENV = { HOME: '/.thebird/runtime/home', USERPROFILE: '/.thebird/runtime/home', TMPDIR: '/.thebird/runtime/tmp' };
 
 const pageExpress = async (boot, env, handlerProbe) => {
   globalThis.__expressLines = [];
@@ -47,15 +47,15 @@ const pageExpress = async (boot, env, handlerProbe) => {
       if (!response.ok) throw new Error('npm bundle answered ' + response.status);
       return response.text();
     });
-    await step('write-bundle', 240000, () => THEBIRD_EDGE.fs.writeText('/workspace/.npm-cli-bundle.json', text));
-    await step('write-bootstrap', 60000, () => THEBIRD_EDGE.fs.writeText('/workspace/.bootstrap.js', boot));
-    const unpacked = await step('unpack', 300000, () => THEBIRD_EDGE.run(['/workspace/.bootstrap.js'], { env }));
+    await step('write-bundle', 240000, () => THEBIRD_EDGE.fs.writeText('/.thebird/runtime/npm-cli-bundle.json', text));
+    await step('write-bootstrap', 60000, () => THEBIRD_EDGE.fs.writeText('/.thebird/runtime/bootstrap.js', boot));
+    const unpacked = await step('unpack', 300000, () => THEBIRD_EDGE.run(['/.thebird/runtime/bootstrap.js'], { env }));
     if (unpacked.exitCode !== 0) throw new Error('unpack exited ' + unpacked.exitCode + ': ' + unpacked.stderr.slice(0, 300));
     await THEBIRD_EDGE.fs.mkdir('/workspace/proj', { recursive: true });
-    await step('init', 120000, () => THEBIRD_EDGE.run(['/workspace/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
-    await step('install', 600000, () => THEBIRD_EDGE.runWithHttp(['/workspace/npm/bin/npm-cli.js', 'install', 'express', '--no-audit', '--no-fund', '--no-progress', '--loglevel=http'], { cwd: '/workspace/proj', env }));
+    await step('init', 120000, () => THEBIRD_EDGE.run(['/.thebird/runtime/npm/bin/npm-cli.js', 'init', '-y'], { cwd: '/workspace/proj', env }));
+    await step('install', 600000, () => THEBIRD_EDGE.runWithHttp(['/.thebird/runtime/npm/bin/npm-cli.js', 'install', 'express', '--no-audit', '--no-fund', '--no-progress', '--loglevel=http'], { cwd: '/workspace/proj', env }));
     if (steps.install?.exitCode !== 0) await step('npm-log-tail', 60000, async () => {
-      const dir = '/workspace/.home/.npm/_logs';
+      const dir = '/.thebird/runtime/home/.npm/_logs';
       const names = (await THEBIRD_EDGE.fs.readDir(dir)).map((entry) => entry.name).filter((name) => name.endsWith('.log')).sort();
       const newest = names.at(-1);
       if (!newest) return 'no npm log files in ' + dir;

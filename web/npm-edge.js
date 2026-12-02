@@ -1,17 +1,17 @@
 import { startEdge } from './edge-in-page.js';
 
 const BUNDLE = new URL('./vendor/npm-cli/bundle.json', import.meta.url).href;
-const NPM_CLI = '/workspace/npm/bin/npm-cli.js';
-const NPX_CLI = '/workspace/npm/bin/npx-cli.js';
-const HOME = '/workspace/.home';
-const ENV = { HOME, USERPROFILE: HOME, TMPDIR: '/workspace/.tmp', PATH: '/usr/local/bin:/usr/bin:/bin' };
-const SYNC = '/workspace/.sync';
+const NPM_CLI = '/.thebird/runtime/npm/bin/npm-cli.js';
+const NPX_CLI = '/.thebird/runtime/npm/bin/npx-cli.js';
+const HOME = '/.thebird/runtime/home';
+const ENV = { HOME, USERPROFILE: HOME, TMPDIR: '/.thebird/runtime/tmp', PATH: '/usr/local/bin:/usr/bin:/bin' };
+const SYNC = '/.thebird/runtime/sync';
 const IN = `${SYNC}/in.json`;
 const OUT = `${SYNC}/out.json`;
 const WRITE_SCRIPT = `${SYNC}/write.js`;
 const READ_SCRIPT = `${SYNC}/read.js`;
-const BOOT_SCRIPT = '/workspace/.bootstrap.js';
-const INTERNAL = ['.sync', '.home', '.tmp', '.thebird', '.bootstrap.js', '.npm-cli-bundle.json', '.edge-http-shim.cjs', 'npm'];
+const BOOT_SCRIPT = '/.thebird/runtime/bootstrap.js';
+const INTERNAL = ['.thebird'];
 const SESSION = '/workspace/.thebird/session';
 
 const sessionScript = (command, status) => [
@@ -32,21 +32,21 @@ const sessionScript = (command, status) => [
 const BOOT = [
   "const fs = require('fs');",
   "const path = require('path');",
-  "const bundle = JSON.parse(fs.readFileSync('/workspace/.npm-cli-bundle.json', 'utf8'));",
+  "const bundle = JSON.parse(fs.readFileSync('/.thebird/runtime/npm-cli-bundle.json', 'utf8'));",
   "for (const [rel, data] of Object.entries(bundle.files)) {",
-  "  const target = path.join('/workspace/npm', rel);",
+  "  const target = path.join('/.thebird/runtime/npm', rel);",
   "  fs.mkdirSync(path.dirname(target), { recursive: true });",
   "  fs.writeFileSync(target, Buffer.from(data, 'base64'));",
   "}",
-  "fs.mkdirSync('/workspace/.home/.npm', { recursive: true });",
-  "fs.mkdirSync('/workspace/.tmp', { recursive: true });",
-  "fs.writeFileSync('/workspace/.home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/workspace/.home/.npm\\n');",
+  "fs.mkdirSync('/.thebird/runtime/home/.npm', { recursive: true });",
+  "fs.mkdirSync('/.thebird/runtime/tmp', { recursive: true });",
+  "fs.writeFileSync('/.thebird/runtime/home/.npmrc', 'registry=https://registry.npmjs.org/\\ncache=/.thebird/runtime/home/.npm\\n');",
 ].join('\n');
 
 const WRITE_SOURCE = [
   "const fs = require('fs');",
   "const path = require('path');",
-  "const input = JSON.parse(fs.readFileSync('/workspace/.sync/in.json', 'utf8'));",
+  "const input = JSON.parse(fs.readFileSync('/.thebird/runtime/sync/in.json', 'utf8'));",
   "for (const [rel, data] of Object.entries(input.files)) {",
   "  if (rel.endsWith('/')) { fs.mkdirSync(path.join(input.root, rel), { recursive: true }); continue; }",
   "  const target = path.join(input.root, rel);",
@@ -70,7 +70,7 @@ const WRITE_SOURCE = [
 const READ_SOURCE = [
   "const fs = require('fs');",
   "const path = require('path');",
-  "const input = JSON.parse(fs.readFileSync('/workspace/.sync/in.json', 'utf8'));",
+  "const input = JSON.parse(fs.readFileSync('/.thebird/runtime/sync/in.json', 'utf8'));",
   "const internal = new Set(" + JSON.stringify(INTERNAL) + ");",
   "const files = {};",
   "const walk = (dir) => {",
@@ -85,7 +85,7 @@ const READ_SOURCE = [
   "for (const rel of Object.keys(files)) if (skip(rel)) delete files[rel];",
   "const changed = {};",
   "for (const [rel, data] of Object.entries(files)) if (!input.known || input.known[rel] !== data) changed[rel] = data;",
-  "fs.writeFileSync('/workspace/.sync/out.json', JSON.stringify({ files: changed, all: Object.keys(files) }));",
+  "fs.writeFileSync('/.thebird/runtime/sync/out.json', JSON.stringify({ files: changed, all: Object.keys(files) }));",
 ].join('\n');
 
 const ensureNpmOnce = (status) => (npmReady ??= ensureNpm(status).catch((error) => {
@@ -101,7 +101,7 @@ const ensureNpm = async (status) => {
   }
   const response = await fetch(BUNDLE);
   if (!response.ok) throw new Error(`npm CLI bundle answered ${response.status}`);
-  await status.fs.writeText('/workspace/.npm-cli-bundle.json', await response.text());
+  await status.fs.writeText('/.thebird/runtime/npm-cli-bundle.json', await response.text());
   await status.fs.writeText(BOOT_SCRIPT, BOOT);
   const unpacked = await status.run([BOOT_SCRIPT], { env: ENV });
   if (unpacked.exitCode !== 0) throw new Error(`npm CLI did not unpack: ${unpacked.stderr.slice(0, 300)}`);
