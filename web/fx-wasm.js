@@ -5,7 +5,7 @@ const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(
 
 let brotliReady = null;
 const brotli = () => {
-  brotliReady ??= init(new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url)).then(() => decompress);
+  brotliReady ??= init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) }).then(() => decompress);
   return brotliReady;
 };
 

@@ -61,7 +61,7 @@ const load = async () => {
   status.bytes.compressed = compressed.length;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
-  await init(new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url));
+  await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
   const webc = decompress(compressed);
   status.bytes.webc = webc.length;
   mark('decoded');
