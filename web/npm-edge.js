@@ -57,6 +57,7 @@ const WRITE_SOURCE = [
   "fs.mkdirSync(input.root, { recursive: true });",
   "const internal = new Set(" + JSON.stringify(INTERNAL) + ");",
   "const wanted = new Set(input.keep ?? Object.keys(input.files));",
+  "const removeDeleted = (rel) => { const full = path.join(input.root, rel.endsWith('/') ? rel.slice(0, -1) : rel); if (!fs.existsSync(full)) return; if (rel.endsWith('/')) { try { fs.rmdirSync(full); } catch (error) {} } else fs.unlinkSync(full); };",
   "const keep = (rel) => input.root === '/workspace' && internal.has(rel.split(path.sep)[0]);",
   "const prune = (dir) => {",
   "  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {",
@@ -65,7 +66,7 @@ const WRITE_SOURCE = [
   "    else if (!wanted.has(path.relative(input.root, full)) && !keep(path.relative(input.root, full))) fs.unlinkSync(full);",
   "  }",
   "};",
-  "prune(input.root);",
+  "if (input.deleted) input.deleted.forEach(removeDeleted); else prune(input.root);",
 ].join('\n');
 
 const READ_SOURCE = [
@@ -124,7 +125,7 @@ const exclusive = (work) => {
   return run;
 };
 
-export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
+export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, deleted }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
   await withDeadline(startEdge(), 60000, 'the edge engine (it keeps loading; retry shortly)');
   const status = globalThis.THEBIRD_EDGE;
@@ -132,7 +133,7 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
   await ensureNpmOnce(status);
   const written = await exclusive(async () => {
     await status.fs.mkdir(SYNC, { recursive: true });
-    await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known }));
+    await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known, deleted }));
     await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
     await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
     return status.run([WRITE_SCRIPT], { env: ENV });
@@ -148,8 +149,8 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files, all: out.all };
 };
 
-export const runBashLine = async ({ command, cwd, files, keep, known, status }) => {
-  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status)], cwd, files, keep, known });
+export const runBashLine = async ({ command, cwd, files, keep, known, deleted, status }) => {
+  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status)], cwd, files, keep, known, deleted });
   const marker = result.stderr.match(/\x1e([^\x1e]*)\x1e/);
   return { ...result, stderr: result.stderr.replace(/\x1e[^\x1e]*\x1e/, ''), cwd: marker ? marker[1] : cwd };
 };

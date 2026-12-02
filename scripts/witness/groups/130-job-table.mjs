@@ -50,6 +50,12 @@ const STEPS = [
     "pattern": "^amp-4$"
   },
   {
+    "name": "once",
+    "label": "a line prints its output once",
+    "command": "echo dup-one",
+    "pattern": "^dup-one$"
+  },
+  {
     "name": "quoted-start",
     "label": "a quoted ampersand inside a backgrounded command stays a character",
     "command": "echo \"q&r\" > q130.txt &",

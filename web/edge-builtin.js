@@ -43,7 +43,7 @@ export const runSessionLine = async (command, cwd, status) => {
   const known = synced.get(cwd) ?? null;
   const files = walkTree(disk, cwd);
   const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
-  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, keep: Object.keys(files), known });
+  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known });
   synced.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
 };
