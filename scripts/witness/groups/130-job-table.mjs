@@ -103,4 +103,5 @@ group("job-table", async () => {
     if (at >= 0) previous = at;
   }
   check("in-page bash runs a background job and waits for it, and keeps &&, redirects and quoted ampersands", ["bg-start","bg-result","and-or","quoted-result"].every((name) => results.get(name) === true), JSON.stringify(Object.fromEntries(results)));
+  check('a line prints its output once, not twice', (seen.text ?? '').split('\n').filter((line) => line === 'dup-one').length === 1, JSON.stringify((seen.text ?? '').split('\n').filter((line) => line.includes('dup-one'))));
 });
