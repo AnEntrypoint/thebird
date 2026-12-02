@@ -129,6 +129,7 @@ import './witness/groups/121-sqlite-capture.mjs';
 import './witness/groups/122-sqlite-probe.mjs';
 import './witness/groups/123-bash-probe.mjs';
 import './witness/groups/124-awk-jq-probe.mjs';
+import './witness/groups/125-bash-session-probe.mjs';
 import './witness/groups/98-edge-on-the-pages-prefix.mjs';
 import './witness/groups/100-shell-live.mjs';
 import './witness/groups/109-npm-shell-edge.mjs';

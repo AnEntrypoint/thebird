@@ -11,7 +11,21 @@ const OUT = `${SYNC}/out.json`;
 const WRITE_SCRIPT = `${SYNC}/write.js`;
 const READ_SCRIPT = `${SYNC}/read.js`;
 const BOOT_SCRIPT = '/workspace/.bootstrap.js';
-const INTERNAL = ['.sync', '.home', '.tmp', '.bootstrap.js', '.npm-cli-bundle.json', '.edge-http-shim.cjs', 'npm'];
+const INTERNAL = ['.sync', '.home', '.tmp', '.thebird', '.bootstrap.js', '.npm-cli-bundle.json', '.edge-http-shim.cjs', 'npm'];
+const SESSION = '/workspace/.thebird/session';
+
+const sessionScript = (command) => [
+  `mkdir -p ${SESSION}`,
+  `cd "$(cat ${SESSION}/cwd 2>/dev/null || echo /workspace)"`,
+  `. ${SESSION}/env 2>/dev/null`,
+  `(exit "$(cat ${SESSION}/status 2>/dev/null || echo 0)")`,
+  command,
+  '__thebird_rc=$?',
+  `pwd > ${SESSION}/cwd`,
+  `export -p > ${SESSION}/env`,
+  `echo $__thebird_rc > ${SESSION}/status`,
+  'exit $__thebird_rc',
+].join('\n');
 
 const BOOT = [
   "const fs = require('fs');",
@@ -110,3 +124,5 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files }) => {
   const out = JSON.parse(await status.fs.readText(OUT));
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files };
 };
+
+export const runBashLine = ({ command, cwd, files }) => runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command)], cwd, files });
