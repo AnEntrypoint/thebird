@@ -1,7 +1,7 @@
 {
   "version": 1,
   "api": "THEBIRD_FEATURES",
-  "runtime": "txiki.js in the browser",
+  "runtime": "edge.js sandbox",
   "requests": [
     {
       "op": "register",
@@ -9,8 +9,8 @@
       "source": "fx",
       "spec": {
         "title": "fx-programmed feature",
-        "description": "Registered through the fx/txiki feature bridge and visible in a normal browser.",
-        "status": "txiki.js runtime bridge active",
+        "description": "Registered through the fx feature bridge and visible in a normal browser.",
+        "status": "fx feature bridge active",
         "body": [
           {
             "type": "p",

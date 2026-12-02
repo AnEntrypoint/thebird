@@ -25,7 +25,11 @@ export const applyFx = (patch) => {
   return globalThis.THEBIRD_FX;
 };
 
-export const restoreFx = () => applyFx({});
+export const restoreFx = () => {
+  const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
+  globalThis.THEBIRD_FX = { apiKey: '', model: '', gatewayChatUrl: '', ...current };
+  return applyFx({});
+};
 
 const STYLE = `
 #settings-toggle, #features-toggle { position: fixed; right: 8px; z-index: 20; font: 12px monospace; background: #1b1b1b; color: #ddd; border: 1px solid #444; padding: 3px 8px; cursor: pointer; }
@@ -84,6 +88,10 @@ export const mountSettings = (doc = document) => {
   featuresToggle.textContent = 'Features';
   const features = doc.getElementById('features');
   if (features) features.dataset.collapsed = '1';
+  const countCards = () => (features ? features.children.length : 0);
+  const showCount = () => { featuresToggle.textContent = `Features (${countCards()})`; };
+  showCount();
+  if (features) new MutationObserver(showCount).observe(features, { childList: true });
 
   toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; });
   cancel.addEventListener('click', () => { panel.hidden = true; });
