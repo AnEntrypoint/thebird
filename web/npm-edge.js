@@ -126,7 +126,7 @@ const exclusive = (work) => {
 
 export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
-  await startEdge();
+  await withDeadline(startEdge(), 60000, 'the edge engine (it keeps loading; retry shortly)');
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
   await ensureNpmOnce(status);

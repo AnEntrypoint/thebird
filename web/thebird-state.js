@@ -97,6 +97,10 @@ export function startThebirdState({ term, current, body = document.body }) {
     if (!isPushDue({ json, sent, sentAt, now })) return;
     sent = json;
     sentAt = now;
+    if (document.querySelector('meta[name="thebird-static"]')) {
+      stop();
+      return;
+    }
     serverReady().then(() => fetch(endpoint('state'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: json })).then((response) => {
       if (!response.ok) stop();
     }, stop);
