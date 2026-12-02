@@ -32,6 +32,9 @@ import { applyFeatureRequest, loadFeatureRequests } from './features-bridge.js';
 import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
+import { mountSettings, restoreFx } from './settings-panel.js';
+restoreFx();
+mountSettings(document);
 import { registerFxProgressStatus } from './fx-program-status.js';
 
 const params = new URLSearchParams(location.search);

@@ -11,27 +11,11 @@ import { connectPage, settlePage } from './npm-request.js';
 connectPage((message) => postMessage({ edge: message }));
 
 const WORKSPACE = '/workspace';
-const WORKSPACE_PACKAGE = { name: 'workspace', private: true, scripts: { host: 'node host.js' } };
-const hostScript = (origin) => `const ORIGIN = ${JSON.stringify(origin)};
-const NOT_REACHABLE = 'thebird host not reachable on this origin; the relay (npm start in the thebird repo) starts it';
-fetch(new URL('__thebird/registry', ORIGIN), { method: 'GET' })
-  .then((response) => {
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.json();
-  })
-  .then((reply) => {
-    console.log('thebird host up: ' + reply.servers.length + ' webservers');
-  })
-  .catch(() => {
-    console.log(NOT_REACHABLE);
-    tjs.exit(1);
-  });
-`;
+const WORKSPACE_PACKAGE = { name: 'workspace', private: true, scripts: {} };
 const seedWorkspace = (origin) => {
   if (existsSync(`${WORKSPACE}/package.json`)) return;
   mkdirSync(WORKSPACE, { recursive: true });
   writeFileSync(`${WORKSPACE}/package.json`, `${JSON.stringify(WORKSPACE_PACKAGE, null, 2)}\n`);
-  if (!existsSync(`${WORKSPACE}/host.js`)) writeFileSync(`${WORKSPACE}/host.js`, hostScript(origin));
 };
 const featureReplies = new Map();
 let nextFeatureId = 1;

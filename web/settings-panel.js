@@ -1,0 +1,105 @@
+const STORE = 'thebird.fx';
+const FIELDS = [
+  { name: 'apiKey', label: 'API key', type: 'password' },
+  { name: 'model', label: 'Model', type: 'text' },
+  { name: 'gatewayChatUrl', label: 'Gateway chat URL', type: 'url' },
+];
+
+const readStored = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORE) ?? '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+};
+
+export const maskKey = (key) => (typeof key === 'string' && key ? '\u2022'.repeat(Math.max(0, key.length - 4)) + key.slice(-4) : 'not set');
+
+export const applyFx = (patch) => {
+  const stored = { ...readStored(), ...patch };
+  for (const field of FIELDS) if (!stored[field.name]) delete stored[field.name];
+  localStorage.setItem(STORE, JSON.stringify(stored));
+  const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
+  globalThis.THEBIRD_FX = { ...current, ...Object.fromEntries(FIELDS.map((field) => [field.name, stored[field.name]])) };
+  return globalThis.THEBIRD_FX;
+};
+
+export const restoreFx = () => applyFx({});
+
+const STYLE = `
+#settings-toggle, #features-toggle { position: fixed; right: 8px; z-index: 20; font: 12px monospace; background: #1b1b1b; color: #ddd; border: 1px solid #444; padding: 3px 8px; cursor: pointer; }
+#settings-toggle { top: 8px; }
+#features-toggle { top: 36px; }
+#settings-panel { position: fixed; top: 64px; right: 8px; z-index: 20; display: grid; gap: 6px; padding: 10px; background: #111; color: #ddd; border: 1px solid #444; font: 12px monospace; width: 320px; }
+#settings-panel label { display: grid; gap: 2px; }
+#settings-panel input { font: inherit; background: #000; color: #eee; border: 1px solid #555; padding: 3px; }
+#settings-panel [data-role="status"] { color: #9c9; min-height: 1em; }
+#features[data-collapsed="1"] > * { display: none; }
+`;
+
+export const mountSettings = (doc = document) => {
+  const style = doc.createElement('style');
+  style.textContent = STYLE;
+  doc.head.append(style);
+
+  const stored = readStored();
+  const toggle = doc.createElement('button');
+  toggle.id = 'settings-toggle';
+  toggle.type = 'button';
+  toggle.textContent = 'Settings';
+
+  const panel = doc.createElement('form');
+  panel.id = 'settings-panel';
+  panel.autocomplete = 'off';
+  panel.hidden = true;
+  const inputs = {};
+  for (const field of FIELDS) {
+    const label = doc.createElement('label');
+    label.textContent = field.label;
+    const input = doc.createElement('input');
+    input.name = field.name;
+    input.type = field.type;
+    input.value = typeof stored[field.name] === 'string' ? stored[field.name] : '';
+    input.dataset.setting = field.name;
+    input.autocomplete = 'off';
+    label.append(input);
+    panel.append(label);
+    inputs[field.name] = input;
+  }
+  const status = doc.createElement('div');
+  status.dataset.role = 'status';
+  status.textContent = `API key: ${maskKey(stored.apiKey)}`;
+  const save = doc.createElement('button');
+  save.type = 'submit';
+  save.textContent = 'Save';
+  const cancel = doc.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Close';
+  panel.append(status, save, cancel);
+
+  const featuresToggle = doc.createElement('button');
+  featuresToggle.id = 'features-toggle';
+  featuresToggle.type = 'button';
+  featuresToggle.textContent = 'Features';
+  const features = doc.getElementById('features');
+  if (features) features.dataset.collapsed = '1';
+
+  toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+  cancel.addEventListener('click', () => { panel.hidden = true; });
+  featuresToggle.addEventListener('click', () => {
+    if (features) features.dataset.collapsed = features.dataset.collapsed === '1' ? '0' : '1';
+  });
+  panel.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const next = applyFx({ apiKey: inputs.apiKey.value.trim(), model: inputs.model.value.trim(), gatewayChatUrl: inputs.gatewayChatUrl.value.trim() });
+    status.textContent = `Saved. API key: ${maskKey(next.apiKey)}. The next fx call uses it.`;
+  });
+
+  doc.body.append(toggle, featuresToggle, panel);
+  globalThis.THEBIRD_SETTINGS = {
+    get: () => ({ apiKey: maskKey(globalThis.THEBIRD_FX?.apiKey), model: globalThis.THEBIRD_FX?.model ?? null, gatewayChatUrl: globalThis.THEBIRD_FX?.gatewayChatUrl ?? null }),
+    save: (patch) => applyFx(patch),
+  };
+  return { panel, status };
+};
