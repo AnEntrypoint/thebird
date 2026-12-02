@@ -4,7 +4,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { startNpmMirror } from '../npm-mirror.mjs';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -137,7 +137,13 @@ export const liveRun = async (names) => {
   return { ...live, model: verdict.model };
 };
 export let sharedProfile = null;
-export const profileDir = () => (sharedProfile ??= scratchDir('thebird-profile-shared-'));
+export const profileDir = () => {
+  if (!sharedProfile) {
+    sharedProfile = process.env.THEBIRD_WITNESS_PROFILE || join(root, '..', 'tmp', 'thebird', 'chrome-profile');
+    mkdirSync(sharedProfile, { recursive: true });
+  }
+  return sharedProfile;
+};
 export const DEFAULT_CONTEXT_GROUPS = new Set(['pip']);
 export let sharedBrowserStart = null;
 export const sharedBrowserFor = () => {

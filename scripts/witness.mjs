@@ -141,6 +141,7 @@ import './witness/groups/132-settings-panel.mjs';
 import './witness/groups/133-spawn-probe.mjs';
 import './witness/groups/134-workspace-npm-folder.mjs';
 import './witness/groups/135-shell-tools.mjs';
+import './witness/groups/136-edge-ready-time.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
