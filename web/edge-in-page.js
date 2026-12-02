@@ -75,6 +75,7 @@ const load = async () => {
   status.bytes.compressed = manifest.engine.bytes;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
+  status.decodedHit = Boolean(warmEngine);
   if (!warmEngine) await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
   const webc = warmEngine ?? decompress(compressed);
   if (!warmEngine) await writeDecoded(decodedCache, engineKey, webc);

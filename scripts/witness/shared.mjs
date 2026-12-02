@@ -144,7 +144,7 @@ export const profileDir = () => {
   }
   return sharedProfile;
 };
-export const DEFAULT_CONTEXT_GROUPS = new Set(['pip']);
+export const DEFAULT_CONTEXT_GROUPS = new Set(['pip', 'edge-ready-time']);
 export let sharedBrowserStart = null;
 export const sharedBrowserFor = () => {
   sharedBrowserStart ??= startBrowser({ chrome, profile: profileDir() });
