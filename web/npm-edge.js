@@ -1,3 +1,4 @@
+import { withDeadline } from './deadline.js';
 import { startEdge } from './edge-in-page.js';
 
 const BUNDLE = new URL('./vendor/npm-cli/bundle.json', import.meta.url).href;
@@ -118,7 +119,7 @@ let syncChain = Promise.resolve();
 let npmReady = null;
 
 const exclusive = (work) => {
-  const run = syncChain.then(work);
+  const run = syncChain.then(() => withDeadline(work(), 120000, 'the sandbox sync'));
   syncChain = run.catch(() => {});
   return run;
 };

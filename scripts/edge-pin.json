@@ -74,6 +74,18 @@
       "sha256": "912a0dc758d9cab47dfefb6de3f909a3d80a3551b1481eb87805ae7c77f095b2",
       "bytes": 2004551,
       "url": "https://cdn.wasmer.io/webcimages/912a0dc758d9cab47dfefb6de3f909a3d80a3551b1481eb87805ae7c77f095b2.webc"
+    },
+    {
+      "name": "wasmer wasmer/grep 3.12.0",
+      "sha256": "42a2dd5452990c94a51036cfb5eb9574899beccb5ce8f83f75995f7ac5e0e1ca",
+      "bytes": 364536,
+      "url": "https://cdn.wasmer.io/webcimages/42a2dd5452990c94a51036cfb5eb9574899beccb5ce8f83f75995f7ac5e0e1ca.webc"
+    },
+    {
+      "name": "wasmer wasmer/findutils 0.10.1 (find, xargs, locate, updatedb)",
+      "sha256": "4d775bd4d37f26e043a2c54e220c554a67bbe349000930f87c6bc81e4a91c1fb",
+      "bytes": 7093738,
+      "url": "https://cdn.wasmer.io/webcimages/4d775bd4d37f26e043a2c54e220c554a67bbe349000930f87c6bc81e4a91c1fb.webc"
     }
   ],
   "sharedBuild": {
