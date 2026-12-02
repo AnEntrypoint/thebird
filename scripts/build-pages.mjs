@@ -31,7 +31,7 @@ for (const name of ['fx-term.wasm', 'fx-core.wasm']) writeFileSync(join(out, 'we
     outfile: join(out, 'web', 'terminal.bundle.js'),
   });
   rmSync(join(out, 'package.json'));
-  writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('src="web/terminal.js"', 'src="web/terminal.bundle.js"'));
+  writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('src="web/terminal.js"', 'src="web/terminal.bundle.js"').replace('</head>', '<meta name="thebird-static" content="pages"></head>'));
   writeFileSync(join(out, '.nojekyll'), '');
   writeFileSync(join(out, 'sw.js'), `export const BUILD = '${new Date().toISOString()}';\nimport './web/package-sw.js';\n`);
   writeFileSync(join(out, 'web', 'features.json'), readFileSync(join(root, 'web', 'features.json')));
