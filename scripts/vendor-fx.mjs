@@ -36,6 +36,8 @@ const run = (command, args) => execFileSync(command, args, { cwd: fxRepo, stdio:
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export async function vendorFx() {
+  const prebuilt = process.env.FX_PREBUILT_DIR;
+  if (prebuilt) return vendorPrebuilt(prebuilt);
   const wasm = join(fxRepo, 'zig-out', 'bin', 'fx-core.wasm');
   if (!existsSync(wasm) || process.env.FX_REBUILD === '1') run(zig(), ['build', 'fx-core-wasm', '-Dwasm-surface=core']);
   if (!existsSync(wasm)) throw new Error(`fx-core.wasm is missing after the build: ${wasm}`);
@@ -50,6 +52,29 @@ export async function vendorFx() {
   const manifest = {
     generator: 'scripts/vendor-fx.mjs',
     source: process.env.FX_COMMIT ? `fx ${process.env.FX_COMMIT}` : 'local fx checkout',
+    sdkApiVersion: 2,
+    wasm: { name: 'fx-core.wasm', sha256: sha256(join(out, 'fx-core.wasm')) },
+    term: { name: 'fx-term.wasm', surface: 'term', sha256: sha256(join(out, 'fx-term.wasm')) },
+    modules: modules.map((name) => ({ name, sha256: sha256(join(out, name)) })),
+  };
+  writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  return { out, manifest };
+}
+
+function vendorPrebuilt(dir) {
+  const commit = process.env.FX_COMMIT;
+  if (!commit) throw new Error('FX_PREBUILT_DIR needs FX_COMMIT: the fx commit the wasm was built from');
+  const core = join(dir, 'fx-core.wasm');
+  const term = join(dir, 'fx-term.wasm');
+  for (const file of [core, term]) if (!existsSync(file)) throw new Error(`prebuilt fx is missing ${file}`);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  copyFileSync(core, join(out, 'fx-core.wasm'));
+  copyFileSync(term, join(out, 'fx-term.wasm'));
+  for (const name of modules) copyFileSync(join(fxRepo, 'sdk', name), join(out, name));
+  const manifest = {
+    generator: 'scripts/vendor-fx.mjs',
+    source: `fx ${commit}`,
     sdkApiVersion: 2,
     wasm: { name: 'fx-core.wasm', sha256: sha256(join(out, 'fx-core.wasm')) },
     term: { name: 'fx-term.wasm', surface: 'term', sha256: sha256(join(out, 'fx-term.wasm')) },
