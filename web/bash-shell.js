@@ -159,7 +159,6 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
           return { ok: true, exitCode: status, signal: null, output };
         }
         const result = await runForeground(text);
-        if (onOutput && result.output) onOutput(result.output, '');
         return result;
       } finally {
         running = false;
