@@ -19,7 +19,7 @@ group('npx-probe', async () => {
       await evaluate(RUN('semver', ['-y', 'semver', '1.2.3']));
       await settle("globalThis.__npx_semver !== null", 600000).catch(() => {});
       seen.semver = await evaluate('String(globalThis.__npx_semver)');
-      await evaluate("globalThis.__bins = null; THEBIRD_EDGE.run(['-e', \"const fs=require('fs');const p='/.thebird/runtime/home/.npm/_npx';const out=[];try{for(const d of fs.readdirSync(p)){out.push(d);try{out.push(fs.readdirSync(p+'/'+d+'/node_modules/.bin'))}catch(e){out.push('nobin '+e.message)}}}catch(e){out.push('none '+e.message)}console.log(JSON.stringify(out))\"], { cwd: '/workspace/probe', env: { HOME: '/.thebird/runtime/home', TMPDIR: '/.thebird/runtime/tmp' } }).then((r) => { globalThis.__bins = r.stdout + r.stderr; });");
+      await evaluate("globalThis.__bins = null; THEBIRD_EDGE.run(['-e', \"const fs=require('fs');const p='/workspace/.thebird/runtime/home/.npm/_npx';const out=[];try{for(const d of fs.readdirSync(p)){out.push(d);try{out.push(fs.readdirSync(p+'/'+d+'/node_modules/.bin'))}catch(e){out.push('nobin '+e.message)}}}catch(e){out.push('none '+e.message)}console.log(JSON.stringify(out))\"], { cwd: '/workspace/probe', env: { HOME: '/workspace/.thebird/runtime/home', TMPDIR: '/workspace/.thebird/runtime/tmp' } }).then((r) => { globalThis.__bins = r.stdout + r.stderr; });");
       await settle('globalThis.__bins !== null', 120000).catch(() => {});
       seen.bins = await evaluate('String(globalThis.__bins)');
     },
