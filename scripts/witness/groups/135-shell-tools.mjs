@@ -32,7 +32,7 @@ group('shell-tools', async () => {
         await press('Enter');
         await type('echo ' + marker(step.name) + '-$?');
         await press('Enter');
-        await settle("globalThis.thebird.text().split('\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 900000).catch(() => {});
+        await settle("globalThis.thebird.text().split('\n').some((line) => line.startsWith('" + marker(step.name) + "-'))", 180000).catch(() => {});
       }
       seen.text = await evaluate('globalThis.thebird.text()');
     },
@@ -47,4 +47,4 @@ group('shell-tools', async () => {
     check('shell tool ' + step.name + ' runs in the sandbox and prints its result', exit === '0' && new RegExp(step.pattern, 'm').test(body), JSON.stringify({ exit, body: body.slice(-300) }));
     if (at >= 0) previous = at;
   }
-});
+}, { deadlineMs: 1800000 });

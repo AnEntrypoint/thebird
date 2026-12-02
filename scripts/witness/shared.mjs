@@ -9,7 +9,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startRelay } from '../../src/relay.js';
-import { closeBrowserTree, closeBrowserTrees, runTerminal, startBrowser, withTimeout } from '../browser-driver.mjs';
+import { closeBrowserTree, closeBrowserTrees, currentWait, runTerminal, startBrowser, takeMissedWaits, withTimeout } from '../browser-driver.mjs';
 import { vendorFx } from '../vendor-fx.mjs';
 import { vendorFloosie } from '../vendor-floosie.mjs';
 import { buildPages } from '../build-pages.mjs';
@@ -58,7 +58,7 @@ export const scratchDir = (prefix) => {
 process.on('exit', () => { for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true }); });
 export const sharedPages = () => shared('pages', () => buildPages(scratchDir('thebird-site-')));
 export const current = () => scope.getStore();
-export const group = (name, run) => groups.push({ name, run, source: run.toString(), browser: /\b(terminal|runAt)\(/.test(run.toString()), heavy: /python3|\bpip\b|pyodide/.test(run.toString()) });
+export const group = (name, run, options = {}) => groups.push({ name, run, deadlineMs: options.deadlineMs ?? GROUP_BUDGET_MS, source: run.toString(), browser: /\b(terminal|runAt)\(/.test(run.toString()), heavy: /python3|\bpip\b|pyodide/.test(run.toString()) });
 export let heavyTail = Promise.resolve();
 export const runHeavy = (entry) => {
   const next = heavyTail.then(() => runGroup(entry));
@@ -226,9 +226,9 @@ export async function serveThenStop({ script, args, port, path = '/', signal = '
 }
 
 export const loadAverage = () => Number(readFileSync('/proc/loadavg', 'utf8').split(' ')[0]);
-export const within = (promise, ms, name) => {
+export const within = (promise, ms, name, describe = () => '') => {
   let timer;
-  return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`${name} exceeded its ${ms} ms budget`)), ms); })]).finally(() => clearTimeout(timer));
+  return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`${name} exceeded its ${ms} ms budget while waiting for: ${describe()}`)), ms); })]).finally(() => clearTimeout(timer));
 };
 
 export async function runGroup(entry) {
@@ -237,11 +237,15 @@ export async function runGroup(entry) {
   const loadBefore = loadAverage();
   console.log(`START ${entry.name}${entry.heavy ? ' (heavy)' : ''} load ${loadBefore}`);
   try {
-    await within(scope.run(context, entry.run), GROUP_BUDGET_MS, entry.name);
+    await within(scope.run(context, entry.run), entry.deadlineMs ?? GROUP_BUDGET_MS, entry.name, currentWait);
   } catch (error) {
     context.results.push({ name: `${entry.name} raised an error`, ok: false });
     console.log(`FAIL ${entry.name} raised an error: ${error.message}`);
   } finally {
+    for (const missed of takeMissedWaits()) {
+      context.results.push({ name: `${entry.name} missed a wait: ${missed}`, ok: false });
+      console.log(`FAIL ${entry.name} missed a wait: ${missed}`);
+    }
     await disposeContext(context);
   }
   const seconds = (performance.now() - started) / 1000;

@@ -286,14 +286,30 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
   }
 }
 
+let waiting = null;
+const missedWaits = [];
+
+export const currentWait = () => (waiting ? `${waiting.expression} (for ${Math.round((performance.now() - waiting.since) / 1000)} s)` : 'no page wait in progress');
+
+export const takeMissedWaits = () => missedWaits.splice(0);
+
 function driverFor({ evaluate, press, type, note, pause, limit }) {
   const waitFor = async (expression, wait = limit) => {
-    const deadline = performance.now() + wait;
-    while (!(await evaluate(expression))) {
-      if (performance.now() > deadline) throw new Error('timed out waiting for: ' + expression);
-      await pause();
+    const since = performance.now();
+    const deadline = since + wait;
+    waiting = { expression: expression.slice(0, 160), since };
+    try {
+      while (!(await evaluate(expression))) {
+        if (performance.now() > deadline) throw new Error(`timed out after ${Math.round(wait / 1000)} s waiting for: ${expression.slice(0, 160)}`);
+        await pause();
+      }
+    } finally {
+      waiting = null;
     }
   };
-  const settle = (expression, wait = 60000) => waitFor(expression, wait).then(() => true, () => false);
+  const settle = (expression, wait = 60000) => waitFor(expression, wait).then(() => true, (error) => {
+    missedWaits.push(error.message);
+    return false;
+  });
   return { evaluate, waitFor, settle, press, type, note, pause };
 }
