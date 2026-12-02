@@ -47,7 +47,7 @@ export const shared = (name, make) => {
   if (!services.has(name)) services.set(name, make());
   return services.get(name);
 };
-export const getRelay = () => shared('relay', () => startRelay({ port: 0 }));
+export const getRelay = () => shared('relay', () => startRelay({ port: Number(process.env.THEBIRD_WITNESS_RELAY_PORT ?? 0) }));
 export const getMirror = () => shared('npm-mirror', () => startNpmMirror());
 export const scratchDirs = new Set();
 export const scratchDir = (prefix) => {
