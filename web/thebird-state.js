@@ -101,9 +101,11 @@ export function startThebirdState({ term, current, body = document.body }) {
       stop();
       return;
     }
+    if (globalThis.__thebirdStatePosting) return;
+    globalThis.__thebirdStatePosting = true;
     serverReady().then(() => fetch(endpoint('state'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: json })).then((response) => {
       if (!response.ok) stop();
-    }, stop);
+    }, stop).finally(() => { globalThis.__thebirdStatePosting = false; });
   };
 
   const showFxStatus = (status) => {

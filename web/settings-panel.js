@@ -33,9 +33,9 @@ export const restoreFx = () => {
 
 const STYLE = `
 #settings-toggle, #features-toggle { position: fixed; right: 8px; z-index: 20; font: 12px monospace; background: #1b1b1b; color: #ddd; border: 1px solid #444; padding: 3px 8px; cursor: pointer; }
-#settings-toggle { top: 8px; }
-#features-toggle { top: 36px; }
-#settings-panel { position: fixed; top: 64px; right: 8px; z-index: 20; display: grid; gap: 6px; padding: 10px; background: #111; color: #ddd; border: 1px solid #444; font: 12px monospace; width: 320px; }
+#settings-toggle { bottom: 40px; }
+#features-toggle { bottom: 8px; }
+#settings-panel { position: fixed; bottom: 72px; right: 8px; z-index: 20; display: grid; gap: 6px; padding: 10px; background: #111; color: #ddd; border: 1px solid #444; font: 12px monospace; width: 320px; }
 #settings-panel label { display: grid; gap: 2px; }
 #settings-panel input { font: inherit; background: #000; color: #eee; border: 1px solid #555; padding: 3px; }
 #settings-panel [data-role="status"] { color: #9c9; min-height: 1em; }
