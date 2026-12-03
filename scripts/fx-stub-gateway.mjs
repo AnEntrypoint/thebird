@@ -100,7 +100,7 @@ export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
       }
       const plan = streamPlan(request);
       res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream' });
-      const record = { prompt, events: plan.events.length, written: 0, closedEarly: false, startedAt: Date.now(), ms: 0 };
+      const record = { prompt, tools: (request.tools ?? []).map((tool) => tool?.name ?? tool?.function?.name), events: plan.events.length, written: 0, closedEarly: false, startedAt: Date.now(), ms: 0 };
       streams.push(record);
       let finished = false;
       res.on('close', () => { record.ms = Date.now() - record.startedAt; if (!finished) record.closedEarly = true; });

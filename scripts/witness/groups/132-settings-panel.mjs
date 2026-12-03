@@ -21,5 +21,5 @@ group('settings-panel', async () => {
   check('startup shows no alerts and leaves the settings panel closed and the feature cards collapsed', startup?.panelHidden === true && startup?.featuresCollapsed === '1' && startup?.alerts === 0, JSON.stringify(startup));
   check('saving applies the key and model to the next fx call without a reload', saved?.key === 'sk-witness-abcd1234' && saved?.model === 'witness-model', JSON.stringify(saved));
   check('the key is masked in the panel and stored locally', saved?.masked?.endsWith('1234') === true && !saved?.masked?.includes('sk-') && saved?.masked?.startsWith(MASK_MARK) === true && saved?.storedKey === true && saved?.inputType === 'password', JSON.stringify(saved));
-  check('clearing the key keeps the model', cleared?.key === null && cleared?.model === 'witness-model', JSON.stringify(cleared));
+  check('clearing the key keeps the model', cleared?.key === '' && cleared?.model === 'witness-model', JSON.stringify(cleared));
 });
