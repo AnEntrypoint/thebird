@@ -2,7 +2,7 @@ import { fxTuiStatus, onFxTuiStatus } from './fx-tui.js';
 import { isPushDue } from './state-push.js';
 import { endpoint, serverReady } from './thebird-base.js';
 
-const PUSH_INTERVAL_MS = 500;
+const PUSH_INTERVAL_MS = 2000;
 const FX_CARD_ID = 'fx-status';
 
 export function observeRuns(client, now = () => Date.now()) {
