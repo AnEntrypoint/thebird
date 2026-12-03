@@ -36,7 +36,7 @@ group('fx-live-dashboard', async () => {
       await sleep(2000);
       seen.text = await evaluate('globalThis.thebird.text()');
       seen.toolRowCount = await evaluate("globalThis.thebird.text().split('\\n').filter((l) => /run_code|tool call/i.test(l)).length");
-      seen.gateway = await evaluate('JSON.stringify(window.__gw ?? [])');
+      seen.gateway = await evaluate('JSON.stringify({ gw: window.__gw ?? [], failures: globalThis.THEBIRD_FX_GATEWAY_FAILURES ?? [], responses: globalThis.THEBIRD_FX_GATEWAY_RESPONSES ?? [] })');
       seen.file = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { try { return fs.readFileSync('/workspace/_dashboard/index.html', 'utf8'); } catch (e) { return 'MISSING: ' + e.message; } }).catch((e) => 'IMPORT: ' + e.message)");
     },
   });

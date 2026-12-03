@@ -38,17 +38,23 @@ const redact = (text, apiKey) => (apiKey ? text.split(apiKey).join('[key]') : te
 
 export const recordingFetch = (inner, apiKey) => {
   const failures = [];
+  const record = (entry) => {
+    failures.push(entry);
+    globalThis.THEBIRD_FX_GATEWAY_FAILURES = [...(globalThis.THEBIRD_FX_GATEWAY_FAILURES ?? []), entry];
+    console.error('[fx gateway]', JSON.stringify(entry));
+  };
   const fetchRecorded = async (url, init) => {
     let response;
     try {
       response = await inner(url, init);
     } catch (error) {
-      failures.push({ status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
+      record({ url: redact(String(url), apiKey), status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
       throw error;
     }
+    globalThis.THEBIRD_FX_GATEWAY_RESPONSES = [...(globalThis.THEBIRD_FX_GATEWAY_RESPONSES ?? []), { url: redact(String(url), apiKey), status: response.status }];
     if (!response.ok) {
       const text = await response.clone().text().catch(() => '');
-      failures.push({ status: response.status, body: redact(text, apiKey).slice(0, 400) });
+      record({ url: redact(String(url), apiKey), status: response.status, body: redact(text, apiKey).slice(0, 400) });
     }
     return response;
   };
