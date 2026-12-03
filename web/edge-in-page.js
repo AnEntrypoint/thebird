@@ -184,6 +184,25 @@ const engine = {
   spawn: (argv, options) => status.spawn(argv, options),
 };
 
-export const edgeBridge = createEdgeBridge(engine);
+const bridge = createEdgeBridge(engine);
+const runBridged = bridge.run;
+bridge.run = async (requestText) => {
+  try {
+    return await runBridged(requestText);
+  } catch (error) {
+    const detail = {
+      message: String(error?.message ?? error),
+      stack: String(error?.stack ?? '').split('\n').slice(0, 4).join(' | '),
+      crossOriginIsolated: globalThis.crossOriginIsolated === true,
+      sharedArrayBuffer: typeof SharedArrayBuffer,
+      engineState: status.state,
+      engineError: status.error ?? null,
+    };
+    globalThis.THEBIRD_EDGE_RUN_FAILURE = detail;
+    console.error('[edge run failure]', JSON.stringify(detail));
+    throw error;
+  }
+};
+export const edgeBridge = bridge;
 
 globalThis.THEBIRD_EDGE = status;
