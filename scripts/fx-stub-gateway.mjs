@@ -68,6 +68,7 @@ export function streamPlan({ prompt, tools = [] }) {
 export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
   const seen = [];
   const streams = [];
+  const requestLog = [];
   const server = createServer((req, res) => {
     if (req.method === 'OPTIONS') {
       res.writeHead(204, CORS);
@@ -89,6 +90,7 @@ export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
         request = {};
       }
       const prompt = lastUserText(request.prompt);
+      requestLog.push({ method: req.method, url: req.url, authorized, streaming, auth: (req.headers.authorization ?? '').slice(0, 14) });
       seen.push({ streaming, authorized, prompt, roles: (Array.isArray(request.prompt) ? request.prompt : []).map((item) => item?.role), tools: (request.tools ?? []).map((tool) => tool?.name) });
       if (!authorized) {
         res.writeHead(401, { ...CORS, 'content-type': 'application/json' });
@@ -122,6 +124,7 @@ export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
       url: `http://${host}:${server.address().port}/v4/ai/language-model`,
       seen,
       streams,
+      requestLog,
       close: () => new Promise((done) => server.close(done)),
     }));
   });

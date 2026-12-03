@@ -18,6 +18,7 @@ group('fx-live-dashboard', async () => {
     timeoutMs: 600000,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
+      await evaluate("(() => { window.__gw = []; const f = globalThis.fetch.bind(globalThis); globalThis.fetch = async (input, init) => { const url = String(typeof input === 'string' ? input : input.url); const r = await f(input, init); if (url.includes('/chat/completions')) { const clone = r.clone(); clone.text().then((t) => __gw.push({ status: r.status, body: t.slice(0, 600) })); } return r; }; return true; })()");
       seen.keyApplied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify(settings) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type('fx ask "' + PROMPT + '"');
       await press('Enter');
@@ -35,12 +36,14 @@ group('fx-live-dashboard', async () => {
       await sleep(2000);
       seen.text = await evaluate('globalThis.thebird.text()');
       seen.toolRowCount = await evaluate("globalThis.thebird.text().split('\\n').filter((l) => /run_code|tool call/i.test(l)).length");
+      seen.gateway = await evaluate('JSON.stringify(window.__gw ?? [])');
       seen.file = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { try { return fs.readFileSync('/workspace/_dashboard/index.html', 'utf8'); } catch (e) { return 'MISSING: ' + e.message; } }).catch((e) => 'IMPORT: ' + e.message)");
     },
   });
-  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey };
+  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800) };
   check('the test key reached fx (the terminal does not ask for window.THEBIRD_FX.apiKey)', seen.keyApplied === true && seen.needsKey === false, JSON.stringify(rows));
-  check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-400) }));
+  check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
+  seen.gw = await Promise.resolve(seen.gw ?? null);
   check('a run_code tool row appears in the turn', seen.replied === true && seen.toolRowCount > 0, JSON.stringify({ rows }));
   check('/workspace/_dashboard/index.html contains the LIVE-CHECK line', String(seen.file ?? '').includes('LIVE-CHECK'), 'file content: ' + String(seen.file ?? '').slice(0, 400));
 });

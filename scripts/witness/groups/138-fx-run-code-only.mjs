@@ -7,6 +7,7 @@ group('fx-run-code-only', async () => {
   const relay = await getRelay();
   const stub = await startFxStubGateway();
   const fxInit = 'window.THEBIRD_FX = ' + JSON.stringify({ apiKey: FX_STUB_KEY, model: 'thebird-stub', gatewayChatUrl: stub.url }) + ';';
+  if (!fxInit.includes(stub.url)) throw new Error('the stub gateway URL is not in the page config');
   const seen = {};
   await runAt(relay.url + '?edge=1', {
     label: 'fx-run-code-only',
@@ -21,5 +22,5 @@ group('fx-run-code-only', async () => {
     },
   });
   const advertised = stub.streams[0]?.tools ?? null;
-  check('fx advertises only run_code to the model, with the thebird tools as verbs inside it', JSON.stringify(advertised) === '["run_code"]', JSON.stringify({ requests: seen.requests, advertised }));
+  check('fx advertises only run_code to the model, with the thebird tools as verbs inside it', JSON.stringify(advertised) === '["run_code"]', JSON.stringify({ requests: seen.requests, advertised, requestLog: stub.requestLog.slice(-5) }));
 });
