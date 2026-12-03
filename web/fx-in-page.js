@@ -4,7 +4,7 @@ import { requestTakeover } from './takeover.js';
 import { edgeBridge } from './edge-in-page.js';
 import { PAGE_HOST_TOOLS, createPageHostTools } from './fx-host-tools.js';
 import { THEBIRD_FX_SYSTEM_PROMPT, fxPromptFor } from './fx-capabilities.js';
-import { DEFAULT_MODEL, providerOf } from './fx-provider.js';
+import { DEFAULT_MODEL, providerFetch, providerOf, recordingFetch, withGatewayFailure } from './fx-provider.js';
 
 const WASM_URL = new URL('./vendor/fx/fx-core.wasm', import.meta.url).href;
 const MANIFEST_URL = new URL('./vendor/fx/manifest.json', import.meta.url).href;
@@ -50,9 +50,11 @@ const ask = async (argv, signal, exec) => {
   if (!supportsJspi()) throw new Error('fx needs WebAssembly JSPI: open thebird in Chrome or Edge 137+');
   const options = config();
   const provider = providerOf(options);
+  const transport = recordingFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), options.apiKey);
   const engine = await createFxEngine({
     wasm: WASM_URL,
     edge: edgeBridge,
+    fetch: transport.fetch,
     ...(provider ? customEngine({ ...options, provider }) : gatewayEngine(options)),
     model: options.model ?? DEFAULT_MODEL,
     tools: askTools(exec),
@@ -66,7 +68,7 @@ const ask = async (argv, signal, exec) => {
   signal.addEventListener('abort', onAbort, { once: true });
   try {
     return await Promise.race([
-      textOf(engine.prompt(fxPromptFor(prompt))),
+      textOf(engine.prompt(fxPromptFor(prompt))).catch((error) => { throw withGatewayFailure(error, transport.failures); }),
       new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })),
     ]);
   } catch (error) {

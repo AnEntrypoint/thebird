@@ -65,6 +65,27 @@ export function streamPlan({ prompt, tools = [] }) {
   };
 }
 
+function openaiChat(req, res, requestLog) {
+  let body = '';
+  req.on('data', (chunk) => { body += chunk; });
+  req.on('end', () => {
+    const authorized = req.headers.authorization === `Bearer ${FX_STUB_KEY}`;
+    let request = {};
+    try { request = JSON.parse(body); } catch { request = {}; }
+    const tools = (request.tools ?? []).map((tool) => tool?.function?.name ?? tool?.name);
+    requestLog.push({ method: req.method, url: req.url, authorized, streaming: request.stream === true, tools, model: request.model ?? null, auth: (req.headers.authorization ?? '').slice(0, 14) });
+    if (!authorized) {
+      res.writeHead(401, { ...CORS, 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: { message: 'invalid api key' } }));
+    }
+    const chunk = (delta, finish) => `data: ${JSON.stringify({ id: 'stub', object: 'chat.completion.chunk', created: 0, model: request.model ?? 'stub', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+    res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream' });
+    res.write(chunk({ role: 'assistant', content: 'stub provider answer' }, null));
+    res.write(chunk({}, 'stop'));
+    res.end('data: [DONE]\n\n');
+  });
+}
+
 export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
   const seen = [];
   const streams = [];
@@ -74,6 +95,7 @@ export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
       res.writeHead(204, CORS);
       return res.end();
     }
+    if (req.method === 'POST' && req.url === '/openai/v1/chat/completions') return openaiChat(req, res, requestLog);
     if (req.method !== 'POST' || req.url !== '/v4/ai/language-model') {
       res.writeHead(404, { ...CORS, 'content-type': 'application/json' });
       return res.end(JSON.stringify({ error: { message: 'unknown endpoint' } }));
@@ -122,6 +144,7 @@ export function startFxStubGateway({ port = 0, host = '127.0.0.1' } = {}) {
     server.once('error', fail);
     server.listen(port, host, () => ok({
       url: `http://${host}:${server.address().port}/v4/ai/language-model`,
+      providerUrl: `http://${host}:${server.address().port}/openai/v1/chat/completions`,
       seen,
       streams,
       requestLog,

@@ -33,3 +33,30 @@ export const providerFetch = (provider, apiKey) => (url, init = {}) => {
   headers.set('authorization', `Bearer ${apiKey}`);
   return fetch(url, { ...init, headers });
 };
+
+const redact = (text, apiKey) => (apiKey ? text.split(apiKey).join('[key]') : text);
+
+export const recordingFetch = (inner, apiKey) => {
+  const failures = [];
+  const fetchRecorded = async (url, init) => {
+    let response;
+    try {
+      response = await inner(url, init);
+    } catch (error) {
+      failures.push({ status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
+      throw error;
+    }
+    if (!response.ok) {
+      const text = await response.clone().text().catch(() => '');
+      failures.push({ status: response.status, body: redact(text, apiKey).slice(0, 400) });
+    }
+    return response;
+  };
+  return { fetch: fetchRecorded, failures };
+};
+
+export const withGatewayFailure = (error, failures) => {
+  const failure = failures.at(-1);
+  if (!failure) return error;
+  return new Error(`${error.message}: gateway ${failure.status} ${failure.body}`, { cause: error });
+};
