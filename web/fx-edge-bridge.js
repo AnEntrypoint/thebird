@@ -4,7 +4,13 @@ export const DRIVER_PATH = '/.thebird/edge/driver.cjs';
 const RUN_DIR = '/.thebird/edge';
 const DEFAULT_BUDGET_MS = 900000;
 const BACKSTOP_MS = 5000;
-const SAFE_RUN_ID = /^[A-Za-z0-9_-]{1,96}$/;
+export const runDirName = (runId) => {
+  const text = String(runId ?? '');
+  if (/^[A-Za-z0-9_-]{1,96}$/.test(text)) return text;
+  let hash = 5381;
+  for (const char of text) hash = ((hash * 33) ^ char.codePointAt(0)) >>> 0;
+  return `${text.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) || 'run'}-${hash.toString(16)}`;
+};
 
 const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const fs = require('fs');
@@ -104,9 +110,8 @@ export function createEdgeBridge(engine) {
     available: () => (engine.enabled() ? 1 : 0),
     async run(requestText) {
       const request = JSON.parse(requestText);
-      if (!SAFE_RUN_ID.test(String(request.runId))) throw new Error('fx run id is not a path-safe name');
       await engine.ready();
-      const dir = `${RUN_DIR}/${request.runId}`;
+      const dir = `${RUN_DIR}/${runDirName(request.runId)}`;
       await engine.fs.mkdir(dir, { recursive: true });
       await engine.fs.writeText(DRIVER_PATH, DRIVER_SOURCE);
       await engine.fs.writeText(`${dir}/request.json`, requestText);

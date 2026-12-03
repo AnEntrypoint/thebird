@@ -21,7 +21,7 @@ const observe = async (label, url, config, prompt = 'fx ask "say hi"') => {
       while (Date.now() - started < REPLY_S * 1000) {
         const screen = await evaluate("globalThis.thebird.text()");
         const tail = screen.split(prompt.slice(0, 20))[1] ?? '';
-        if (/ModelError|HostStreamFailed|HTTP \d{3}|stub provider answer|Hi!|ready to help/.test(tail)) { seen.outcome = 'settled'; break; }
+        if (tail.trim().length > 0 && /ModelError|HostStreamFailed|HTTP \d{3}|stub provider answer|Hi!|ready to help|^\s*done\s*$|run_code|not currently available/m.test(tail)) { seen.outcome = 'settled'; break; }
         await sleep(3000);
       }
       seen.waitedS = Math.round((Date.now() - started) / 1000);

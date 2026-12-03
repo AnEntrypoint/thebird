@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createEdgeBridge } from '../web/fx-edge-bridge.js';
+import { createEdgeBridge, runDirName } from '../web/fx-edge-bridge.js';
 
 const scratchRoot = join(process.cwd(), '.thebird', 'bridge-test');
 mkdirSync(scratchRoot, { recursive: true });
@@ -126,8 +126,36 @@ test('availability is 1 when the engine is enabled', async () => {
   }
 });
 
-test('a run id that is not a plain name is refused before any file is written', async () => {
+test('a run id that is not a plain name runs inside the run directory, never outside it', { timeout: 30000 }, async () => {
+  const fake = fakeEngine();
+  const made = [];
+  const mkdir = fake.engine.fs.mkdir;
+  fake.engine.fs.mkdir = async (path, options) => { made.push(path); return mkdir(path, options); };
+  const bridge = createEdgeBridge(fake.engine);
+  bridge.attachVerbs(async () => '{}');
+  try {
+    const report = JSON.parse(await bridge.run(request('../escape', 'return 1;')));
+    assert.equal(report.error, null);
+    const runDir = made.find((path) => path !== '/.thebird/edge' && path.startsWith('/.thebird/edge/'));
+    assert.ok(runDir, 'a run directory was created');
+    assert.equal(runDir, '/.thebird/edge/' + runDirName('../escape'));
+    assert.ok(!runDir.includes('..'));
+  } finally {
+    fake.close();
+  }
+});
+
+test('a run id outside the old path-safe pattern still runs a real body', { timeout: 30000 }, async () => {
   await withBridge(null, async (bridge) => {
-    await assert.rejects(bridge.run(request('../escape', 'return 1;')), /path-safe/);
+    const report = JSON.parse(await bridge.run(request('fx:turn/1.run 7', 'return 6 * 7;')));
+    assert.equal(report.error, null);
+    assert.equal(report.value, '42');
   });
+});
+
+test('distinct unsafe run ids map to distinct safe directory names', () => {
+  const names = ['fx:turn/1', 'fx:turn_1', 'fx:turn/1.', 'fx turn 1'].map(runDirName);
+  for (const name of names) assert.match(name, /^[A-Za-z0-9_-]{1,96}$/);
+  assert.equal(new Set(names).size, names.length);
+  assert.equal(runDirName('ok_1'), 'ok_1');
 });
