@@ -26,11 +26,13 @@ group('fx-live-dashboard', async () => {
       const started = Date.now();
       seen.replied = false;
       seen.needsKey = false;
-      while (!seen.replied && !seen.needsKey && Date.now() - started < REPLY_DEADLINE_S * 1000) {
+      while (!seen.replied && !seen.needsKey && !seen.modelError && Date.now() - started < REPLY_DEADLINE_S * 1000) {
         const snapshot = await evaluate("JSON.stringify({ text: globalThis.thebird.text(), ask: globalThis.thebird.text().split('\\n').some((line, index, all) => /^done\\s*$/.test(line) && index > all.findIndex((l) => l.includes('fx ask '))) })");
         const parsed = JSON.parse(snapshot);
         seen.replied = parsed.ask;
         seen.needsKey = parsed.text.includes(NEEDS_KEY);
+        seen.modelError = /^ModelError\s*$/m.test(parsed.text.split('\n').slice(-6).join('\n'));
+        if (seen.modelError) break;
         if (!seen.replied && !seen.needsKey) await sleep(2000);
       }
       seen.waitedS = Math.round((Date.now() - started) / 1000);
