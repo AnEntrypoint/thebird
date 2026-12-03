@@ -146,6 +146,7 @@ import './witness/groups/137-startup-quiet.mjs';
 import './witness/groups/138-fx-run-code-only.mjs';
 import './witness/groups/139-fx-live-dashboard.mjs';
 import './witness/groups/140-fx-provider-route.mjs';
+import './witness/groups/141-fx-observe.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
