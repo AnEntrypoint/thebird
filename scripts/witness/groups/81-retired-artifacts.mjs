@@ -20,7 +20,7 @@ import { COLD_START_MS, DEFAULT_CONTEXT_GROUPS, FX_TUI_TOOLS, GRAPHEMES, GROUP_B
 group('retired-artifacts', async () => {
 const builtinsSource = readFileSync(join(root, 'web', 'builtins.js'), 'utf8');
 const sqliteRetired = !existsSync(join(root, 'web', 'sqlite-in-page.js')) && builtinsSource.includes('sqliteBuiltin');
-check('sqlite3 is served by the edge engine, and web/sqlite-in-page.js is retired', sqliteRetired, existsSync(join(root, 'web', 'sqlite-in-page.js')) ? 'web/sqlite-in-page.js is still present' : 'builtins.js does not route sqlite3 through sqliteBuiltin');
+check('sqlite3 is served by the edge engine, and web/sqlite-in-page.js is retired', sqliteRetired, existsSync(join(root, 'web', 'sqlite-in-page.js')) ? 'web/sqlite-in-page.js is still present' : sqliteRetired ? 'builtins.js routes sqlite3 through sqliteBuiltin' : 'builtins.js does not route sqlite3 through sqliteBuiltin');
 const qjsRetired = !existsSync(join(root, 'web', 'quickjs-in-page.js')) && !existsSync(join(root, 'web', 'vendor', 'quickjs')) && builtinsSource.includes('qjsBuiltin');
-check('qjs is served by the edge engine, and the quickjs-ng wasm and its build are retired', qjsRetired, existsSync(join(root, 'web', 'quickjs-in-page.js')) ? 'web/quickjs-in-page.js is still present' : existsSync(join(root, 'web', 'vendor', 'quickjs')) ? 'web/vendor/quickjs is still present' : 'builtins.js does not route qjs through qjsBuiltin');
+check('qjs is served by the edge engine, and the quickjs-ng wasm and its build are retired', qjsRetired, existsSync(join(root, 'web', 'quickjs-in-page.js')) ? 'web/quickjs-in-page.js is still present' : existsSync(join(root, 'web', 'vendor', 'quickjs')) ? 'web/vendor/quickjs is still present' : qjsRetired ? 'builtins.js routes qjs through qjsBuiltin' : 'builtins.js does not route qjs through qjsBuiltin');
 });
