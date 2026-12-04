@@ -23,7 +23,6 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   globalThis.require = require;
   globalThis.fs = fs;
   globalThis.util = util;
-  globalThis.__nodeImport = (specifier) => Promise.resolve(require(String(specifier)));
   const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const logs = [];
   const capture = (...values) => {
@@ -35,51 +34,19 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   console.error = capture;
   console.debug = capture;
   const emit = (frame, payload) => { const bytes = Buffer.from(frame + JSON.stringify(payload) + '\n'); let offset = 0; while (offset < bytes.length) { try { offset += fs.writeSync(1, bytes, offset); } catch (error) { if (error.code !== 'EAGAIN') throw error; } } };
-  const replies = new Map();
   let nextId = 1;
-  let inbox = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (chunk) => {
-    inbox += chunk;
-    for (let end = inbox.indexOf('\n'); end >= 0; end = inbox.indexOf('\n')) {
-      const reply = JSON.parse(inbox.slice(0, end));
-      inbox = inbox.slice(end + 1);
-      const resolve = replies.get(reply.id);
-      replies.delete(reply.id);
-      if (resolve) resolve(reply.result);
-    }
-  });
-  const builtinShim = (name) => {
-    const dir = '/workspace/.thebird/edge/builtins';
-    fs.mkdirSync(dir, { recursive: true });
-    const file = dir + '/' + name.replace(/[^A-Za-z0-9_-]/g, '_') + '.cjs';
-    fs.writeFileSync(file, 'module.exports = require(' + JSON.stringify('node:' + name) + ');\n');
-    return file;
-  };
-  const resolveReply = (text) => {
-    const lines = text.split('\n');
-    const mode = lines[0];
-    const base = lines[1] ?? '';
-    const specifier = lines.slice(2).join('\n');
-    const bare = specifier.replace(/^node:/, '');
-    if (require('module').isBuiltin(specifier)) return builtinShim(bare);
-    const from = base.startsWith('file://') ? require('url').fileURLToPath(base) : base;
-    try {
-      return require('module').createRequire(from || fx.root + '/(require)').resolve(specifier);
-    } catch (error) {
-      return "!Cannot find module '" + specifier + "' imported from " + base + (mode ? '' : '');
+  const sleepBriefly = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  const unusedAwaitVerbReply = (replyPath) => {
+    for (;;) {
+      if (fs.existsSync(replyPath)) {
+        const text = fs.readFileSync(replyPath, 'utf8');
+        fs.unlinkSync(replyPath);
+        return JSON.parse(text).result;
+      }
+      sleepBriefly();
     }
   };
-  const readReply = (args) => {
-    let path = '';
-    try { path = JSON.parse(args).path; } catch { return JSON.stringify({ ok: false, missing: true }); }
-    const absolute = String(path).startsWith('/') ? String(path) : fx.root + '/' + path;
-    try {
-      return JSON.stringify({ ok: true, text: fs.readFileSync(absolute, 'utf8') });
-    } catch {
-      return JSON.stringify({ ok: false, missing: true });
-    }
-  };
+  const callVerb = (name) => JSON.stringify({ error: 'gm.' + name + ' is not available on the browser route yet: host verbs from run_code need an asynchronous verb bridge in fx' });
   let finished = false;
   const finish = (value, error, code) => {
     if (finished) return;
@@ -99,21 +66,16 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     mainEntry: undefined,
     sink: (text) => { logs.push(String(text)); },
     embedded: () => undefined,
+    finish,
+    callAsync: (name, args) => Promise.resolve().then(() => callVerb(name, args)),
     call: (name, args) => {
       if (name === 'fx.resolve') return resolveReply(String(args));
       if (name === 'fx.read_text') return readReply(String(args));
-      return JSON.stringify({ error: 'the host verb ' + name + ' is not available on the browser route yet' });
+      return callVerb(name, args);
     },
-    finish,
-    callAsync: (name, args) => new Promise((resolve) => {
-      const id = nextId++;
-      replies.set(id, resolve);
-      emit(frames.verb, { id, name, args });
-    }),
   };
   const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
   const deadline = setTimeout(() => finish(null, 'the body passed its deadline of ' + budget + ' ms', 124), budget);
-  if (typeof deadline.unref === 'function') deadline.unref();
   try {
     vm.runInThisContext(request.prelude, { filename: '<prelude>' });
   } catch (error) {
@@ -136,7 +98,7 @@ async function pump(run, request) {
       stage('verb-start', call.name);
       const result = await Promise.resolve().then(() => run.verb(request.handle, call.name, call.args)).catch((error) => JSON.stringify({ error: String(error?.message ?? error) }));
       stage('verb-done', call.name);
-      await proc.stdin.write(`${JSON.stringify({ id: call.id, result })}\n`);
+      await run.reply(call.reply, JSON.stringify({ id: call.id, result }));
     } else if (line.startsWith(FRAME_REPORT)) {
       const report = JSON.parse(line.slice(FRAME_REPORT.length));
       return JSON.stringify({ ...report, console: stray + (report.console ?? '') });
@@ -186,7 +148,7 @@ export function createEdgeBridge(engine) {
       stage('run-files');
       const proc = await withDeadline(engine.spawn([DRIVER_PATH, `${dir}/request.json`]), EDGE_STEP_MS, 'fx edge script start');
       stage('run-spawned');
-      const run = { proc, verb, cancelled: false };
+      const run = { proc, verb, cancelled: false, reply: (path, body) => engine.fs.writeText(path + '.tmp', body).then(() => engine.fs.rename(path + '.tmp', path)) };
       runs.set(request.runId, run);
       const budget = request.budgetMs > 0 ? request.budgetMs : DEFAULT_BUDGET_MS;
       const backstop = setTimeout(() => proc.kill().catch(() => {}), budget + BACKSTOP_MS);
@@ -197,6 +159,7 @@ export function createEdgeBridge(engine) {
       } finally {
         clearTimeout(backstop);
         runs.delete(request.runId);
+        await withDeadline(proc.wait({ check: false }), 5000, 'fx driver exit').catch(() => proc.kill().catch(() => {}));
       }
     },
     cancel(runId) {

@@ -37,6 +37,7 @@ export const reconcile = (fs, root, known, reply) => {
 };
 
 export const scopedTree = (fs, dir, options = {}, root = dir, out = {}, budget = { files: 0, bytes: 0 }) => {
+  if (root !== '/workspace' && !root.startsWith('/workspace/')) throw new Error(`workspace sync refuses ${root}: only /workspace is synced`);
   const { skip = [], maxFiles = 2000, maxBytes = 16 * 1024 * 1024 } = options;
   const skipped = new Set(skip);
   for (const entry of fs.readdir(dir)) {

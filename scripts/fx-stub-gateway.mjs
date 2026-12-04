@@ -73,7 +73,7 @@ function openaiChat(req, res, requestLog) {
     let request = {};
     try { request = JSON.parse(body); } catch { request = {}; }
     const tools = (request.tools ?? []).map((tool) => tool?.function?.name ?? tool?.name);
-    requestLog.push({ method: req.method, url: req.url, authorized, streaming: request.stream === true, tools, model: request.model ?? null, auth: (req.headers.authorization ?? '').slice(0, 14) });
+    requestLog.push({ method: req.method, url: req.url, authorized, streaming: request.stream === true, tools, model: request.model ?? null, auth: (req.headers.authorization ?? '').slice(0, 14), lastUser: (Array.isArray(request.messages) ? request.messages : []).filter((item) => item?.role === 'user').map((item) => (typeof item?.content === 'string' ? item.content : JSON.stringify(item?.content ?? ''))).map((text) => ({ length: text.length, hasTool: text.includes('[tool:run_code]'), hasInput: text.includes('[input:'), tail: text.slice(-260) })).slice(-1) });
     if (!authorized) {
       res.writeHead(401, { ...CORS, 'content-type': 'application/json' });
       return res.end(JSON.stringify({ error: { message: 'invalid api key' } }));
@@ -86,6 +86,8 @@ function openaiChat(req, res, requestLog) {
     const toolName = directive(userText, /\[tool:([\w.-]+)\]/);
     const toolInput = directive(userText, /\[input:(\{.*?\})\]/);
     const advertised = Boolean(toolName) && (request.tools ?? []).some((tool) => (tool?.function?.name ?? tool?.name) === toolName);
+    requestLog.push({ toolResults: messages.filter((item) => item?.role === 'tool').map((item) => JSON.stringify(item).slice(0, 500)) });
+    requestLog.push({ emitted: { toolName: toolName ?? null, advertised, answered, args: (toolInput ?? '').slice(0, 400), toolsSeen: (request.tools ?? []).map((tool) => tool?.function?.name ?? tool?.name) } });
     res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream' });
     if (toolName && !answered && advertised) {
       res.write(chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_stub_1', type: 'function', function: { name: toolName, arguments: toolInput ?? '{}' } }] }, null));

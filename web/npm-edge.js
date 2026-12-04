@@ -1,5 +1,6 @@
 import { withDeadline } from './deadline.js';
 import { startEdge } from './edge-in-page.js';
+import { Buffer } from './shims/buffer.js';
 
 const BUNDLE = new URL('./vendor/npm-cli/bundle.json', import.meta.url).href;
 const NPM_CLI = '/workspace/.thebird/runtime/npm/bin/npm-cli.js';
@@ -169,24 +170,65 @@ const readyEngine = async (name) => {
   return status;
 };
 
-export const pushTree = async ({ root, files, keep, known, deleted, scoped = false, skip = [] }) => {
-  const status = await readyEngine('the sandbox sync');
-  const written = await exclusive(async () => {
-    await status.fs.mkdir(SYNC, { recursive: true });
-    await status.fs.writeText(IN, JSON.stringify({ root, files, keep, known, deleted, scoped, skip }));
-    await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
-    await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
-    return status.run([WRITE_SCRIPT], { env: ENV });
-  });
-  if (written.exitCode !== 0) throw new Error(`syncing ${root} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
+export const SYNC_LIMITS = { maxFiles: 2000, maxBytes: 16 * 1024 * 1024 };
+
+const dirsMade = async (status, dirs, path) => {
+  const parent = path.slice(0, path.lastIndexOf('/'));
+  if (parent && !dirs.has(parent)) {
+    await status.fs.mkdir(parent, { recursive: true });
+    dirs.add(parent);
+  }
 };
 
-export const pullTree = async () => {
+export const pushTree = async ({ root, files, deleted = [] }) => {
   const status = await readyEngine('the sandbox sync');
+  await exclusive(async () => {
+    const dirs = new Set([root]);
+    await status.fs.mkdir(root, { recursive: true });
+    for (const [rel, data] of Object.entries(files)) {
+      const full = `${root}/${rel.replace(/\/$/, '')}`;
+      if (rel.endsWith('/')) {
+        if (!dirs.has(full)) { await status.fs.mkdir(full, { recursive: true }); dirs.add(full); }
+        continue;
+      }
+      await dirsMade(status, dirs, full);
+      await status.fs.writeFile(full, Buffer.from(data, 'base64'));
+    }
+    for (const rel of deleted) {
+      await status.fs.remove(`${root}/${rel.replace(/\/$/, '')}`, { recursive: true }).catch(() => {});
+    }
+  });
+};
+
+export const pullTree = async ({ root, skip = [], known = null }) => {
+  const status = await readyEngine('the sandbox sync');
+  const skipped = new Set(skip);
   return exclusive(async () => {
-    const read = await status.run([READ_SCRIPT], { env: ENV });
-    if (read.exitCode !== 0) throw new Error(`reading the sandbox back failed: ${read.stderr.slice(0, 300)}`);
-    return JSON.parse(await status.fs.readText(OUT));
+    const all = {};
+    const changed = {};
+    let files = 0;
+    let bytes = 0;
+    const walk = async (dir) => {
+      for (const entry of await status.fs.readDir(dir)) {
+        if (skipped.has(entry.name)) continue;
+        const full = `${dir}/${entry.name}`;
+        const rel = full.slice(root.length + 1);
+        if (entry.kind === 'directory') {
+          all[`${rel}/`] = '';
+          await walk(full);
+          continue;
+        }
+        files += 1;
+        bytes += entry.size;
+        if (files > SYNC_LIMITS.maxFiles) throw new Error(`workspace sync limit: more than ${SYNC_LIMITS.maxFiles} files under ${root} (${skip.join(', ')} are not synced)`);
+        if (bytes > SYNC_LIMITS.maxBytes) throw new Error(`workspace sync limit: more than ${SYNC_LIMITS.maxBytes} bytes under ${root} (${skip.join(', ')} are not synced)`);
+        const data = Buffer.from(await status.fs.readFile(full)).toString('base64');
+        all[rel] = data;
+        if (!known || known[rel] !== data) changed[rel] = data;
+      }
+    };
+    await walk(root);
+    return { files: changed, all: Object.keys(all) };
   });
 };
 

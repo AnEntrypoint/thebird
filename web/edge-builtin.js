@@ -54,16 +54,15 @@ const BRIDGE_SKIP = ['node_modules', '.thebird', '.git'];
 export const treeSyncedBridge = (bridge) => ({
   ...bridge,
   run: async (requestText) => {
-    const request = JSON.parse(requestText);
-    const cwd = request.root || '/workspace';
+    const cwd = '/workspace';
     const known = synced.get(cwd) ?? null;
     const files = scopedTree(disk, cwd, { skip: BRIDGE_SKIP });
     const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
-    await pushTree({ root: cwd, files: changed, keep: Object.keys(files), known, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), scoped: true, skip: BRIDGE_SKIP });
+    await pushTree({ root: cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)) });
     try {
       return await bridge.run(requestText);
     } finally {
-      const out = await pullTree();
+      const out = await pullTree({ root: cwd, skip: BRIDGE_SKIP, known });
       synced.set(cwd, reconcile(disk, cwd, known ?? files, out));
     }
   },

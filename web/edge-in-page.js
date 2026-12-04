@@ -107,7 +107,10 @@ const load = async () => {
   status.fs = sandbox.fs;
   status.wasmer = wasmer;
   status.webc = webc;
-  status.spawn = (argv, options = {}) => sandbox.command('node', argv, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+  status.spawn = (argv, options = {}) => {
+    const { stdin = 'closed', ...rest } = options;
+    return sandbox.command('node', argv, rest).spawn({ stdin, stdout: 'pipe', stderr: 'pipe' });
+  };
   status.run = async (args, options = {}) => {
     const proc = await status.spawn(args, options);
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);

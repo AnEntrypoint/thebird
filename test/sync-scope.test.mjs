@@ -35,3 +35,8 @@ test('the scoped sync stops with a named error past its byte limit', () => {
   const disk = fakeDisk({ 'big.txt': 'x'.repeat(4096) });
   assert.throws(() => scopedTree(disk, '/workspace', { maxBytes: 1024 }), /workspace sync limit: more than 1024 bytes/);
 });
+
+test('the scoped sync refuses a root outside /workspace instead of walking the page disk', () => {
+  const disk = fakeDisk({ 'a.txt': 'a' });
+  assert.throws(() => scopedTree(disk, '/', {}), /workspace sync refuses \//);
+});

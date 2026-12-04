@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createEdgeBridge, runDirName } from '../web/fx-edge-bridge.js';
 
@@ -11,13 +11,14 @@ mkdirSync(scratchRoot, { recursive: true });
 
 const fakeEngine = () => {
   const root = mkdtempSync(join(scratchRoot, 'engine-'));
-  const real = (path) => join(root, path);
+  const real = (path) => (path.startsWith(root) ? path : join(root, path));
   const children = [];
   const engine = {
     enabled: () => true,
     ready: async () => {},
     fs: {
       mkdir: async (path) => mkdirSync(real(path), { recursive: true }),
+      rename: async (from, to) => renameSync(real(from), real(to)),
       writeText: async (path, text) => {
         mkdirSync(dirname(real(path)), { recursive: true });
         writeFileSync(real(path), text);
@@ -73,15 +74,15 @@ test('a body returns its value as a JSON report', { timeout: 30000 }, async () =
   });
 });
 
-test('a verb call goes to the page and its reply reaches the body', { timeout: 30000 }, async () => {
+test('a verb call from a body is answered with a named error, and the page is not asked', { timeout: 30000 }, async () => {
   const seen = [];
   await withBridge(async (handle, name, args) => {
     seen.push({ handle, name, args });
     return '{"got":true}';
   }, async (bridge) => {
     const report = JSON.parse(await bridge.run(request('r-verb', "return await fxHost.callAsync('echo', JSON.stringify({ x: 1 }));")));
-    assert.equal(report.value, JSON.stringify('{"got":true}'));
-    assert.deepEqual(seen, [{ handle: 7, name: 'echo', args: '{"x":1}' }]);
+    assert.match(report.value, /gm\.echo is not available on the browser route yet/);
+    assert.deepEqual(seen, []);
   });
 });
 
