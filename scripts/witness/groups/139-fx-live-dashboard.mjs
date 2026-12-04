@@ -74,5 +74,5 @@ group('fx-live-dashboard', async () => {
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
   seen.gw = await Promise.resolve(seen.gw ?? null);
   check('a run_code tool row appears in the turn', seen.replied === true && seen.toolRowCount > 0, JSON.stringify({ rows }));
-  check('/workspace/_dashboard/index.html (seeded through the shell before the turn, read back by a second page load) contains the LIVE-CHECK line', String(seen.file ?? '').includes('LIVE-CHECK'), 'file content: ' + String(seen.file ?? '').slice(0, 400));
+  check('/workspace/_dashboard/index.html keeps its seeded title and gains the appended LIVE-CHECK line', String(seen.file ?? '').includes('Work Progress Dashboard') && String(seen.file ?? '').includes('LIVE-CHECK'), 'file content: ' + String(seen.file ?? '').slice(0, 400));
 });

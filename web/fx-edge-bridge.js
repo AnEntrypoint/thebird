@@ -83,9 +83,10 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   };
   const LOCAL_VERBS = [
     { name: 'read_file', kind: 'local', description: 'Read a text file under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
-    { name: 'write_file', kind: 'local', description: 'Write a text file under /workspace, creating its folders.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } },
+    { name: 'write_file', kind: 'local', description: 'Create a new text file under /workspace (its folders are created). Refuses to replace an existing file unless overwrite is true; to change an existing file use edit_file or append_file.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, overwrite: { type: 'boolean' } }, required: ['path', 'content'] } },
+    { name: 'append_file', kind: 'local', description: 'Add text to the end of an existing text file under /workspace, keeping everything already in it. Creates the file if it does not exist.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'] } },
     { name: 'list_dir', kind: 'local', description: 'List the entries of a folder under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
-    { name: 'edit_file', kind: 'local', description: 'Replace the first exact occurrence of old with new in a file under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
+    { name: 'edit_file', kind: 'local', description: 'Replace one exact occurrence of old with new in an existing file under /workspace. Fails if old is not found; read the file first to copy old exactly.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
   ];
   const underWorkspace = (p) => {
     const abs = require('path').resolve('/workspace', String(p ?? ''));
@@ -96,15 +97,23 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     read_file: (a) => ({ ok: true, text: fs.readFileSync(underWorkspace(a.path), 'utf8') }),
     write_file: (a) => {
       const target = underWorkspace(a.path);
+      if (fs.existsSync(target) && a.overwrite !== true) return { ok: false, error: target + ' already exists; use edit_file or append_file to change it, or pass overwrite true to replace it' };
       fs.mkdirSync(require('path').dirname(target), { recursive: true });
       fs.writeFileSync(target, String(a.content ?? ''));
       return { ok: true, text: 'wrote ' + target };
+    },
+    append_file: (a) => {
+      const target = underWorkspace(a.path);
+      fs.mkdirSync(require('path').dirname(target), { recursive: true });
+      fs.appendFileSync(target, String(a.text ?? ''));
+      return { ok: true, text: 'appended to ' + target };
     },
     list_dir: (a) => ({ ok: true, text: fs.readdirSync(underWorkspace(a.path ?? '/workspace'), { withFileTypes: true }).map((entry) => entry.name + (entry.isDirectory() ? '/' : '')).join('\n') }),
     edit_file: (a) => {
       const target = underWorkspace(a.path);
       const text = fs.readFileSync(target, 'utf8');
       if (!text.includes(a.old)) return { ok: false, error: 'the old text was not found in ' + target };
+      if (text.split(a.old).length > 2) return { ok: false, error: 'the old text occurs more than once in ' + target + '; include more context so it is unique' };
       fs.writeFileSync(target, text.replace(a.old, () => a.new));
       return { ok: true, text: 'edited ' + target };
     },
