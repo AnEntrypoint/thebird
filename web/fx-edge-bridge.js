@@ -156,7 +156,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     root: request.root || '/workspace',
     sourceName: request.sourceName || '<body>',
     isModule: Boolean(request.isModule),
-    source: typeof request.source === 'string' ? request.source.replace(/\bimport\(\s*(['"])([^'"]+)\1\s*\)/g, '__nodeImport($1$2$1)') : '',
+    source: typeof request.source === 'string' ? request.source.replace(/\bimport\(\s*(['"])([^'"]+)\1\s*\)/g, '((m) => new Proxy(m, { get: (t, k) => (k === "default" ? t : t[k]) }))(require($1$2$1))') : '',
     bootstrap: request.bootstrap ?? '',
     verbs: mergedVerbs(request.verbs),
     budgetMs: request.budgetMs ?? 0,

@@ -3,7 +3,7 @@ import { FX_STUB_KEY, startFxStubGateway } from '../../../scripts/fx-stub-gatewa
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const askCommand = (body) => "fx ask '[tool:run_code] [input:" + JSON.stringify({ body }) + "]'";
-const importBody = "const fs = await import('fs/promises'); return (await fs.readdir('/workspace/_dashboard')).length;";
+const importBody = 'const fs = await import("fs/promises"); return (await fs.readdir("/workspace/_dashboard")).length;';
 const hangBody = 'await new Promise(() => {}); return 1;';
 
 group('edge-run-ends', async () => {
