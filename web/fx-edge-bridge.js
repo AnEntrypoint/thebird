@@ -108,6 +108,9 @@ async function pump(run, request) {
 
 const stage = (name, detail = '') => console.error(`[fx stage] ${name} ${Math.round(performance.now())} ${detail}`.trimEnd());
 
+let runSequence = 0;
+const mintRunId = () => `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}-${(++runSequence).toString(36)}`;
+
 export function createEdgeBridge(engine) {
   const runs = new Map();
   let verb = null;
@@ -118,6 +121,7 @@ export function createEdgeBridge(engine) {
     available: () => (engine.enabled() ? 1 : 0),
     async run(requestText) {
       const request = JSON.parse(requestText);
+      if (!request.runId) request.runId = mintRunId();
       stage('run-enter', `runId=${request.runId}`);
       await withDeadline(engine.ready(), EDGE_STEP_MS, 'fx edge engine ready');
       stage('run-ready');

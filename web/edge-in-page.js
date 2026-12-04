@@ -52,7 +52,7 @@ const mark = (name) => {
 
 const publish = (state) => {
   status.state = state;
-  document.body.dataset.edge = state;
+  if (globalThis.document?.body) document.body.dataset.edge = state;
 };
 
 const load = async () => {
