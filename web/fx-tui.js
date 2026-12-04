@@ -1,5 +1,6 @@
 import { createFxTerminal } from './vendor/fx/wasm-terminal.js';
 import { edgeBridge } from './edge-in-page.js';
+import { treeSyncedBridge } from './edge-builtin.js';
 import { fxWasm } from './fx-wasm.js';
 import { GhosttyScreen, ghosttyAdapter, loadGhosttyVt } from './ghostty-screen.js';
 import { applyProgramStatus } from './fx-program-status.js';
@@ -98,7 +99,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
     env: provider ? providerEnvironment(fx, provider) : gatewayEnvironment(fx),
     ...(provider ? { fetch: providerFetch(provider, fx.apiKey) } : {}),
     ...(fx.traceWasi ? { traceWasi: true } : {}),
-    edge: edgeBridge,
+    edge: treeSyncedBridge(edgeBridge),
     oauthSessionStore: memoryOauthSessionStore(),
     promptHistoryStore: memoryPromptHistoryStore(),
     ...(host.tools === undefined ? {} : { tools: host.tools }),

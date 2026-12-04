@@ -1,7 +1,8 @@
 import { Buffer } from './shims/buffer.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from './shims/fs.js';
 import { requestPage } from './npm-request.js';
-import { reconcile, walkTree } from './sync-state.js';
+import { reconcile, scopedTree, walkTree } from './sync-state.js';
+import { pullTree, pushTree } from './npm-edge.js';
 
 const disk = {
   readdir: (dir) => readdirSync(dir, { withFileTypes: true }).map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() })),
@@ -47,6 +48,26 @@ export const runSessionLine = async (command, cwd, status) => {
   synced.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
 };
+
+const BRIDGE_SKIP = ['node_modules', '.thebird', '.git'];
+
+export const treeSyncedBridge = (bridge) => ({
+  ...bridge,
+  run: async (requestText) => {
+    const request = JSON.parse(requestText);
+    const cwd = request.root || '/workspace';
+    const known = synced.get(cwd) ?? null;
+    const files = scopedTree(disk, cwd, { skip: BRIDGE_SKIP });
+    const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
+    await pushTree({ root: cwd, files: changed, keep: Object.keys(files), known, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), scoped: true, skip: BRIDGE_SKIP });
+    try {
+      return await bridge.run(requestText);
+    } finally {
+      const out = await pullTree();
+      synced.set(cwd, reconcile(disk, cwd, known ?? files, out));
+    }
+  },
+});
 
 export const qjsBuiltin = (argv, cwd) => {
   if (argv.length !== 2 || argv[0] !== '-e') throw new Error('usage: qjs -e <code>');

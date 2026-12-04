@@ -35,3 +35,25 @@ export const reconcile = (fs, root, known, reply) => {
   }
   return walkTree(fs, root);
 };
+
+export const scopedTree = (fs, dir, options = {}, root = dir, out = {}, budget = { files: 0, bytes: 0 }) => {
+  const { skip = [], maxFiles = 2000, maxBytes = 16 * 1024 * 1024 } = options;
+  const skipped = new Set(skip);
+  for (const entry of fs.readdir(dir)) {
+    if (skipped.has(entry.name)) continue;
+    const full = `${dir}/${entry.name}`;
+    const rel = full.slice(root.length + 1);
+    if (entry.isDirectory) {
+      out[`${rel}/`] = '';
+      scopedTree(fs, full, { skip, maxFiles, maxBytes }, root, out, budget);
+    } else {
+      const data = fs.readBase64(full);
+      budget.files += 1;
+      budget.bytes += (data.length * 3) / 4;
+      if (budget.files > maxFiles) throw new Error(`workspace sync limit: more than ${maxFiles} files under ${root} (${skip.join(', ')} are not synced)`);
+      if (budget.bytes > maxBytes) throw new Error(`workspace sync limit: more than ${maxBytes} bytes under ${root} (${skip.join(', ')} are not synced)`);
+      out[rel] = data;
+    }
+  }
+  return out;
+};

@@ -148,6 +148,7 @@ import './witness/groups/139-fx-live-dashboard.mjs';
 import './witness/groups/140-fx-provider-route.mjs';
 import './witness/groups/141-fx-observe.mjs';
 import './witness/groups/143-edge-run-code-turn.mjs';
+import './witness/groups/144-edge-run-writes.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');

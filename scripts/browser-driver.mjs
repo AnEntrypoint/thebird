@@ -161,6 +161,13 @@ export async function startBrowser({ chrome, profile }) {
 
     let nextId = 1;
     const waiting = new Map();
+    const rejectPending = (sessionId, error) => {
+      for (const [id, pending] of waiting) {
+        if (pending.sessionId !== sessionId) continue;
+        waiting.delete(id);
+        pending.fail(error);
+      }
+    };
     let browserExit = null;
     child.once('exit', (code, signal) => {
       browserExit = new Error(`Chromium exited during the run (code ${code}, signal ${signal})`);
@@ -172,7 +179,7 @@ export async function startBrowser({ chrome, profile }) {
     const send = (method, params = {}, sessionId, budgetMs = CDP_TIMEOUT_MS) => withTimeout(new Promise((ok, fail) => {
       if (browserExit) return fail(browserExit);
       const id = nextId++;
-      waiting.set(id, { ok, fail });
+      waiting.set(id, { ok, fail, sessionId });
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     }), budgetMs, method);
     const blockRequests = (sessionId, blockUrls) => {
@@ -192,6 +199,18 @@ export async function startBrowser({ chrome, profile }) {
           if (owner.blockUrls.length) send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, params.sessionId).catch(() => {});
         }
         if (owner?.blockUrls.length) send('Runtime.runIfWaitingForDebugger', {}, params.sessionId).catch(() => {});
+        return;
+      }
+      if (method === 'Inspector.targetCrashed') {
+        const crashed = sessions.get(from);
+        if (crashed) crashed.crashed = new Error('the page renderer crashed during the run');
+        rejectPending(from, crashed?.crashed ?? new Error('the page renderer crashed during the run'));
+        return;
+      }
+      if (method === 'Target.detachedFromTarget') {
+        const detached = sessions.get(params.sessionId);
+        if (detached) detached.crashed = new Error('the page target detached during the run');
+        rejectPending(params.sessionId, detached?.crashed ?? new Error('the page target detached during the run'));
         return;
       }
       const owner = sessions.get(owners.has(from) ? owners.get(from) : from);
@@ -252,11 +271,13 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
     await send('Runtime.enable', {}, sessionId);
     await send('Log.enable', {}, sessionId);
+    await send('Inspector.enable', {}, sessionId).catch(() => {});
     blockRequests(sessionId, blockUrls);
     await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: blockUrls.length > 0, flatten: true }, sessionId);
     await send('Page.navigate', { url }, sessionId);
 
     const evaluate = async (expression, budgetMs = timeoutMs) => {
+      if (sessions.get(sessionId)?.crashed) throw sessions.get(sessionId).crashed;
       const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId, budgetMs);
       return result.result?.value;
     };

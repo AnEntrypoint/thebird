@@ -66,7 +66,7 @@ const WRITE_SOURCE = [
   "    else if (!wanted.has(path.relative(input.root, full)) && !keep(path.relative(input.root, full))) fs.unlinkSync(full);",
   "  }",
   "};",
-  "if (input.deleted) input.deleted.forEach(removeDeleted); else prune(input.root);",
+  "if (input.scoped) (input.deleted ?? []).forEach(removeDeleted); else if (input.deleted) input.deleted.forEach(removeDeleted); else prune(input.root);",
 ].join('\n');
 
 const READ_SOURCE = [
@@ -77,11 +77,13 @@ const READ_SOURCE = [
   "const files = {};",
   "const walk = (dir) => {",
   "  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {",
+  "    if (skipNames.has(entry.name)) continue;",
   "    const full = path.join(dir, entry.name);",
   "    if (entry.isDirectory()) { files[path.relative(input.root, full) + '/'] = ''; walk(full); }",
   "    else if (entry.isFile()) files[path.relative(input.root, full)] = fs.readFileSync(full).toString('base64');",
   "  }",
   "};",
+  "const skipNames = new Set(input.skip ?? []);",
   "const skip = (rel) => input.root === '/workspace' && internal.has(rel.split(path.sep)[0]);",
   "walk(input.root);",
   "for (const rel of Object.keys(files)) if (skip(rel)) delete files[rel];",
@@ -157,6 +159,35 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, delete
     return JSON.parse(await status.fs.readText(OUT));
   });
   return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: out.files, all: out.all };
+};
+
+const readyEngine = async (name) => {
+  await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
+  const status = globalThis.THEBIRD_EDGE;
+  if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
+  await ensureNpmOnce(status);
+  return status;
+};
+
+export const pushTree = async ({ root, files, keep, known, deleted, scoped = false, skip = [] }) => {
+  const status = await readyEngine('the sandbox sync');
+  const written = await exclusive(async () => {
+    await status.fs.mkdir(SYNC, { recursive: true });
+    await status.fs.writeText(IN, JSON.stringify({ root, files, keep, known, deleted, scoped, skip }));
+    await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
+    await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
+    return status.run([WRITE_SCRIPT], { env: ENV });
+  });
+  if (written.exitCode !== 0) throw new Error(`syncing ${root} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
+};
+
+export const pullTree = async () => {
+  const status = await readyEngine('the sandbox sync');
+  return exclusive(async () => {
+    const read = await status.run([READ_SCRIPT], { env: ENV });
+    if (read.exitCode !== 0) throw new Error(`reading the sandbox back failed: ${read.stderr.slice(0, 300)}`);
+    return JSON.parse(await status.fs.readText(OUT));
+  });
 };
 
 export const runBashLine = async ({ command, cwd, files, keep, known, deleted, status }) => {
