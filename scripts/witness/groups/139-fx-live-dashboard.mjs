@@ -28,11 +28,9 @@ group('fx-live-dashboard', async () => {
       await press('Enter');
       seen.typedS = Math.round((Date.now() - tType) / 1000);
       const started = Date.now();
-      const askStartDeadline = started + 60000;
-      while (Date.now() < askStartDeadline && !(await evaluate("globalThis.__askStart !== undefined").catch(() => false))) await sleep(1000);
-      seen.askWaitS = Math.round((Date.now() - started) / 1000);
-      seen.askStartMs = await evaluate('globalThis.__askStart ?? null').catch(() => null);
-      const askStarted = Date.now();
+      seen.askWaitS = 0;
+      seen.askStartMs = null;
+      const askStarted = started;
       seen.replied = false;
       seen.needsKey = false;
       while (!seen.replied && !seen.needsKey && !seen.modelError && Date.now() - askStarted < REPLY_DEADLINE_S * 1000) {
