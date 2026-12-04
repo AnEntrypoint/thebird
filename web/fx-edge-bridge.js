@@ -227,6 +227,7 @@ export function createEdgeBridge(engine) {
       const request = JSON.parse(requestText);
       if (!request.runId) request.runId = mintRunId();
       stage('run-enter', `runId=${request.runId}`);
+      stage('run-source', JSON.stringify(String(request.source ?? '').slice(0, 1500)));
       stage('run-request', requestText.slice(0, 6000));
       await withDeadline(engine.ready(), EDGE_STEP_MS, 'fx edge engine ready');
       stage('run-ready');

@@ -45,10 +45,27 @@ group('fx-fix-dashboard', async () => {
         for (const line of lines) { await type(line); await press('Enter'); await sleep(150); }
         await type('EOF');
         await press('Enter');
-        await sleep(1500);
+        for (let i = 0; i < 60; i++) { await sleep(1000); if (/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()'))) break; }
+        await sleep(1000);
       }
       await sleep(4000);
       seen.seededScreen = await evaluate('globalThis.thebird.text().slice(-400)');
+    },
+  });
+  const beforeRead = await runAt(url, {
+    label: 'fx-fix-dashboard-before',
+    timeoutMs: 300000,
+    interact: async ({ evaluate, settle }) => {
+      await settle("document.body.dataset.boot === 'ready'", 480000);
+      seen.before = JSON.parse(await evaluate("import(new URL('web/shims/fs.js', location.href).href).then(async (fs) => { await fs.hydrate(); const out = {}; for (const name of fs.readdirSync('__DIR__')) { try { out[name] = fs.readFileSync('__DIR__/' + name, 'utf8'); } catch (e) { out[name] = 'ERR ' + e.message; } } return JSON.stringify(out); }).catch((e) => JSON.stringify({ importError: e.message }))".replaceAll('__DIR__', DIR)));
+    },
+  });
+  const turnStart = await runAt(url, {
+    label: 'fx-fix-dashboard-turn',
+    timeoutMs: 600000,
+    interact: async ({ type, press, evaluate, settle }) => {
+      await settle("document.body.dataset.boot === 'ready'", 480000);
+      seen.applied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify({ apiKey: ENV.APIKEY ?? '', model: ENV.MODEL ?? '', gatewayChatUrl: ENV.URL ?? '' }) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type('fx ask "fix the work progress dashboard"');
       await press('Enter');
       for (let i = 0; i < 120; i++) {
@@ -73,7 +90,7 @@ group('fx-fix-dashboard', async () => {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, 'before'), { recursive: true });
   mkdirSync(join(OUT, 'after'), { recursive: true });
-  for (const [name, text] of Object.entries(before)) writeFileSync(join(OUT, 'before', name), text);
+  for (const [name, text] of Object.entries(seen.before ?? before)) writeFileSync(join(OUT, 'before', name), String(text));
   for (const [name, text] of Object.entries(after)) writeFileSync(join(OUT, 'after', name), String(text));
   const lines = (seen.logs ?? []).filter((line) => /\[fx stage\] (run-report|prompt-done|ask-start|sync-)/.test(line) && line.startsWith('worker')).map((line) => line.slice(0, 1200));
   writeFileSync(join(OUT, 'actions.txt'), lines.join('\n') + '\n\n--- turn screen ---\n' + String(seen.turnScreen ?? '') + '\n\n--- seeded screen ---\n' + String(seen.seededScreen ?? ''));
