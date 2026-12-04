@@ -8,7 +8,7 @@ const call = async (payload) => {
     throw new Error('THEBIRD_FEATURES is not mounted yet');
   }
   const { op, id, spec, patch, source } = payload;
-  if (op === 'register') return features.register(id, spec ?? {}, { source: source ?? 'txiki' });
+  if (op === 'register') return features.register(id, spec ?? {}, { source: source ?? 'page' });
   if (op === 'update') return features.update(id, patch ?? {});
   if (op === 'remove') return features.remove(id);
   if (op === 'list') return features.list();

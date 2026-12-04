@@ -1,6 +1,6 @@
 # thebird webserver standard
 
-A hosted webserver is a normal Node/npm project. To an agent, it is a folder on a normal computer: use `bash`, edit files, run `npm install`, and run `npm start`. txiki.js is only an in-page implementation detail; do not write txiki-specific workarounds.
+A hosted webserver is a normal Node/npm project. To an agent, it is a folder on a normal computer: use `bash`, edit files, run `npm install`, and run `npm start`. The in-page runtime is an implementation detail; do not write runtime-specific workarounds.
 
 ## Normal commands
 
@@ -70,7 +70,7 @@ sdk.events((event) => console.log('live', event));
 
 ## MCP and fx
 
-MCP descriptors are ordinary JSON. fx and superagent discover them through `/__thebird/mcp` and call methods through `/__thebird/mcp/<id>`. The in-session txiki/fx bridge uses normal `fetch` through `THEBIRD_WEBSERVERS.mcp(...)`; adding/removing a registered webserver changes the live descriptor list immediately. No restart or out-of-band MCP process is required.
+MCP descriptors are ordinary JSON. fx and superagent discover them through `/__thebird/mcp` and call methods through `/__thebird/mcp/<id>`. The in-session fx bridge uses normal `fetch` through `THEBIRD_WEBSERVERS.mcp(...)`; adding/removing a registered webserver changes the live descriptor list immediately. No restart or out-of-band MCP process is required.
 
 ## Shell and HMR
 
@@ -80,7 +80,7 @@ SSE `/__thebird/events` drives live UI updates and HMR. The scaffold's `public/a
 
 ## User-wide prompts
 
-`web/prompts.json` is a user-wide template shown in the normal page as a feature card. It lists the exact normal commands and routes. Agents should follow that prompt; it intentionally contains no txiki-specific setup steps.
+`web/prompts.json` is a user-wide template shown in the normal page as a feature card. It lists the exact normal commands and routes. Agents should follow that prompt; it intentionally contains no runtime-specific setup steps.
 
 
 ## Lazy Craft apps

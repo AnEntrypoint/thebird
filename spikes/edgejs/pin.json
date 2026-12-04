@@ -8,5 +8,5 @@
     "wasmer/edgejs@0.2.5",
     "syrusakbary/edgejs@0.2.5-gfbc0e8e"
   ],
-  "baseline": "web/vendor/txiki/tjs.wasm"
+  "baseline": "web/vendor/edge/engine.ad928f35f300.webc.br"
 }

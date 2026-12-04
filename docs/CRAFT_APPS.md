@@ -28,7 +28,7 @@ Intent routing:
 - doc/docx/doc/odt/rtf/word/document -> `wordcraft`
 - pdf/render/extract/combine/split -> `pdfcraft`
 
-Browser SDK: `window.THEBIRD_CRAFT.apps()`, `.intent(text)`, `.task(text,file,method)`, `.open(file)`, `.call(app,method,params)`. The txiki/fx bridge accepts `webserver craft <op> ...`.
+Browser SDK: `window.THEBIRD_CRAFT.apps()`, `.intent(text)`, `.task(text,file,method)`, `.open(file)`, `.call(app,method,params)`. The fx bridge accepts `webserver craft <op> ...`.
 
 ## Display and live feedback
 

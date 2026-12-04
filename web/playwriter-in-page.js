@@ -310,7 +310,7 @@ const browserTabs = async () => {
 };
 
 export const PLAYWRITER_TOOLS = [
-  { name: 'execute', description: 'Run Playwright-like browser code over Birdman CDP inside the txiki.js VM.', inputSchema: { type: 'object', properties: { code: { type: 'string' }, timeout: { type: 'number' } }, required: ['code'] } },
+  { name: 'execute', description: 'Run Playwright-like browser code over Birdman CDP inside the thebird page.', inputSchema: { type: 'object', properties: { code: { type: 'string' }, timeout: { type: 'number' } }, required: ['code'] } },
   { name: 'reset', description: 'Reconnect Birdman CDP and clear the execution state.', inputSchema: { type: 'object', properties: {} } },
   { name: 'browsers', description: 'List Birdman CDP targets.', inputSchema: { type: 'object', properties: { action: { type: 'string' }, target: { type: 'string' }, force: { type: 'boolean' } } } },
   { name: 'browser_tabs', description: 'List this run\'s tabs.', inputSchema: { type: 'object', properties: {} } },

@@ -31,7 +31,7 @@ Open the URL the server prints. `--port` defaults to an OS-assigned port and `--
 
 ## Canonical local web host
 
-The canonical serving path is the built site served with cross-origin isolation; **txiki.js in the browser is the runtime**, not a Node-side application server. Build and start it on a known localhost port:
+The canonical serving path is the built site served with cross-origin isolation; **the edge.js sandbox in the browser is the runtime**, not a Node-side application server. Build and start it on a known localhost port:
 
 ```bash
 node scripts/build-pages.mjs
@@ -42,31 +42,31 @@ Open `http://127.0.0.1:4173/`. `npm run host` sends `Cross-Origin-Opener-Policy:
 
 fx and page scripts can program visible cards through `window.THEBIRD_FEATURES` (`web/features.js`), with `register`, `update`, `remove`, `list` and `clear`. `web/features.json` registers a demo card at boot. See `docs/WEB_HOSTS.md` for the API and runbook.
 
-`npm run host:check` verifies the pinned txiki wasm, HTTP 200, content types, COOP/COEP headers, the terminal title/engine, and headless Chromium DOM showing both the fx-programmed and txiki-programmed feature cards.
+`npm run host:check` verifies the pinned edge wasm, HTTP 200, content types, COOP/COEP headers, the terminal title/engine, and headless Chromium DOM showing both the fx-programmed and edge-programmed feature cards.
 
 ## Query parameters
 
 - `?run=<command>` runs each `run` value in order when the page loads. The body gets `data-done="true"` when they finish. Repeat the parameter for more commands.
-- `?featureProgram=1` runs the txiki.js feature demo and adds its visible card to `window.THEBIRD_FEATURES`.
+- `?featureProgram=1` runs the feature demo and adds its visible card to `window.THEBIRD_FEATURES`.
 
 ## What works
 
 - Bash syntax and common commands from bashkit: pipelines, variables, loops, functions, redirects, sed, awk, grep, find, jq, sha256sum and others.
 - `git init`, `status`, `log`, `diff`, `add`, `commit -m`, and local `branch` and `checkout`. `commit` runs the in-page gate.
-- `sqlite3 <database> <sql>`, with the database kept as a file in OPFS. It runs through txiki.js's `tjs:sqlite` module.
+- `sqlite3 <database> <sql>`, with the database kept as a file in OPFS. It runs through the edge.js sandbox's sqlite package.
 - `python3 -c <code>` and `python3 <file>`, run by Pyodide.
 - `pip install <package>...` for pure-Python packages from PyPI.
 - `curl` and `wget`, for hosts that send CORS headers to the page.
 - `fx --version`, `fx --help` and `fx check` from fx's browser WebAssembly core. `fx ask <prompt>` needs `window.THEBIRD_FX = { apiKey, model }` and WebAssembly JSPI. fx and page scripts can also register visible DOM cards through `window.THEBIRD_FEATURES`.
-- `feature '<json>'` applies a visible-feature request through the same API; txiki.js programs reach it over `__thebirdBridge`.
-- `playwriter --version`, `playwriter status`, `playwriter execute <code>` and `playwriter stdio '<json-rpc>'`. Load the Birdman extension, grant the toolbar button on the thebird tab, then `playwriter execute <code>` controls other tabs over CDP. Execute bodies run in txiki.js with `browser`, `context`, `state` and `console` in scope; no Node playwriter server or upstream browser extension is used.
+- `feature '<json>'` applies a visible-feature request through the same API.
+- `playwriter --version`, `playwriter status`, `playwriter execute <code>` and `playwriter stdio '<json-rpc>'`. Load the Birdman extension, grant the toolbar button on the thebird tab, then `playwriter execute <code>` controls other tabs over CDP. Execute bodies run in the edge.js sandbox with `browser`, `context`, `state` and `console` in scope; no Node playwriter server or upstream browser extension is used.
 - `which`, `type` and `command -v` give the same answer for each name.
 
 ## Limits
 
 - `run_shell` bodies, git remotes, MCP client processes, auto-update, browser automation and the wiki, review and row verbs are not ported to the in-page wasm core; `run_shell` is refused.
 - No background jobs. A bare `&` is refused.
-- No host binaries; they exit 127. `node` is the in-page builtin, run by txiki.js, so it is not Node.js itself.
+- No host binaries; they exit 127. `node` is the in-page builtin, run by the edge.js sandbox, so it is not Node.js itself.
 - No git remotes. `push`, `fetch` and `pull` are refused.
 - pip takes plain names only. Version specifiers, URLs and packages in the Pyodide set are refused. Installed packages last for the page session.
 - Each command line has a 900 s limit. See `ARCHITECTURE.md`.
@@ -92,7 +92,7 @@ npm run lint:architecture
 npm run witness
 ```
 
-`npm run witness` drives headless Chromium through `scripts/browser-driver.mjs` and checks the in-page shell end to end. `npm run host:check` drives headless Chromium against the canonical isolated host and checks the txiki wasm pin, HTTP status/content types/COOP+COEP, the rendered terminal title and fx/txiki visible-feature DOM.
+`npm run witness` drives headless Chromium through `scripts/browser-driver.mjs` and checks the in-page shell end to end. `npm run host:check` drives headless Chromium against the canonical isolated host and checks the edge wasm pin, HTTP status/content types/COOP+COEP, the rendered terminal title and fx/edge visible-feature DOM.
 
 ## Hosted webservers
 
