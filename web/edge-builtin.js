@@ -51,19 +51,37 @@ export const runSessionLine = async (command, cwd, status) => {
 
 const BRIDGE_SKIP = ['node_modules', '.thebird', '.git'];
 
+const applyPull = (root, known, out) => {
+  const alive = new Set(out.all);
+  for (const rel of Object.keys(known)) {
+    if (alive.has(rel) || rel in out.files || rel.endsWith('/')) continue;
+    const full = `${root}/${rel}`;
+    if (disk.exists(full)) disk.unlink(full);
+  }
+  for (const [rel, data] of Object.entries(out.files)) {
+    const full = `${root}/${rel.replace(/\/$/, '')}`;
+    if (rel.endsWith('/')) disk.mkdir(full);
+    else {
+      disk.mkdir(full.slice(0, full.lastIndexOf('/')));
+      disk.write(full, data);
+    }
+  }
+};
+
 export const treeSyncedBridge = (bridge) => ({
   ...bridge,
   run: async (requestText) => {
     const cwd = '/workspace';
-    const known = synced.get(cwd) ?? null;
     const files = scopedTree(disk, cwd, { skip: BRIDGE_SKIP });
-    const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
-    await pushTree({ root: cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)) });
+    const dashEntries = (() => { try { return disk.readdir('/workspace/_dashboard').map((e) => e.name); } catch (error) { return 'ERR ' + error.message; } })();
+    console.error('[fx stage] sync-push ' + Object.keys(files).length + ' ws=' + JSON.stringify(disk.readdir('/workspace').map((e) => e.name)) + ' dash=' + JSON.stringify(dashEntries) + ' keys=' + JSON.stringify(Object.keys(files).slice(0, 4)));
+    await pushTree({ root: cwd, files, deleted: [] });
     try {
       return await bridge.run(requestText);
     } finally {
-      const out = await pullTree({ root: cwd, skip: BRIDGE_SKIP, known });
-      synced.set(cwd, reconcile(disk, cwd, known ?? files, out));
+      const out = await pullTree({ root: cwd, skip: BRIDGE_SKIP, known: files });
+      console.error('[fx stage] sync-pull ' + Object.keys(out.files).length + ' ' + JSON.stringify(Object.keys(out.files).slice(0, 6)));
+      applyPull(cwd, files, out);
     }
   },
 });

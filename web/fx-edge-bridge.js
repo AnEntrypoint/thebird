@@ -47,6 +47,85 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     }
   };
   const callVerb = (name) => JSON.stringify({ error: 'gm.' + name + ' is not available on the browser route yet: host verbs from run_code need an asynchronous verb bridge in fx' });
+  const builtinShim = (name) => {
+    const dir = '/workspace/.thebird/edge/builtins';
+    fs.mkdirSync(dir, { recursive: true });
+    const file = dir + '/' + name.replace(/[^A-Za-z0-9_-]/g, '_') + '.cjs';
+    fs.writeFileSync(file, 'module.exports = require(' + JSON.stringify('node:' + name) + ');\n');
+    return file;
+  };
+  const NODE_IO = ['child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http', 'http2', 'https', 'inspector', 'net', 'tls', 'worker_threads'];
+  const resolveReply = (text) => {
+    const lines = text.split('\n');
+    const base = lines[1] ?? '';
+    const specifier = lines.slice(2).join('\n');
+    const bare = specifier.replace(/^node:/, '');
+    if (require('module').isBuiltin(specifier)) {
+      if (request.denyNodeIo && NODE_IO.includes(bare)) return "!'" + specifier + "' is refused by the fx permission gate; use the gm verbs";
+      return builtinShim(bare);
+    }
+    const from = base.startsWith('file://') ? require('url').fileURLToPath(base) : base;
+    try {
+      return require('module').createRequire(from || fx.root + '/(require)').resolve(specifier);
+    } catch (error) {
+      return "!Cannot find module '" + specifier + "' imported from " + base;
+    }
+  };
+  const readReply = (args) => {
+    let path = '';
+    try { path = JSON.parse(args).path; } catch { return JSON.stringify({ ok: false, missing: true }); }
+    const absolute = String(path).startsWith('/') ? String(path) : fx.root + '/' + path;
+    try {
+      return JSON.stringify({ ok: true, text: fs.readFileSync(absolute, 'utf8') });
+    } catch {
+      return JSON.stringify({ ok: false, missing: true });
+    }
+  };
+  const LOCAL_VERBS = [
+    { name: 'read_file', kind: 'local', description: 'Read a text file under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'write_file', kind: 'local', description: 'Write a text file under /workspace, creating its folders.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } },
+    { name: 'list_dir', kind: 'local', description: 'List the entries of a folder under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'edit_file', kind: 'local', description: 'Replace the first exact occurrence of old with new in a file under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
+  ];
+  const underWorkspace = (p) => {
+    const abs = require('path').resolve('/workspace', String(p ?? ''));
+    if (abs !== '/workspace' && !abs.startsWith('/workspace/')) throw new Error('path ' + p + ' is outside /workspace');
+    return abs;
+  };
+  const localVerbs = {
+    read_file: (a) => ({ ok: true, text: fs.readFileSync(underWorkspace(a.path), 'utf8') }),
+    write_file: (a) => {
+      const target = underWorkspace(a.path);
+      fs.mkdirSync(require('path').dirname(target), { recursive: true });
+      fs.writeFileSync(target, String(a.content ?? ''));
+      return { ok: true, text: 'wrote ' + target };
+    },
+    list_dir: (a) => ({ ok: true, text: fs.readdirSync(underWorkspace(a.path ?? '/workspace'), { withFileTypes: true }).map((entry) => entry.name + (entry.isDirectory() ? '/' : '')).join('\n') }),
+    edit_file: (a) => {
+      const target = underWorkspace(a.path);
+      const text = fs.readFileSync(target, 'utf8');
+      if (!text.includes(a.old)) return { ok: false, error: 'the old text was not found in ' + target };
+      fs.writeFileSync(target, text.replace(a.old, () => a.new));
+      return { ok: true, text: 'edited ' + target };
+    },
+    bash: (a) => {
+      const run = require('child_process').spawnSync('bash', ['-c', String(a.command ?? '')], { cwd: '/workspace', encoding: 'utf8' });
+      return { exitCode: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr || (run.error ? String(run.error.message) : '') };
+    },
+  };
+  const mergedVerbs = (text) => {
+    let catalog = [];
+    try { const parsed = JSON.parse(text ?? '[]'); if (Array.isArray(parsed)) catalog = parsed; } catch {}
+    const localNames = new Set(LOCAL_VERBS.map((verb) => verb.name));
+    return JSON.stringify([...catalog.filter((verb) => !localNames.has(verb.name)), ...LOCAL_VERBS]);
+  };
+  const callLocal = (name, args) => {
+    try {
+      return JSON.stringify(localVerbs[name](JSON.parse(args || '{}')));
+    } catch (error) {
+      return JSON.stringify({ ok: false, error: String(error?.message ?? error) });
+    }
+  };
   let finished = false;
   const finish = (value, error, code) => {
     if (finished) return;
@@ -60,7 +139,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     isModule: Boolean(request.isModule),
     source: typeof request.source === 'string' ? request.source : '',
     bootstrap: request.bootstrap ?? '',
-    verbs: request.verbs ?? '{}',
+    verbs: mergedVerbs(request.verbs),
     budgetMs: request.budgetMs ?? 0,
     denyNodeIo: Boolean(request.denyNodeIo),
     mainEntry: undefined,
@@ -71,11 +150,13 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     call: (name, args) => {
       if (name === 'fx.resolve') return resolveReply(String(args));
       if (name === 'fx.read_text') return readReply(String(args));
+      if (Object.prototype.hasOwnProperty.call(localVerbs, name)) return callLocal(name, args);
       return callVerb(name, args);
     },
   };
   const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
   const deadline = setTimeout(() => finish(null, 'the body passed its deadline of ' + budget + ' ms', 124), budget);
+  if (typeof deadline.unref === 'function') deadline.unref();
   try {
     vm.runInThisContext(request.prelude, { filename: '<prelude>' });
   } catch (error) {

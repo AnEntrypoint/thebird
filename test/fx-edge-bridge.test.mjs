@@ -113,7 +113,7 @@ test('a raw stdout write from the body is kept in the console field', { timeout:
 
 test('the budget ends a body that never finishes with exit code 124', { timeout: 30000 }, async () => {
   await withBridge(null, async (bridge) => {
-    const report = JSON.parse(await bridge.run(request('r-deadline', 'await new Promise(() => {});', { budgetMs: 400 })));
+    const report = JSON.parse(await bridge.run(request('r-deadline', 'await new Promise((done) => setTimeout(done, 10000));', { budgetMs: 400 })));
     assert.match(report.error, /passed its deadline of 400 ms/);
     assert.equal(report.exit_code, 124);
   });
@@ -121,7 +121,7 @@ test('the budget ends a body that never finishes with exit code 124', { timeout:
 
 test('cancel ends a run and reports no report', { timeout: 30000 }, async () => {
   await withBridge(null, async (bridge) => {
-    const running = bridge.run(request('r-cancel', 'await new Promise(() => {});'));
+    const running = bridge.run(request('r-cancel', 'await new Promise((done) => setTimeout(done, 60000));'));
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(bridge.cancel('r-cancel'), 0);
     assert.equal(await running, null);
