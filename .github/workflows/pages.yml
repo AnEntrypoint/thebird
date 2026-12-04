@@ -38,6 +38,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      - name: Restore Pages build cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .thebird/pages-cache
+          key: pages-cache-${{ hashFiles('web/**', 'sdk/**', 'scripts/build-pages.mjs', 'scripts/pack-site-brotli.mjs') }}
+          restore-keys: |
+            pages-cache-
       - name: Install zig 0.17.1
         run: |
           curl -fsSL -o "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz

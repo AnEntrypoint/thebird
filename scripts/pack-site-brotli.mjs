@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlibConstants } from 'node:zlib';
@@ -39,6 +39,8 @@ function tarHeader(name, size) {
   return h;
 }
 
+const cacheDir = join(root, '.thebird', 'pages-cache');
+
 export async function packSiteBrotli(site = join(root, '_site'), out = join(root, '_site', 'thebird-package.tar.br')) {
   const siteAbs = resolve(site);
   const outAbs = resolve(out);
@@ -53,7 +55,16 @@ export async function packSiteBrotli(site = join(root, '_site'), out = join(root
   }
   chunks.push(Buffer.alloc(1024));
   const tar = Buffer.concat(chunks);
-  const br = brotliCompressSync(tar, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: tar.length } });
+  const tarDigest = digest(tar);
+  const cached = join(cacheDir, `package-q11-${tarDigest}.br`);
+  let br;
+  if (existsSync(cached)) {
+    br = readFileSync(cached);
+  } else {
+    br = brotliCompressSync(tar, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: tar.length } });
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(cached, br);
+  }
   writeFileSync(outAbs, br);
   const manifest = {
     schema: 'thebird.brotli-site-package/v1',
@@ -63,7 +74,7 @@ export async function packSiteBrotli(site = join(root, '_site'), out = join(root
     fileCount: entries.length,
     uncompressedBytes: tar.length,
     compressedBytes: br.length,
-    tarSha256: digest(tar),
+    tarSha256: tarDigest,
     packageSha256: digest(br),
     compression: 'brotli-quality-11',
     generatedAt: 'deterministic',
