@@ -20,6 +20,9 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const fs = require('fs');
   const util = require('util');
   const vm = require('vm');
+  globalThis.require = require;
+  globalThis.fs = fs;
+  globalThis.util = util;
   const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const logs = [];
   const capture = (...values) => {

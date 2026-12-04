@@ -18,6 +18,7 @@ group('fx-live-dashboard', async () => {
     timeoutMs: 600000,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
+      seen.seeded = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { fs.mkdirSync('/workspace/_dashboard', { recursive: true }); fs.writeFileSync('/workspace/_dashboard/index.html', '<!doctype html><title>Work Progress Dashboard</title><h1>Work Progress Dashboard</h1>\\n'); return 'seeded'; }).catch((e) => 'seed failed: ' + e.message)");
       await evaluate("(() => { window.__fxErrs = []; const logError = console.error.bind(console); console.error = (...args) => { window.__fxErrs.push(args.map(String).join(' ').slice(0, 300)); logError(...args); }; window.addEventListener('unhandledrejection', (event) => window.__fxErrs.push('unhandled: ' + String(event.reason?.message ?? event.reason).slice(0, 300))); })()");
       seen.keyApplied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify(settings) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type('fx ask "' + PROMPT + '"');
@@ -55,5 +56,5 @@ group('fx-live-dashboard', async () => {
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
   seen.gw = await Promise.resolve(seen.gw ?? null);
   check('a run_code tool row appears in the turn', seen.replied === true && seen.toolRowCount > 0, JSON.stringify({ rows }));
-  check('/workspace/_dashboard/index.html contains the LIVE-CHECK line', String(seen.file ?? '').includes('LIVE-CHECK'), 'file content: ' + String(seen.file ?? '').slice(0, 400));
+  check('/workspace/_dashboard/index.html (seeded with a placeholder through the page fs before the turn) contains the LIVE-CHECK line', String(seen.file ?? '').includes('LIVE-CHECK'), 'file content: ' + String(seen.file ?? '').slice(0, 400));
 });

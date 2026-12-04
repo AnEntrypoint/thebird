@@ -8,10 +8,11 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const modulePath = pathToFileURL(join(root, 'web', 'edge-in-page.js')).href;
 const baseDir = join(root, 'web', 'vendor', 'edge');
-const bodySource = `const fs = await import('node:fs');
+const bodySource = `const fs = require('fs');
 fs.mkdirSync('/workspace/_dashboard', { recursive: true });
 const listed = fs.readdirSync('/workspace/_dashboard');
-fs.appendFileSync('/workspace/_dashboard/index.html', 'LIVE-CHECK\\n');
+fs.appendFileSync('/workspace/_dashboard/index.html', 'LIVE-CHECK\
+');
 return JSON.stringify({ listed, content: fs.readFileSync('/workspace/_dashboard/index.html', 'utf8') });`;
 
 
