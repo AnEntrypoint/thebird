@@ -23,6 +23,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   globalThis.require = require;
   globalThis.fs = fs;
   globalThis.util = util;
+  globalThis.__nodeImport = (specifier) => Promise.resolve(require(String(specifier)));
   const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const logs = [];
   const capture = (...values) => {
@@ -33,7 +34,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   console.warn = capture;
   console.error = capture;
   console.debug = capture;
-  const emit = (frame, payload, done) => process.stdout.write(frame + JSON.stringify(payload) + '\n', done);
+  const emit = (frame, payload) => { const bytes = Buffer.from(frame + JSON.stringify(payload) + '\n'); let offset = 0; while (offset < bytes.length) { try { offset += fs.writeSync(1, bytes, offset); } catch (error) { if (error.code !== 'EAGAIN') throw error; } } };
   const replies = new Map();
   let nextId = 1;
   let inbox = '';
@@ -62,7 +63,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const finish = (fields) => {
     if (finished) return;
     finished = true;
-    emit(frames.report, { value: null, error: null, exit_code: 0, ...fields, console: logs.join('') }, () => process.exit(0));
+    emit(frames.report, { value: null, error: null, exit_code: 0, ...fields, console: logs.join('') }); process.exit(0);
   };
   const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
   const deadline = setTimeout(() => finish({ error: 'deadline', exit_code: 124 }), budget);
@@ -70,7 +71,8 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     if (request.prelude) vm.runInThisContext(request.prelude, { filename: '<prelude>' });
     globalThis.fxRequest = request;
     if (request.bootstrap) vm.runInThisContext(request.bootstrap, { filename: '<bootstrap>' });
-    return vm.runInThisContext('(async () => {\n' + request.source + '\n})()', { filename: request.sourceName || '<body>' });
+    const source = request.source.replace(/\bimport\(\s*(['"])node:/g, "__nodeImport($1node:");
+    return vm.runInThisContext('(async () => {\n' + source + '\n})()', { filename: request.sourceName || '<body>' });
   };
   execute().then(
     (value) => {
@@ -91,6 +93,7 @@ fxEdgeDriver(${JSON.stringify({ verb: FRAME_VERB, report: FRAME_REPORT })});
 async function pump(run, request) {
   const { proc } = run;
   let stray = '';
+  const errors = (async () => { let text = ''; if (proc.stderr) for await (const line of proc.stderr.lines()) text += `${line}\n`; return text; })();
   for await (const line of proc.stdout.lines()) {
     if (line.startsWith(FRAME_VERB)) {
       const call = JSON.parse(line.slice(FRAME_VERB.length));
@@ -106,7 +109,8 @@ async function pump(run, request) {
     }
   }
   const output = await proc.wait({ check: false });
-  return JSON.stringify({ value: null, error: `engine exited with status ${output.exitCode}`, exit_code: output.exitCode, console: stray });
+  const stderrText = await errors;
+  return JSON.stringify({ value: null, error: `engine exited with status ${output.exitCode}`, exit_code: output.exitCode, console: stray, stderr: stderrText.slice(0, 2000) });
 }
 
 const stage = (name, detail = '') => console.error(`[fx stage] ${name} ${Math.round(performance.now())} ${detail}`.trimEnd());
