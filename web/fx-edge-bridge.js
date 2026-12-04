@@ -2,7 +2,8 @@ export const FRAME_VERB = 'FXVERB ';
 export const FRAME_REPORT = 'FXREPORT ';
 export const DRIVER_PATH = '/workspace/.thebird/edge/driver.cjs';
 const RUN_DIR = '/workspace/.thebird/edge';
-const DEFAULT_BUDGET_MS = 900000;
+const DEFAULT_BUDGET_MS = 120000;
+const MAX_BUDGET_MS = 120000;
 const BACKSTOP_MS = 5000;
 import { withDeadline } from './deadline.js';
 
@@ -141,11 +142,21 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     emit(frames.report, { value: value ?? null, error: error ?? null, exit_code: code === -1 && !error ? 0 : (code ?? 0), console: logs.join('') });
     process.exit(0);
   };
+  const NODE_IO_NAMES = ['child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http', 'http2', 'https', 'inspector', 'net', 'tls', 'worker_threads'];
+  globalThis.__nodeImport = (specifier) => {
+    const name = String(specifier).replace(/^node:/, '');
+    if (request.denyNodeIo && NODE_IO_NAMES.includes(name)) return Promise.reject(new Error("'" + specifier + "' is refused by the fx permission gate; use the gm verbs"));
+    try {
+      return Promise.resolve(require(String(specifier)));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
   globalThis.fxHost = {
     root: request.root || '/workspace',
     sourceName: request.sourceName || '<body>',
     isModule: Boolean(request.isModule),
-    source: typeof request.source === 'string' ? request.source : '',
+    source: typeof request.source === 'string' ? request.source.replace(/\bimport\(\s*(['"])([^'"]+)\1\s*\)/g, '__nodeImport($1$2$1)') : '',
     bootstrap: request.bootstrap ?? '',
     verbs: mergedVerbs(request.verbs),
     budgetMs: request.budgetMs ?? 0,
@@ -162,7 +173,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
       return callVerb(name, args);
     },
   };
-  const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
+  const budget = request.budgetMs > 0 ? Math.min(request.budgetMs, 120000) : 120000;
   const deadline = setTimeout(() => finish(null, 'the body passed its deadline of ' + budget + ' ms', 124), budget);
   if (typeof deadline.unref === 'function') deadline.unref();
   try {
@@ -197,7 +208,9 @@ async function pump(run, request) {
   }
   const output = await proc.wait({ check: false });
   const stderrText = await errors;
-  return JSON.stringify({ value: null, error: `engine exited with status ${output.exitCode}`, exit_code: output.exitCode, console: stray, stderr: stderrText.slice(0, 2000) });
+  if (run.timedOut) return JSON.stringify({ value: null, error: `the run did not finish within its ${Math.round(Math.min(request.budgetMs > 0 ? request.budgetMs : DEFAULT_BUDGET_MS, MAX_BUDGET_MS) / 1000)} s deadline; a body that awaits something that never settles (a dynamic import, a host call) stops here: check each await and use the gm file verbs`, exit_code: 124, console: stray });
+  const reason = output.exitCode === 0 ? 'the run ended without reporting: the body did not complete before the process exited' : `engine exited with status ${output.exitCode}`;
+  return JSON.stringify({ value: null, error: reason, exit_code: output.exitCode, console: stray, stderr: stderrText.slice(0, 2000) });
 }
 
 const stage = (name, detail = '') => console.error(`[fx stage] ${name} ${Math.round(performance.now())} ${detail}`.trimEnd());
@@ -240,8 +253,9 @@ export function createEdgeBridge(engine) {
       stage('run-spawned');
       const run = { proc, verb, cancelled: false, reply: (path, body) => engine.fs.writeText(path + '.tmp', body).then(() => engine.fs.rename(path + '.tmp', path)) };
       runs.set(request.runId, run);
-      const budget = request.budgetMs > 0 ? request.budgetMs : DEFAULT_BUDGET_MS;
-      const backstop = setTimeout(() => proc.kill().catch(() => {}), budget + BACKSTOP_MS);
+      const budget = request.budgetMs > 0 ? Math.min(request.budgetMs, MAX_BUDGET_MS) : DEFAULT_BUDGET_MS;
+      run.timedOut = false;
+      const backstop = setTimeout(() => { run.timedOut = true; proc.kill().catch(() => {}); }, budget + BACKSTOP_MS);
       try {
         const report = await pump(run, request);
         stage('run-report', `cancelled=${run.cancelled} ${JSON.stringify(summarizeReport(report))}`);

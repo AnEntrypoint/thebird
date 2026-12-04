@@ -171,3 +171,17 @@ test('distinct unsafe run ids map to distinct safe directory names', () => {
   assert.equal(new Set(names).size, names.length);
   assert.equal(runDirName('ok_1'), 'ok_1');
 });
+
+test('a dynamic import of a refused Node module returns the gate message at once', { timeout: 30000 }, async () => {
+  await withBridge(null, async (bridge) => {
+    const report = JSON.parse(await bridge.run(request('r-import', "const fs = await import('fs/promises'); return 1;", { denyNodeIo: true })));
+    assert.match(report.error, /'fs\/promises' is refused by the fx permission gate; use the gm verbs/);
+  });
+});
+
+test('a body that never settles ends with a named error, not a silent exit', { timeout: 30000 }, async () => {
+  await withBridge(null, async (bridge) => {
+    const report = JSON.parse(await bridge.run(request('r-hang', 'await new Promise(() => {});', { budgetMs: 400 })));
+    assert.match(report.error, /did not complete|deadline/);
+  });
+});

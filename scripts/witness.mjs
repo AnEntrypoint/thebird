@@ -153,6 +153,7 @@ import './witness/groups/145-edge-memory.mjs';
 import './witness/groups/146-fx-fix-dashboard.mjs';
 import './witness/groups/147-seed-heredoc.mjs';
 import './witness/groups/148-bash-verb.mjs';
+import './witness/groups/149-run-ends.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
