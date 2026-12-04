@@ -86,6 +86,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     { name: 'read_file', kind: 'local', description: 'Read a text file under /workspace. Returns the file text as a string; throws if the file is missing.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
     { name: 'write_file', kind: 'local', description: 'Create a new text file under /workspace (its folders are created). Returns a string confirmation. Throws if the file already exists unless overwrite is true; to change an existing file use edit_file or append_file.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, overwrite: { type: 'boolean' } }, required: ['path', 'content'] } },
     { name: 'append_file', kind: 'local', description: 'Add text to the end of a text file under /workspace, keeping what is already in it; creates the file if missing. Returns a string confirmation.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'] } },
+    { name: 'bash', kind: 'local', description: 'Not available inside run_code on this page. Use list_dir, read_file, write_file, append_file or edit_file instead.', inputSchema: { type: 'object', properties: { command: { type: 'string' } } } },
     { name: 'list_dir', kind: 'local', description: 'List the entries of a folder under /workspace. Returns one name per line as a string; folders end with a slash.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
     { name: 'edit_file', kind: 'local', description: 'Replace one exact occurrence of old with new in an existing file under /workspace. Returns a string confirmation; throws if old is not found or occurs more than once. Read the file first to copy old exactly.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
   ];
@@ -118,20 +119,13 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
       fs.writeFileSync(target, text.replace(a.old, () => a.new));
       return { ok: true, text: 'edited ' + target };
     },
-    bash: (a) => {
-      const run = childProcess.spawnSync('bash', ['-c', String(a.command ?? '')], { cwd: '/workspace', encoding: 'utf8' });
-      const stdout = run.stdout ?? '';
-      const stderr = run.stderr || (run.error ? String(run.error.message) : '');
-      return { exitCode: run.status ?? -1, output: stdout + stderr, stdout, stderr };
-    },
+    bash: () => ({ ok: false, error: 'bash is not available inside run_code on this page: use list_dir, read_file, write_file, append_file or edit_file' }),
   };
   const mergedVerbs = (text) => {
     let catalog = [];
     try { const parsed = JSON.parse(text ?? '[]'); if (Array.isArray(parsed)) catalog = parsed; } catch {}
     const localNames = new Set(LOCAL_VERBS.map((verb) => verb.name));
-    const bashDescription = 'Run a shell command in /workspace. Returns an object { output, exitCode, stdout, stderr }; output is stdout and stderr together. Read output, not the whole object, to show the text.';
-    const merged = [...catalog.filter((verb) => !localNames.has(verb.name)), ...LOCAL_VERBS].map((verb) => (verb.name === 'bash' ? { ...verb, description: bashDescription } : verb));
-    return JSON.stringify(merged);
+    return JSON.stringify([...catalog.filter((verb) => !localNames.has(verb.name)), ...LOCAL_VERBS]);
   };
   const callLocal = (name, args) => {
     try {
