@@ -20,6 +20,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const fs = require('fs');
   const util = require('util');
   const vm = require('vm');
+  const childProcess = require('child_process');
   globalThis.require = require;
   globalThis.fs = fs;
   globalThis.util = util;
@@ -118,8 +119,10 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
       return { ok: true, text: 'edited ' + target };
     },
     bash: (a) => {
-      const run = require('child_process').spawnSync('bash', ['-c', String(a.command ?? '')], { cwd: '/workspace', encoding: 'utf8' });
-      return { exitCode: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr || (run.error ? String(run.error.message) : '') };
+      const run = childProcess.spawnSync('bash', ['-c', String(a.command ?? '')], { cwd: '/workspace', encoding: 'utf8' });
+      const stdout = run.stdout ?? '';
+      const stderr = run.stderr || (run.error ? String(run.error.message) : '');
+      return { exitCode: run.status ?? -1, output: stdout + stderr, stdout, stderr };
     },
   };
   const mergedVerbs = (text) => {
