@@ -1,7 +1,7 @@
 export const FRAME_VERB = 'FXVERB ';
 export const FRAME_REPORT = 'FXREPORT ';
-export const DRIVER_PATH = '/.thebird/edge/driver.cjs';
-const RUN_DIR = '/.thebird/edge';
+export const DRIVER_PATH = '/workspace/.thebird/edge/driver.cjs';
+const RUN_DIR = '/workspace/.thebird/edge';
 const DEFAULT_BUDGET_MS = 900000;
 const BACKSTOP_MS = 5000;
 import { withDeadline } from './deadline.js';

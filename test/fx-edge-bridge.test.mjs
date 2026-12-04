@@ -136,9 +136,9 @@ test('a run id that is not a plain name runs inside the run directory, never out
   try {
     const report = JSON.parse(await bridge.run(request('../escape', 'return 1;')));
     assert.equal(report.error, null);
-    const runDir = made.find((path) => path !== '/.thebird/edge' && path.startsWith('/.thebird/edge/'));
+    const runDir = made.find((path) => path !== '/workspace/.thebird/edge' && path.startsWith('/workspace/.thebird/edge/'));
     assert.ok(runDir, 'a run directory was created');
-    assert.equal(runDir, '/.thebird/edge/' + runDirName('../escape'));
+    assert.equal(runDir, '/workspace/.thebird/edge/' + runDirName('../escape'));
     assert.ok(!runDir.includes('..'));
   } finally {
     fake.close();

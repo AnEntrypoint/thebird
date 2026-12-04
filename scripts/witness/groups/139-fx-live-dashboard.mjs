@@ -32,6 +32,9 @@ group('fx-live-dashboard', async () => {
         seen.needsKey = parsed.text.includes(NEEDS_KEY);
         seen.modelError = /^ModelError\s*$/m.test(parsed.text.split('\n').slice(-6).join('\n'));
         if (seen.modelError) break;
+        const afterAsk = (parsed.text.split('fx ask ').slice(1).join('fx ask ') ?? '').split('\n');
+        seen.turnEnded = afterAsk.length > 2 && /thebird \/workspace> *$/.test(afterAsk[afterAsk.length - 1]);
+        if (seen.turnEnded && !seen.replied) break;
         if (!seen.replied && !seen.needsKey) await sleep(2000);
       }
       seen.waitedS = Math.round((Date.now() - started) / 1000);
@@ -48,6 +51,7 @@ group('fx-live-dashboard', async () => {
   seen.stageCount = seen.stages.length;
   const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800), stageCount: seen.stageCount, lastStages: (seen.stages ?? []).slice(-12) };
   check('the test key reached fx (the terminal does not ask for window.THEBIRD_FX.apiKey)', seen.keyApplied === true && seen.needsKey === false, JSON.stringify(rows));
+  if (seen.turnEnded && !seen.replied) console.log('FAIL the turn ended without a done reply — screen tail: ' + JSON.stringify((seen.text ?? '').slice(-400)));
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
   seen.gw = await Promise.resolve(seen.gw ?? null);
   check('a run_code tool row appears in the turn', seen.replied === true && seen.toolRowCount > 0, JSON.stringify({ rows }));

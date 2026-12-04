@@ -101,7 +101,8 @@ const load = async () => {
   const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
   mark('sdk');
   const wasmer = new sdk.Wasmer();
-  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: { mode: 'wisp', url: wispUrl() } }), 120000, 'edge sandbox did not start within 120 s');
+  const pageNetwork = typeof globalThis.window === 'undefined' ? { mode: 'disabled' } : { mode: 'wisp', url: wispUrl() };
+  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: pageNetwork }), 120000, 'edge sandbox did not start within 120 s');
   mark('ready');
   status.fs = sandbox.fs;
   status.wasmer = wasmer;
