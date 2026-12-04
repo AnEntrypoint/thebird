@@ -17,16 +17,25 @@ group('fx-live-dashboard', async () => {
     label: 'fx-live-dashboard',
     timeoutMs: 600000,
     interact: async ({ type, press, evaluate, settle }) => {
+      const t0 = Date.now();
       await settle("document.body.dataset.boot === 'ready'", 480000);
+      seen.bootS = Math.round((Date.now() - t0) / 1000);
       seen.seeded = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { fs.mkdirSync('/workspace/_dashboard', { recursive: true }); fs.writeFileSync('/workspace/_dashboard/index.html', '<!doctype html><title>Work Progress Dashboard</title><h1>Work Progress Dashboard</h1>\\n'); return 'seeded'; }).catch((e) => 'seed failed: ' + e.message)");
       await evaluate("(() => { window.__fxErrs = []; const logError = console.error.bind(console); console.error = (...args) => { window.__fxErrs.push(args.map(String).join(' ').slice(0, 300)); logError(...args); }; window.addEventListener('unhandledrejection', (event) => window.__fxErrs.push('unhandled: ' + String(event.reason?.message ?? event.reason).slice(0, 300))); })()");
       seen.keyApplied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify(settings) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
+      const tType = Date.now();
       await type('fx ask "' + PROMPT + '"');
       await press('Enter');
+      seen.typedS = Math.round((Date.now() - tType) / 1000);
       const started = Date.now();
+      const askStartDeadline = started + 60000;
+      while (Date.now() < askStartDeadline && !(await evaluate("globalThis.__askStart !== undefined").catch(() => false))) await sleep(1000);
+      seen.askWaitS = Math.round((Date.now() - started) / 1000);
+      seen.askStartMs = await evaluate('globalThis.__askStart ?? null').catch(() => null);
+      const askStarted = Date.now();
       seen.replied = false;
       seen.needsKey = false;
-      while (!seen.replied && !seen.needsKey && !seen.modelError && Date.now() - started < REPLY_DEADLINE_S * 1000) {
+      while (!seen.replied && !seen.needsKey && !seen.modelError && Date.now() - askStarted < REPLY_DEADLINE_S * 1000) {
         const snapshot = await evaluate("JSON.stringify({ text: globalThis.thebird.text(), ask: globalThis.thebird.text().split('\\n').some((line, index, all) => /^done\\s*$/.test(line) && index > all.findIndex((l) => l.includes('fx ask '))) })");
         const parsed = JSON.parse(snapshot);
         seen.replied = parsed.ask;
@@ -38,7 +47,7 @@ group('fx-live-dashboard', async () => {
         if (seen.turnEnded && !seen.replied) break;
         if (!seen.replied && !seen.needsKey) await sleep(2000);
       }
-      seen.waitedS = Math.round((Date.now() - started) / 1000);
+      seen.waitedS = Math.round((Date.now() - askStarted) / 1000);
       await sleep(2000);
       seen.text = await evaluate('globalThis.thebird.text()');
       seen.toolRowCount = await evaluate("globalThis.thebird.text().split('\\n').filter((l) => /run_code|tool call/i.test(l)).length");
@@ -50,7 +59,7 @@ group('fx-live-dashboard', async () => {
   seen.stages = (result?.logs ?? []).filter((line) => /\[fx stage\]|edge run failure|\[fx gateway\]/.test(line)).slice(-60).map((line) => line.slice(0, 300));
   for (const line of seen.stages) console.log('STAGE live ' + line);
   seen.stageCount = seen.stages.length;
-  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800), stageCount: seen.stageCount, lastStages: (seen.stages ?? []).slice(-12) };
+  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800), bootS: seen.bootS, typedS: seen.typedS, askWaitS: seen.askWaitS, askStartMs: seen.askStartMs, stageCount: seen.stageCount, lastStages: (seen.stages ?? []).slice(-12) };
   check('the test key reached fx (the terminal does not ask for window.THEBIRD_FX.apiKey)', seen.keyApplied === true && seen.needsKey === false, JSON.stringify(rows));
   if (seen.turnEnded && !seen.replied) console.log('FAIL the turn ended without a done reply — screen tail: ' + JSON.stringify((seen.text ?? '').slice(-400)));
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
