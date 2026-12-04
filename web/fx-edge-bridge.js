@@ -4,6 +4,10 @@ export const DRIVER_PATH = '/.thebird/edge/driver.cjs';
 const RUN_DIR = '/.thebird/edge';
 const DEFAULT_BUDGET_MS = 900000;
 const BACKSTOP_MS = 5000;
+import { withDeadline } from './deadline.js';
+
+const EDGE_STEP_MS = 120000;
+
 export const runDirName = (runId) => {
   const text = String(runId ?? '');
   if (/^[A-Za-z0-9_-]{1,96}$/.test(text)) return text;
@@ -115,13 +119,15 @@ export function createEdgeBridge(engine) {
     async run(requestText) {
       const request = JSON.parse(requestText);
       stage('run-enter', `runId=${request.runId}`);
-      await engine.ready();
+      await withDeadline(engine.ready(), EDGE_STEP_MS, 'fx edge engine ready');
       stage('run-ready');
       const dir = `${RUN_DIR}/${runDirName(request.runId)}`;
-      await engine.fs.mkdir(dir, { recursive: true });
-      await engine.fs.writeText(DRIVER_PATH, DRIVER_SOURCE);
-      await engine.fs.writeText(`${dir}/request.json`, requestText);
-      const proc = await engine.spawn([DRIVER_PATH, `${dir}/request.json`]);
+      await withDeadline(engine.fs.mkdir(dir, { recursive: true }), EDGE_STEP_MS, 'fx run directory');
+      stage('run-dir');
+      await withDeadline(engine.fs.writeText(DRIVER_PATH, DRIVER_SOURCE), EDGE_STEP_MS, 'fx driver file');
+      await withDeadline(engine.fs.writeText(`${dir}/request.json`, requestText), EDGE_STEP_MS, 'fx request file');
+      stage('run-files');
+      const proc = await withDeadline(engine.spawn([DRIVER_PATH, `${dir}/request.json`]), EDGE_STEP_MS, 'fx edge script start');
       stage('run-spawned');
       const run = { proc, verb, cancelled: false };
       runs.set(request.runId, run);

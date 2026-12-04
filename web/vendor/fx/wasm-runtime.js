@@ -1047,9 +1047,15 @@ export function edgeImports(edge, instanceOf, wasm = WebAssembly) {
       }
       bytes(outPtr, out.length).set(out);
       return out.length;
-    }).catch(() => {
+    }).catch((error) => {
       bytes(statusPtr, 1)[0] = 1;
-      return -1;
+      const out = encoder.encode(JSON.stringify({ value: null, error: String(error?.message ?? error), exit_code: 1, console: "" }));
+      if (out.length > outCap) {
+        pendingReport = out;
+        return out.length;
+      }
+      bytes(outPtr, out.length).set(out);
+      return out.length;
     });
   }
 

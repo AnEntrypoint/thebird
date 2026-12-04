@@ -1,15 +1,15 @@
 {
   "generator": "scripts/vendor-fx.mjs",
-  "source": "fx 1821152a882036cb7568c106584ed3d8e84b6edb",
+  "source": "fx bc904e34979badbbdf685cd765afd417ee91263f",
   "sdkApiVersion": 2,
   "wasm": {
     "name": "fx-core.wasm",
-    "sha256": "482563f765280135e7e746b51442b886da8315f8af6b2593092876f55abe1c27"
+    "sha256": "b2b7aa0f78b8e690ce03b9210b5b2117902e7328242b4c501a1a2a505622b770"
   },
   "term": {
     "name": "fx-term.wasm",
     "surface": "term",
-    "sha256": "07c04bc211a6cc240ef455c1c4be8bd99dc4c35d9ecfedc2f0a6c975ee9ace61"
+    "sha256": "7f2fcda65d846619399c8b557f2b476e524adfb6e796e7bda9c37090159a12f1"
   },
   "modules": [
     {
@@ -62,7 +62,7 @@
     },
     {
       "name": "wasm-runtime.js",
-      "sha256": "5166cafac93ba4b64c63003efe6bb5d021f0207ddcd871c47a7737aaee1aba4f"
+      "sha256": "8a7acaed6134b21581742145df7ea1ae64805af46ffee7125fd13c9958e80ebb"
     },
     {
       "name": "wasm-terminal.js",

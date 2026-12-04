@@ -13,13 +13,12 @@ group('fx-live-dashboard', async () => {
   const settings = { apiKey: env.APIKEY ?? '', model: env.MODEL ?? '', gatewayChatUrl: env.URL ?? '' };
   const url = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/?edge=1';
   const seen = {};
-  await runAt(url, {
+  const result = await runAt(url, {
     label: 'fx-live-dashboard',
     timeoutMs: 600000,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
       await evaluate("(() => { window.__fxErrs = []; const logError = console.error.bind(console); console.error = (...args) => { window.__fxErrs.push(args.map(String).join(' ').slice(0, 300)); logError(...args); }; window.addEventListener('unhandledrejection', (event) => window.__fxErrs.push('unhandled: ' + String(event.reason?.message ?? event.reason).slice(0, 300))); })()");
-      await evaluate("(() => { window.__gw = []; const f = globalThis.fetch.bind(globalThis); globalThis.fetch = async (input, init) => { const url = String(typeof input === 'string' ? input : input.url); const r = await f(input, init); if (url.includes('/chat/completions')) { const clone = r.clone(); clone.text().then((t) => __gw.push({ status: r.status, body: t.slice(0, 600) })); } return r; }; return true; })()");
       seen.keyApplied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify(settings) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type('fx ask "' + PROMPT + '"');
       await press('Enter');
@@ -44,6 +43,7 @@ group('fx-live-dashboard', async () => {
       seen.file = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { try { return fs.readFileSync('/workspace/_dashboard/index.html', 'utf8'); } catch (e) { return 'MISSING: ' + e.message; } }).catch((e) => 'IMPORT: ' + e.message)");
     },
   });
+  seen.stages = (result?.logs ?? []).filter((line) => /\[fx stage\]|edge run failure/.test(line)).slice(-30).map((line) => line.slice(0, 300));
   const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800) };
   check('the test key reached fx (the terminal does not ask for window.THEBIRD_FX.apiKey)', seen.keyApplied === true && seen.needsKey === false, JSON.stringify(rows));
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
