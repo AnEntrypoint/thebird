@@ -49,42 +49,78 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
       if (resolve) resolve(reply.result);
     }
   });
+  const builtinShim = (name) => {
+    const dir = '/workspace/.thebird/edge/builtins';
+    fs.mkdirSync(dir, { recursive: true });
+    const file = dir + '/' + name.replace(/[^A-Za-z0-9_-]/g, '_') + '.cjs';
+    fs.writeFileSync(file, 'module.exports = require(' + JSON.stringify('node:' + name) + ');\n');
+    return file;
+  };
+  const resolveReply = (text) => {
+    const lines = text.split('\n');
+    const mode = lines[0];
+    const base = lines[1] ?? '';
+    const specifier = lines.slice(2).join('\n');
+    const bare = specifier.replace(/^node:/, '');
+    if (require('module').isBuiltin(specifier)) return builtinShim(bare);
+    const from = base.startsWith('file://') ? require('url').fileURLToPath(base) : base;
+    try {
+      return require('module').createRequire(from || fx.root + '/(require)').resolve(specifier);
+    } catch (error) {
+      return "!Cannot find module '" + specifier + "' imported from " + base + (mode ? '' : '');
+    }
+  };
+  const readReply = (args) => {
+    let path = '';
+    try { path = JSON.parse(args).path; } catch { return JSON.stringify({ ok: false, missing: true }); }
+    const absolute = String(path).startsWith('/') ? String(path) : fx.root + '/' + path;
+    try {
+      return JSON.stringify({ ok: true, text: fs.readFileSync(absolute, 'utf8') });
+    } catch {
+      return JSON.stringify({ ok: false, missing: true });
+    }
+  };
+  let finished = false;
+  const finish = (value, error, code) => {
+    if (finished) return;
+    finished = true;
+    emit(frames.report, { value: value ?? null, error: error ?? null, exit_code: code === -1 && !error ? 0 : (code ?? 0), console: logs.join('') });
+    process.exit(0);
+  };
   globalThis.fxHost = {
+    root: request.root || '/workspace',
+    sourceName: request.sourceName || '<body>',
+    isModule: Boolean(request.isModule),
+    source: typeof request.source === 'string' ? request.source : '',
+    bootstrap: request.bootstrap ?? '',
+    verbs: request.verbs ?? '{}',
+    budgetMs: request.budgetMs ?? 0,
+    denyNodeIo: Boolean(request.denyNodeIo),
+    mainEntry: undefined,
+    sink: (text) => { logs.push(String(text)); },
+    embedded: () => undefined,
+    call: (name, args) => {
+      if (name === 'fx.resolve') return resolveReply(String(args));
+      if (name === 'fx.read_text') return readReply(String(args));
+      return JSON.stringify({ error: 'the host verb ' + name + ' is not available on the browser route yet' });
+    },
+    finish,
     callAsync: (name, args) => new Promise((resolve) => {
       const id = nextId++;
       replies.set(id, resolve);
       emit(frames.verb, { id, name, args });
     }),
-    call: () => {
-      throw new Error('fxHost.call is not available on the browser route; use fxHost.callAsync');
-    },
-  };
-  let finished = false;
-  const finish = (fields) => {
-    if (finished) return;
-    finished = true;
-    emit(frames.report, { value: null, error: null, exit_code: 0, ...fields, console: logs.join('') }); process.exit(0);
   };
   const budget = request.budgetMs > 0 ? request.budgetMs : 900000;
-  const deadline = setTimeout(() => finish({ error: 'deadline', exit_code: 124 }), budget);
-  const execute = async () => {
-    if (request.prelude) vm.runInThisContext(request.prelude, { filename: '<prelude>' });
-    globalThis.fxRequest = request;
-    if (request.bootstrap) vm.runInThisContext(request.bootstrap, { filename: '<bootstrap>' });
-    const source = request.source.replace(/\bimport\(\s*(['"])node:/g, "__nodeImport($1node:");
-    return vm.runInThisContext('(async () => {\n' + source + '\n})()', { filename: request.sourceName || '<body>' });
-  };
-  execute().then(
-    (value) => {
-      clearTimeout(deadline);
-      finish({ value: JSON.stringify(value) ?? null, exit_code: 0 });
-    },
-    (error) => {
-      clearTimeout(deadline);
-      finish({ error: String(error?.stack ?? error), exit_code: 1 });
-    },
-  );
-}`;
+  const deadline = setTimeout(() => finish(null, 'the body passed its deadline of ' + budget + ' ms', 124), budget);
+  if (typeof deadline.unref === 'function') deadline.unref();
+  try {
+    vm.runInThisContext(request.prelude, { filename: '<prelude>' });
+  } catch (error) {
+    finish(null, String(error?.stack ?? error), 1);
+  }
+}
+`;
 
 export const DRIVER_SOURCE = `${DRIVER_BODY}
 fxEdgeDriver(${JSON.stringify({ verb: FRAME_VERB, report: FRAME_REPORT })});
@@ -139,6 +175,7 @@ export function createEdgeBridge(engine) {
       const request = JSON.parse(requestText);
       if (!request.runId) request.runId = mintRunId();
       stage('run-enter', `runId=${request.runId}`);
+      stage('run-request', requestText.slice(0, 6000));
       await withDeadline(engine.ready(), EDGE_STEP_MS, 'fx edge engine ready');
       stage('run-ready');
       const dir = `${RUN_DIR}/${runDirName(request.runId)}`;

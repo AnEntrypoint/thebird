@@ -31,7 +31,7 @@ export function streamPlan({ prompt, tools = [] }) {
   const toolInput = directive(text, /\[input:(\{.*?\})\]/);
   const lines = Number(directive(text, /\[lines:(\d+)\]/) ?? 0);
   const answered = hasToolResult(prompt);
-  const advertised = PAGE_HOST_TOOL_NAMES.includes(toolName) && tools.some((tool) => tool?.name === toolName);
+  const advertised = (PAGE_HOST_TOOL_NAMES.includes(toolName) || toolName === 'run_code') && tools.some((tool) => tool?.name === toolName);
   if (toolName && !answered && advertised) {
     let input = {};
     try { input = toolInput ? JSON.parse(toolInput) : {}; } catch { input = {}; }
@@ -79,9 +79,21 @@ function openaiChat(req, res, requestLog) {
       return res.end(JSON.stringify({ error: { message: 'invalid api key' } }));
     }
     const chunk = (delta, finish) => `data: ${JSON.stringify({ id: 'stub', object: 'chat.completion.chunk', created: 0, model: request.model ?? 'stub', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+    const messages = Array.isArray(request.messages) ? request.messages : [];
+    const lastUser = messages.reduce((at, item, index) => (item?.role === 'user' ? index : at), -1);
+    const userText = messages.slice(lastUser, lastUser + 1).map((item) => (typeof item?.content === 'string' ? item.content : (item?.content ?? []).map((part) => part?.text ?? '').join(''))).join('\n');
+    const answered = messages.slice(lastUser + 1).some((item) => item?.role === 'tool');
+    const toolName = directive(userText, /\[tool:([\w.-]+)\]/);
+    const toolInput = directive(userText, /\[input:(\{.*?\})\]/);
+    const advertised = Boolean(toolName) && (request.tools ?? []).some((tool) => (tool?.function?.name ?? tool?.name) === toolName);
     res.writeHead(200, { ...CORS, 'content-type': 'text/event-stream' });
-    res.write(chunk({ role: 'assistant', content: 'stub provider answer' }, null));
-    res.write(chunk({}, 'stop'));
+    if (toolName && !answered && advertised) {
+      res.write(chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_stub_1', type: 'function', function: { name: toolName, arguments: toolInput ?? '{}' } }] }, null));
+      res.write(chunk({}, 'tool_calls'));
+    } else {
+      res.write(chunk({ role: 'assistant', content: 'stub provider answer' }, null));
+      res.write(chunk({}, 'stop'));
+    }
     res.end('data: [DONE]\n\n');
   });
 }

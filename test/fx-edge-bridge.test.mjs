@@ -40,7 +40,18 @@ const fakeEngine = () => {
   return { engine, close: () => { for (const child of children) child.kill('SIGKILL'); rmSync(root, { recursive: true, force: true }); } };
 };
 
-const request = (runId, source, extra = {}) => JSON.stringify({ runId, prelude: '', bootstrap: '', source, sourceName: '<body>', isModule: false, budgetMs: 5000, denyNodeIo: true, handle: 7, ...extra });
+const TEST_PRELUDE = `const fx = globalThis.fxHost;
+(async () => {
+  try {
+    const fn = (0, eval)(fx.source);
+    const result = await fn(undefined, require, undefined);
+    fx.finish(JSON.stringify(result === undefined ? null : result), undefined, -1);
+  } catch (error) {
+    fx.finish(undefined, String(error && error.stack || error), 1);
+  }
+})();`;
+
+const request = (runId, source, extra = {}) => JSON.stringify({ runId, prelude: TEST_PRELUDE, bootstrap: '', source: '(async (gm, requireFx) => {\n' + source + '\n})', sourceName: '<body>', isModule: false, budgetMs: 5000, denyNodeIo: true, handle: 7, verbs: '{}', root: '/workspace', ...extra });
 
 const withBridge = async (verbs, work) => {
   const fake = fakeEngine();
@@ -102,7 +113,7 @@ test('a raw stdout write from the body is kept in the console field', { timeout:
 test('the budget ends a body that never finishes with exit code 124', { timeout: 30000 }, async () => {
   await withBridge(null, async (bridge) => {
     const report = JSON.parse(await bridge.run(request('r-deadline', 'await new Promise(() => {});', { budgetMs: 400 })));
-    assert.equal(report.error, 'deadline');
+    assert.match(report.error, /passed its deadline of 400 ms/);
     assert.equal(report.exit_code, 124);
   });
 });

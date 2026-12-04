@@ -49,7 +49,7 @@ const ask = async (argv, signal, exec) => {
   if (!prompt) throw new Error(USAGE);
   if (!supportsJspi()) throw new Error('fx needs WebAssembly JSPI: open thebird in Chrome or Edge 137+');
   const options = config();
-  console.error('[fx stage] ask-start ' + Math.round(performance.now()));
+  console.error('[fx stage] ask-start ' + Math.round(performance.now()) + ' epoch=' + Date.now());
   globalThis.__askStart = Math.round(performance.now());
   const provider = providerOf(options);
   const transport = recordingFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), options.apiKey);
