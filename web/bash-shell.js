@@ -1,6 +1,7 @@
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
 import { runSessionLine } from './edge-builtin.js';
 import { backgroundSplit, lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
+import { createHeredocCollector } from './shell-heredoc.js';
 import { tokenize } from './shell-parse.js';
 import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync } from './shims/fs.js';
 
@@ -19,7 +20,8 @@ const heredocOpen = (src) => {
 export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMAND_TIMEOUT_MS } = {}) => {
   let current = cwd;
   let status = 0;
-  let heredocPending = null;
+  const heredocs = createHeredocCollector();
+  let quotePending = null;
   let pipeCount = 0;
   let jobCount = 0;
   let abort = new AbortController();
@@ -128,12 +130,20 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
 
   return {
     async run(command, { onOutput } = {}) {
-      const text = heredocPending === null ? command : `${heredocPending}${command}\n`;
-      if (heredocOpen(text)) {
-        heredocPending = `${text}\n`;
-        return { ok: true, exitCode: 0, signal: null, output: '' };
+      const step = heredocs.feed(command);
+      if (step.status === 'open') return { ok: true, exitCode: 0, signal: null, output: '' };
+      let text = command;
+      if (step.status === 'complete') {
+        text = step.text;
+        quotePending = null;
+      } else {
+        text = quotePending === null ? command : `${quotePending}${command}\n`;
+        if (heredocOpen(text)) {
+          quotePending = `${text}\n`;
+          return { ok: true, exitCode: 0, signal: null, output: '' };
+        }
+        quotePending = null;
       }
-      heredocPending = null;
       const split = backgroundSplit(text);
       running = true;
       cancelled = false;
@@ -158,6 +168,8 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
       }
     },
     async cancel() {
+      heredocs.reset();
+      quotePending = null;
       if (!running) return;
       cancelled = true;
       abort.abort();

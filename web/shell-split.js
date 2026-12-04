@@ -1,3 +1,4 @@
+import { heredocDelimiter } from './shell-heredoc.js';
 export const splitTop = (src, separators) => {
   const parts = [];
   let op = null;
@@ -28,13 +29,25 @@ export const splitTop = (src, separators) => {
   return parts;
 };
 
-export const splitSegments = (src) => splitTop(src, ['&&', '||', ';']).filter((part) => part.text.trim() !== '');
+const headerThenBody = (src, split) => {
+  const newline = src.indexOf('\n');
+  if (newline < 0 || heredocDelimiter(src.slice(0, newline)) === null) return split(src);
+  const body = src.slice(newline);
+  const parts = split(src.slice(0, newline));
+  if (parts.length === 0) return parts;
+  const last = parts[parts.length - 1];
+  if (typeof last === 'string') parts[parts.length - 1] = last + body;
+  else parts[parts.length - 1] = { ...last, text: last.text + body };
+  return parts;
+};
 
-export const splitPipes = (line) => splitTop(line, ['||', '|']).reduce((stages, part) => {
+export const splitSegments = (src) => headerThenBody(src, (line) => splitTop(line, ['&&', '||', ';']).filter((part) => part.text.trim() !== ''));
+
+export const splitPipes = (line) => headerThenBody(line, (head) => splitTop(head, ['||', '|']).reduce((stages, part) => {
   if (part.op === '||') stages[stages.length - 1] += '||' + part.text;
   else stages.push(part.text);
   return stages;
-}, []);
+}, []));
 
 const wordEnd = (src, from) => {
   let quote = null;

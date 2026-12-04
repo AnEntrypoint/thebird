@@ -83,11 +83,11 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     }
   };
   const LOCAL_VERBS = [
-    { name: 'read_file', kind: 'local', description: 'Read a text file under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
-    { name: 'write_file', kind: 'local', description: 'Create a new text file under /workspace (its folders are created). Refuses to replace an existing file unless overwrite is true; to change an existing file use edit_file or append_file.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, overwrite: { type: 'boolean' } }, required: ['path', 'content'] } },
-    { name: 'append_file', kind: 'local', description: 'Add text to the end of an existing text file under /workspace, keeping everything already in it. Creates the file if it does not exist.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'] } },
-    { name: 'list_dir', kind: 'local', description: 'List the entries of a folder under /workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
-    { name: 'edit_file', kind: 'local', description: 'Replace one exact occurrence of old with new in an existing file under /workspace. Fails if old is not found; read the file first to copy old exactly.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
+    { name: 'read_file', kind: 'local', description: 'Read a text file under /workspace. Returns the file text as a string; throws if the file is missing.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'write_file', kind: 'local', description: 'Create a new text file under /workspace (its folders are created). Returns a string confirmation. Throws if the file already exists unless overwrite is true; to change an existing file use edit_file or append_file.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, overwrite: { type: 'boolean' } }, required: ['path', 'content'] } },
+    { name: 'append_file', kind: 'local', description: 'Add text to the end of a text file under /workspace, keeping what is already in it; creates the file if missing. Returns a string confirmation.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' } }, required: ['path', 'text'] } },
+    { name: 'list_dir', kind: 'local', description: 'List the entries of a folder under /workspace. Returns one name per line as a string; folders end with a slash.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'edit_file', kind: 'local', description: 'Replace one exact occurrence of old with new in an existing file under /workspace. Returns a string confirmation; throws if old is not found or occurs more than once. Read the file first to copy old exactly.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] } },
   ];
   const underWorkspace = (p) => {
     const abs = require('path').resolve('/workspace', String(p ?? ''));
@@ -129,7 +129,9 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
     let catalog = [];
     try { const parsed = JSON.parse(text ?? '[]'); if (Array.isArray(parsed)) catalog = parsed; } catch {}
     const localNames = new Set(LOCAL_VERBS.map((verb) => verb.name));
-    return JSON.stringify([...catalog.filter((verb) => !localNames.has(verb.name)), ...LOCAL_VERBS]);
+    const bashDescription = 'Run a shell command in /workspace. Returns an object { output, exitCode, stdout, stderr }; output is stdout and stderr together. Read output, not the whole object, to show the text.';
+    const merged = [...catalog.filter((verb) => !localNames.has(verb.name)), ...LOCAL_VERBS].map((verb) => (verb.name === 'bash' ? { ...verb, description: bashDescription } : verb));
+    return JSON.stringify(merged);
   };
   const callLocal = (name, args) => {
     try {
