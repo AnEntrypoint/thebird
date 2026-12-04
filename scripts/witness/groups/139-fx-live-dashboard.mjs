@@ -43,8 +43,10 @@ group('fx-live-dashboard', async () => {
       seen.file = await evaluate("import(new URL('web/shims/fs.js', location.href).href).then((fs) => { try { return fs.readFileSync('/workspace/_dashboard/index.html', 'utf8'); } catch (e) { return 'MISSING: ' + e.message; } }).catch((e) => 'IMPORT: ' + e.message)");
     },
   });
-  seen.stages = (result?.logs ?? []).filter((line) => /\[fx stage\]|edge run failure/.test(line)).slice(-30).map((line) => line.slice(0, 300));
-  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800) };
+  seen.stages = (result?.logs ?? []).filter((line) => /\[fx stage\]|edge run failure|\[fx gateway\]/.test(line)).slice(-60).map((line) => line.slice(0, 300));
+  for (const line of seen.stages) console.log('STAGE live ' + line);
+  seen.stageCount = seen.stages.length;
+  const rows = { replied: seen.replied, toolRowCount: seen.toolRowCount, waitedS: seen.waitedS, keyApplied: seen.keyApplied, needsKey: seen.needsKey, gateway: (seen.gateway ?? '').slice(0, 800), errors: (seen.errs ?? '').slice(0, 800), stageCount: seen.stageCount, lastStages: (seen.stages ?? []).slice(-12) };
   check('the test key reached fx (the terminal does not ask for window.THEBIRD_FX.apiKey)', seen.keyApplied === true && seen.needsKey === false, JSON.stringify(rows));
   check('the model replies after the prompt within ' + REPLY_DEADLINE_S + ' s (a line reading done)', seen.replied === true, JSON.stringify({ rows, tail: (seen.text ?? '').slice(-600) }));
   seen.gw = await Promise.resolve(seen.gw ?? null);
