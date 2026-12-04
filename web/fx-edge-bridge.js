@@ -108,6 +108,15 @@ async function pump(run, request) {
 
 const stage = (name, detail = '') => console.error(`[fx stage] ${name} ${Math.round(performance.now())} ${detail}`.trimEnd());
 
+const summarizeReport = (text) => {
+  try {
+    const report = JSON.parse(text);
+    return { value: String(report.value ?? '').slice(0, 300), error: String(report.error ?? '').slice(0, 300), exit: report.exit_code ?? null, console: String(report.console ?? '').slice(0, 300) };
+  } catch {
+    return { unparsed: String(text).slice(0, 300) };
+  }
+};
+
 let runSequence = 0;
 const mintRunId = () => `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}-${(++runSequence).toString(36)}`;
 
@@ -139,7 +148,7 @@ export function createEdgeBridge(engine) {
       const backstop = setTimeout(() => proc.kill().catch(() => {}), budget + BACKSTOP_MS);
       try {
         const report = await pump(run, request);
-        stage('run-report', `cancelled=${run.cancelled}`);
+        stage('run-report', `cancelled=${run.cancelled} ${JSON.stringify(summarizeReport(report))}`);
         return run.cancelled ? null : report;
       } finally {
         clearTimeout(backstop);

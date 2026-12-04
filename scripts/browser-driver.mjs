@@ -257,7 +257,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Page.navigate', { url }, sessionId);
 
     const evaluate = async (expression, budgetMs = timeoutMs) => {
-      const result = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId, budgetMs);
+      const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId, budgetMs);
       return result.result?.value;
     };
     const until = performance.now() + timeoutMs;
