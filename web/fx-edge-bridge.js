@@ -87,7 +87,9 @@ async function pump(run, request) {
   for await (const line of proc.stdout.lines()) {
     if (line.startsWith(FRAME_VERB)) {
       const call = JSON.parse(line.slice(FRAME_VERB.length));
+      stage('verb-start', call.name);
       const result = await Promise.resolve().then(() => run.verb(request.handle, call.name, call.args)).catch((error) => JSON.stringify({ error: String(error?.message ?? error) }));
+      stage('verb-done', call.name);
       await proc.stdin.write(`${JSON.stringify({ id: call.id, result })}\n`);
     } else if (line.startsWith(FRAME_REPORT)) {
       const report = JSON.parse(line.slice(FRAME_REPORT.length));
@@ -100,6 +102,8 @@ async function pump(run, request) {
   return JSON.stringify({ value: null, error: `engine exited with status ${output.exitCode}`, exit_code: output.exitCode, console: stray });
 }
 
+const stage = (name, detail = '') => console.error(`[fx stage] ${name} ${Math.round(performance.now())} ${detail}`.trimEnd());
+
 export function createEdgeBridge(engine) {
   const runs = new Map();
   let verb = null;
@@ -110,18 +114,22 @@ export function createEdgeBridge(engine) {
     available: () => (engine.enabled() ? 1 : 0),
     async run(requestText) {
       const request = JSON.parse(requestText);
+      stage('run-enter', `runId=${request.runId}`);
       await engine.ready();
+      stage('run-ready');
       const dir = `${RUN_DIR}/${runDirName(request.runId)}`;
       await engine.fs.mkdir(dir, { recursive: true });
       await engine.fs.writeText(DRIVER_PATH, DRIVER_SOURCE);
       await engine.fs.writeText(`${dir}/request.json`, requestText);
       const proc = await engine.spawn([DRIVER_PATH, `${dir}/request.json`]);
+      stage('run-spawned');
       const run = { proc, verb, cancelled: false };
       runs.set(request.runId, run);
       const budget = request.budgetMs > 0 ? request.budgetMs : DEFAULT_BUDGET_MS;
       const backstop = setTimeout(() => proc.kill().catch(() => {}), budget + BACKSTOP_MS);
       try {
         const report = await pump(run, request);
+        stage('run-report', `cancelled=${run.cancelled}`);
         return run.cancelled ? null : report;
       } finally {
         clearTimeout(backstop);

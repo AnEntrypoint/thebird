@@ -161,9 +161,16 @@ export async function startBrowser({ chrome, profile }) {
 
     let nextId = 1;
     const waiting = new Map();
+    let browserExit = null;
+    child.once('exit', (code, signal) => {
+      browserExit = new Error(`Chromium exited during the run (code ${code}, signal ${signal})`);
+      for (const pending of waiting.values()) pending.fail(browserExit);
+      waiting.clear();
+    });
     const sessions = new Map();
     const owners = new Map();
     const send = (method, params = {}, sessionId, budgetMs = CDP_TIMEOUT_MS) => withTimeout(new Promise((ok, fail) => {
+      if (browserExit) return fail(browserExit);
       const id = nextId++;
       waiting.set(id, { ok, fail });
       socket.send(JSON.stringify({ id, method, params, sessionId }));

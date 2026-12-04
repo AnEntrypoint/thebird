@@ -49,6 +49,7 @@ const ask = async (argv, signal, exec) => {
   if (!prompt) throw new Error(USAGE);
   if (!supportsJspi()) throw new Error('fx needs WebAssembly JSPI: open thebird in Chrome or Edge 137+');
   const options = config();
+  console.error('[fx stage] ask-start ' + Math.round(performance.now()));
   const provider = providerOf(options);
   const transport = recordingFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), options.apiKey);
   const engine = await createFxEngine({
@@ -68,7 +69,7 @@ const ask = async (argv, signal, exec) => {
   signal.addEventListener('abort', onAbort, { once: true });
   try {
     return await Promise.race([
-      textOf(engine.prompt(fxPromptFor(prompt))).catch((error) => { throw withGatewayFailure(error, transport.failures); }),
+      textOf(engine.prompt(fxPromptFor(prompt))).then((text) => { console.error('[fx stage] prompt-done ' + Math.round(performance.now()) + ' ' + text.length); return text; }).catch((error) => { console.error('[fx stage] prompt-failed ' + Math.round(performance.now()) + ' ' + String(error?.message ?? error)); throw withGatewayFailure(error, transport.failures); }),
       new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })),
     ]);
   } catch (error) {

@@ -44,6 +44,7 @@ export const recordingFetch = (inner, apiKey) => {
     console.error('[fx gateway]', JSON.stringify(entry));
   };
   const fetchRecorded = async (url, init) => {
+    console.error('[fx stage] gateway-request ' + Math.round(performance.now()) + ' ' + redact(String(url), apiKey));
     let response;
     try {
       response = await inner(url, init);
@@ -51,6 +52,7 @@ export const recordingFetch = (inner, apiKey) => {
       record({ url: redact(String(url), apiKey), status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
       throw error;
     }
+    console.error('[fx stage] gateway-response ' + Math.round(performance.now()) + ' ' + response.status);
     globalThis.THEBIRD_FX_GATEWAY_RESPONSES = [...(globalThis.THEBIRD_FX_GATEWAY_RESPONSES ?? []), { url: redact(String(url), apiKey), status: response.status }];
     if (!response.ok) {
       const text = await response.clone().text().catch(() => '');

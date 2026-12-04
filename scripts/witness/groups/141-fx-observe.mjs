@@ -29,6 +29,8 @@ const observe = async (label, url, config, prompt = 'fx ask "say hi"') => {
     },
   });
   const lines = (result.logs ?? []).filter((line) => /net-|exception|console\.(error|warn)|log (error|warning)/.test(line));
+  const stages = (result.logs ?? []).filter((line) => /\[fx stage\]|edge run failure|\[fx gateway\]/.test(line));
+  for (const line of stages) console.log('STAGE ' + label + ' ' + line.slice(0, 500));
   const external = lines.filter((line) => !/anentrypoint\.github\.io|127\.0\.0\.1/.test(line) || /net-(failed|response)/.test(line) && /ERR_|HTTP|ModelError|401|403|500/.test(line));
   for (const line of [...external, ...lines.slice(-20)]) console.log('OBS ' + label + ' ' + line.slice(0, 400));
   console.log('OBS ' + label + ' total-lines ' + lines.length + ' external ' + external.length);
