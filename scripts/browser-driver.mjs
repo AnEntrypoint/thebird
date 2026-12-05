@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -133,12 +133,28 @@ for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]
   process.on(signal, () => process.exit(code));
 }
 
+function renderNodeWritable() {
+  return ['/dev/dri/renderD129', '/dev/dri/renderD128'].some((path) => {
+    try {
+      accessSync(path, constants.R_OK | constants.W_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function gpuFlags() {
+  if (process.env.THEBIRD_WITNESS_SOFTWARE === '1' || !renderNodeWritable()) return ['--disable-gpu'];
+  return ['--use-angle=vulkan'];
+}
+
 export async function startBrowser({ chrome, profile }) {
   rmSync(join(profile, 'DevToolsActivePort'), { force: true });
   const child = spawn(chrome, [
     '--headless',
     '--no-sandbox',
-    '--disable-gpu',
+    ...gpuFlags(),
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     'about:blank',
