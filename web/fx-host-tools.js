@@ -128,7 +128,7 @@ const registerWebserver = async (input, publish) => {
 
 const thebirdRegisterTool = (host, reach) => ({
   name: 'thebird_register',
-  description: 'Register a Node webserver with the thebird host. With dir (for example /workspace/ha), publish the folder at dir so the page is served at /sites/<id>/; without dir, only the registry entry is created.',
+  description: 'Register a Node webserver with the thebird host. With dir (an existing folder, for example /workspace/ha), publish that folder so the page is served at /sites/<id>/; without dir, only the registry entry is created. Do not use it to create a new project: fix or edit the existing folder first.',
   inputSchema: {
     type: 'object',
     properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, dir: { type: 'string' } },
