@@ -136,6 +136,9 @@ export const liveRun = async (names) => {
   }
   return { ...live, model: verdict.model };
 };
+const EDGE_CACHE_DEFAULT = '/config/.cache/thebird/edge';
+if (!process.env.THEBIRD_EDGE_CACHE && existsSync(join(EDGE_CACHE_DEFAULT, 'manifest.json'))) process.env.THEBIRD_EDGE_CACHE = EDGE_CACHE_DEFAULT;
+
 export const LIVE_BUDGET_MS = 900000;
 export const LIVE_TURN_STEPS = 180;
 export let sharedProfile = null;
