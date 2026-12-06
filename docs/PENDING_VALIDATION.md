@@ -7279,3 +7279,12 @@ Waits on the owner (or the machine):
 - Run B: boot 40 s; the edge engine was `ready` at 273,493 ms from page start (fetched 149,768, packages 250,540, sdk 252,484), and the screen shows `ok` followed by the prompt. The turn answered.
 - The page journal (globalThis.THEBIRD_FX_JOURNAL, web/fx-tui.js) stayed empty in both runs, because `fx ask` runs in the shell worker through web/fx-in-page.js `ask()` and never reaches the TUI's onEvent. The journal therefore cannot show the ask path; the edge marks and the screen are the record for it.
 - Gap: the page journal does not cover the ask path. Open.
+
+## Edge engine from the persisted cache, the ask journal, and the first missing event (2026-12-06, tree f5bb21e)
+
+- Cache: /config/.cache/thebird/edge holds the live manifest and the engine (engine.ad928f35f300.webc.br, 15,176,706 bytes) and its eight packages. Each file matches its manifest sha256; fetch-times.json records the download. /data/cache is read-only at its top level, so the cache is under /config/.cache.
+- Cold download (curl from this host, sha256 checked): the engine took 339 s this run (149 s in an earlier run, so the link varies); the eight packages took about 80 s in total.
+- Cold page start without the local copy (fresh profile): edge ready at 173,390 ms (cold-measure, aa311a4) and 273,493 ms (fx-journal run B). The engine fetched mark was 121,884 ms and 149,768 ms.
+- Warm page start with the local copy (THEBIRD_EDGE_CACHE, served by the driver to the page and to the service-worker target): the engine fetched mark at 14,897 to 17,049 ms (was 149,768 to 259,229 ms without it). Edge ready at 96,168 ms, 206,527 ms and 36,406 ms across three runs; the remaining time is the registry, the SDK wasm (4.8 MB, not cached) and sandbox creation, and it varies with the link.
+- Journal, live turn with the local copy (fx-journal, gate window thebird-ask-journal2): ask.start 31,190 ms, model.request 31,431 ms, model.response 200 at 35,005 ms, ask.done 35,643 ms, screen answer "ok". Edge ready at 36,406 ms.
+- First missing event on the earlier run (thebird-ask-journal, tree 5dd0e91): model.request and model.response were absent, because the runtime's fetch bypassed the journal. Fixed in f5bb21e; the rerun has the full sequence. No missing step on the run that completes.
