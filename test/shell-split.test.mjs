@@ -1,38 +1,64 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitSegments, splitPipes, takeRedirects, needsExpansion, lookupAnswer } from '../web/shell-split.js';
+import { splitTop, splitSegments, splitPipes, takeRedirects, lookupAnswer, backgroundSplit, needsExpansion } from '../web/shell-split.js';
 
-const texts = (src) => splitSegments(src).map((part) => [part.op, part.text.trim()]);
-
-test('segments split at top level only', () => {
-  assert.deepEqual(texts('cd /a && npm init -y; echo "x;y" || false'), [[null, 'cd /a'], ['&&', 'npm init -y'], [';', 'echo "x;y"'], ['||', 'false']]);
-  assert.deepEqual(texts("node -e 'a && b'"), [[null, "node -e 'a && b'"]]);
-  assert.deepEqual(texts('(a; b) && c'), [[null, '(a; b)'], ['&&', 'c']]);
+test('an escaped separator is not a separator, and a quoted one is not either', () => {
+  assert.deepEqual(splitTop('a\;b', [';']), [{ op: null, text: 'a' }, { op: ';', text: 'b' }]);
+  assert.deepEqual(splitTop("'a;b';c", [';']), [{ op: null, text: "'a;b'" }, { op: ';', text: 'c' }]);
+  assert.deepEqual(splitTop('"a\\"b";c', [';']), [{ op: null, text: '"a\\"b"' }, { op: ';', text: 'c' }]);
 });
 
-test('pipes split outside quotes, keeping ||', () => {
-  assert.deepEqual(splitPipes('git log | head -1').map((s) => s.trim()), ['git log', 'head -1']);
-  assert.deepEqual(splitPipes('node -e "a|b"'), ['node -e "a|b"']);
+test('parentheses hold their separators until they close', () => {
+  assert.deepEqual(splitTop('(a;b);c', [';']), [{ op: null, text: '(a;b)' }, { op: ';', text: 'c' }]);
+  assert.deepEqual(splitTop('(a);b;c', [';']), [{ op: null, text: '(a)' }, { op: ';', text: 'b' }, { op: ';', text: 'c' }]);
 });
 
-test('redirects are taken outside quotes only', () => {
-  assert.deepEqual(takeRedirects('npm init -y >/dev/null'), { stripped: 'npm init -y', targets: { stdout: { target: '/dev/null', append: false } } });
-  assert.deepEqual(takeRedirects('npm i x >> log 2>/dev/null').targets, { stdout: { target: 'log', append: true }, stderr: { target: '/dev/null', append: false } });
-  assert.equal(takeRedirects('node -e "a > b"').stripped, 'node -e "a > b"');
-  assert.equal(takeRedirects('node -e (q)=>q').stripped, 'node -e (q)=>q');
-  assert.equal(takeRedirects('curl x 2>&1').stripped, 'curl x');
+test('a heredoc body stays with its header and is not split', () => {
+  assert.deepEqual(splitSegments('cat << EOF\na;b'), [{ op: null, text: 'cat << EOF\na;b' }]);
+  assert.deepEqual(splitSegments('cat << EOF;echo x\nbody'), [{ op: null, text: 'cat << EOF' }, { op: ';', text: 'echo x\nbody' }]);
+  assert.deepEqual(splitPipes('cat << EOF\nhello'), ['cat << EOF\nhello']);
+  assert.deepEqual(splitPipes('cat << EOF\na|b'), ['cat << EOF\na|b']);
 });
 
-test('expansion is needed for quotes, variables and globs', () => {
-  assert.equal(needsExpansion('install express'), false);
-  assert.equal(needsExpansion("pkg set a='b c'"), true);
-  assert.equal(needsExpansion('x $HOME'), true);
+test('a line without a heredoc header splits its body like any other line', () => {
+  assert.deepEqual(splitSegments('echo a\nb;c'), [{ op: null, text: 'echo a\nb' }, { op: ';', text: 'c' }]);
 });
 
-test('builtin lookups are answered in the page', () => {
-  const builtins = new Set(['qjs', 'npm']);
-  assert.equal(lookupAnswer(['which', 'qjs'], builtins), 'qjs\n');
-  assert.equal(lookupAnswer(['command', '-v', 'npm'], builtins), 'npm\n');
-  assert.equal(lookupAnswer(['type', 'npm'], builtins), 'npm is a shell builtin\n');
-  assert.equal(lookupAnswer(['which', 'ls'], builtins), null);
+test('a quoted word keeps its quotes and spaces as a redirect target', () => {
+  assert.deepEqual(takeRedirects('echo "a b" > f').targets, { stdout: { target: 'f', append: false } });
+  assert.equal(takeRedirects('echo "a b" > f').stripped, 'echo "a b"');
+  assert.equal(takeRedirects("echo 'a b' > f").stripped, "echo 'a b'");
+  assert.equal(takeRedirects('echo "a\\"b" > f').stripped, 'echo "a\\"b"');
+});
+
+test('an escaped angle bracket and an arrow inside a word are not redirects', () => {
+  assert.equal(takeRedirects('echo a\\>b > f').stripped, 'echo a\\>b');
+  assert.deepEqual(takeRedirects('a=>b'), { stripped: 'a=>b', targets: {} });
+  assert.deepEqual(takeRedirects('a->b'), { stripped: 'a->b', targets: {} });
+});
+
+test('append, a descriptor and a duplicate are read as the redirect they are', () => {
+  assert.deepEqual(takeRedirects('echo x >> f').targets, { stdout: { target: 'f', append: true } });
+  assert.deepEqual(takeRedirects('cmd 2> err').targets, { stderr: { target: 'err', append: false } });
+  assert.deepEqual(takeRedirects('cmd 2>&1 > f').targets, { stdout: { target: 'f', append: false } });
+  assert.equal(takeRedirects('echo x >').targets.stdout.target, '');
+});
+
+test('which, command -v and type answer for a builtin and only for one name', () => {
+  const builtins = new Set(['git']);
+  assert.equal(lookupAnswer(['which', 'git'], builtins), 'git\n');
+  assert.equal(lookupAnswer(['command', '-v', 'git'], builtins), 'git\n');
+  assert.equal(lookupAnswer(['type', 'git'], builtins), 'git is a shell builtin\n');
+  assert.equal(lookupAnswer(['which', 'nope'], builtins), null);
+});
+
+test('a trailing ampersand backgrounds the line and a double ampersand does not', () => {
+  assert.deepEqual(backgroundSplit('sleep 3 &'), { foreground: '', background: 'sleep 3' });
+  assert.deepEqual(backgroundSplit('a && b'), { foreground: 'a && b', background: null });
+});
+
+test('a double quote, a dollar, a glob or a backtick needs expansion', () => {
+  assert.equal(needsExpansion('a"b'), true);
+  assert.equal(needsExpansion('a`b`'), true);
+  assert.equal(needsExpansion('plain'), false);
 });

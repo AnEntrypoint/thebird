@@ -51,12 +51,18 @@ const mutated = (mutant) => {
 };
 
 const runWitness = () => new Promise((resolveRun) => {
-  const child = spawn(process.execPath, [join(root, 'scripts', 'witness-shell.mjs')], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const check = process.env.MUTATE_CHECK;
+  const child = check
+    ? spawn(process.execPath, ['--test', check], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+    : spawn(process.execPath, [join(root, 'scripts', 'witness-shell.mjs')], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let text = '';
   child.stdout.on('data', (chunk) => { text += chunk; });
   child.stderr.on('data', (chunk) => { text += chunk; });
   const timer = setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 90000);
-  child.on('close', () => { clearTimeout(timer); resolveRun(text); });
+  child.on('close', (code) => {
+    clearTimeout(timer);
+    resolveRun(check ? `RESULT ${code === 0 ? 'PASS' : 'FAIL'}\n${code === 0 ? '' : 'FAIL ' + check + '\n'}` : text);
+  });
 });
 
 let live = false;
