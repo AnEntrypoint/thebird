@@ -2,10 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { splitTop, splitSegments, splitPipes, takeRedirects, lookupAnswer, backgroundSplit, needsExpansion } from '../web/shell-split.js';
 
+const BACKSLASH = String.fromCharCode(92);
+
 test('an escaped separator is not a separator, and a quoted one is not either', () => {
-  assert.deepEqual(splitTop('a\;b', [';']), [{ op: null, text: 'a' }, { op: ';', text: 'b' }]);
+  assert.equal(('a' + BACKSLASH + ';b').length, 4);
+  assert.deepEqual(splitTop('a' + BACKSLASH + ';b', [';']), [{ op: null, text: 'a' + BACKSLASH + ';b' }]);
   assert.deepEqual(splitTop("'a;b';c", [';']), [{ op: null, text: "'a;b'" }, { op: ';', text: 'c' }]);
-  assert.deepEqual(splitTop('"a\\"b";c', [';']), [{ op: null, text: '"a\\"b"' }, { op: ';', text: 'c' }]);
+  assert.deepEqual(splitTop('"a' + BACKSLASH + '"b";c', [';']), [{ op: null, text: '"a' + BACKSLASH + '"b"' }, { op: ';', text: 'c' }]);
 });
 
 test('parentheses hold their separators until they close', () => {
@@ -28,11 +31,11 @@ test('a quoted word keeps its quotes and spaces as a redirect target', () => {
   assert.deepEqual(takeRedirects('echo "a b" > f').targets, { stdout: { target: 'f', append: false } });
   assert.equal(takeRedirects('echo "a b" > f').stripped, 'echo "a b"');
   assert.equal(takeRedirects("echo 'a b' > f").stripped, "echo 'a b'");
-  assert.equal(takeRedirects('echo "a\\"b" > f').stripped, 'echo "a\\"b"');
+  assert.equal(takeRedirects('echo "a' + BACKSLASH + '"b" > f').stripped, 'echo "a' + BACKSLASH + '"b"');
 });
 
 test('an escaped angle bracket and an arrow inside a word are not redirects', () => {
-  assert.equal(takeRedirects('echo a\\>b > f').stripped, 'echo a\\>b');
+  assert.equal(takeRedirects('echo a' + BACKSLASH + '>b > f').stripped, 'echo a' + BACKSLASH + '>b');
   assert.deepEqual(takeRedirects('a=>b'), { stripped: 'a=>b', targets: {} });
   assert.deepEqual(takeRedirects('a->b'), { stripped: 'a->b', targets: {} });
 });
