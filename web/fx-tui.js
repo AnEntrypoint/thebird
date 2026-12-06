@@ -26,7 +26,12 @@ export const onFxTuiStatus = (listener) => {
   return () => tuiListeners.delete(listener);
 };
 
+const JOURNAL_LIMIT = 500;
+const journal = (globalThis.THEBIRD_FX_JOURNAL = []);
+
 const onTuiEvent = (event) => {
+  journal.push({ type: event.type, at: Math.round(performance.now()), ...(event.code === undefined ? {} : { code: event.code }), ...(event.message === undefined ? {} : { message: String(event.message).slice(0, 300) }) });
+  if (journal.length > JOURNAL_LIMIT) journal.splice(0, journal.length - JOURNAL_LIMIT);
   if (event.type === 'runtime.ready') publishTuiStatus({ state: 'running' });
   else if (event.type === 'runtime.exit') publishTuiStatus({ exitCode: event.code });
   else if (event.type === 'terminal.resize') publishTuiStatus({ cols: event.cols, rows: event.rows });
