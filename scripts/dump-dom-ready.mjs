@@ -2,12 +2,13 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gpuFlags } from './browser-driver.mjs';
 
 const chrome = process.env.CHROME_BIN ?? '/data/cache/bin/chromium';
 const url = process.argv[2];
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const profile = await mkdtemp(join(tmpdir(), 'thebird-host-dom-'));
-const child = spawn(chrome, ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, url], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+const child = spawn(chrome, ['--headless', '--no-sandbox', ...gpuFlags(), '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${profile}`, url], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
 let stderr = '';
 child.stderr.on('data', (data) => { stderr += data; });
 try {
