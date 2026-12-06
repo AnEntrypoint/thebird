@@ -27,7 +27,7 @@ export const onFxTuiStatus = (listener) => {
 };
 
 const JOURNAL_LIMIT = 500;
-const journal = (globalThis.THEBIRD_FX_JOURNAL = []);
+const journal = (globalThis.THEBIRD_FX_JOURNAL ??= []);
 
 const onTuiEvent = (event) => {
   journal.push({ type: event.type, at: Math.round(performance.now()), ...(event.code === undefined ? {} : { code: event.code }), ...(event.message === undefined ? {} : { message: String(event.message).slice(0, 300) }) });

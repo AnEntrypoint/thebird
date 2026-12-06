@@ -35,6 +35,12 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
   }
 
   function onMessage({ data }) {
+    if (data.journal !== undefined) {
+      const list = (globalThis.THEBIRD_FX_JOURNAL ??= []);
+      list.push(data.journal);
+      if (list.length > 500) list.splice(0, list.length - 500);
+      return;
+    }
     if (data.output !== undefined) {
       outputSink(data.output);
       return;
