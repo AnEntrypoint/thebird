@@ -64,11 +64,11 @@ group('edge-engine-load', async () => {
   const warm = await pass('warm');
   delete process.env.THEBIRD_WISP_ALLOW_LOOPBACK;
   const detail = (seen) => JSON.stringify({ shellMs: seen.shellMs, stateAtEcho: seen.stateAtEcho, status: seen.status, engineRequests: seen.engineRequests, engineBytes: seen.engineBytes, wasmerRequests: seen.wasmerRequests, wasmerUrls: seen.wasmerUrls, eval: seen.eval, fetch: seen.fetch });
-  check('cold: the shell answers a command while the engine is still loading', cold.shellReady === true && cold.echoed === true && cold.stateAtEcho === 'loading', detail(cold));
+  check('cold: the shell answers a command before the engine is ready', cold.shellReady === true && cold.echoed === true && cold.shellMs < cold.status?.marks?.ready, detail(cold));
   check('cold: the engine loads from the page origin, bytes verified against the pinned digest, and runs node -e', cold.status?.state === 'ready' && cold.eval?.exitCode === 0 && cold.eval?.stdout.trim() === '42' && cold.status.bytes.compressed === manifest.engine.bytes && cold.status.bytes.webc === manifest.webc.bytes, detail(cold));
-  check('cold: the engine and its two packages come from the page origin, and no request goes to the Wasmer registry or CDN', cold.engineRequests === 3 && cold.wasmerRequests === 0, detail(cold));
+  check('cold: the engine and its packages come from the page origin, and no request goes to the Wasmer registry or CDN', cold.engineRequests === manifest.packages.length + 1 && cold.wasmerRequests === 0, detail(cold));
   check('cold: fetch inside the engine reaches the network through the relay WISP endpoint', cold.fetch?.exitCode === 0 && cold.fetch.stdout.trim() === 'fetched html true', detail(cold));
   check('warm: time to shell is under 10 s', warm.shellReady === true && warm.shellMs < 10000, detail(warm));
   check('warm: the engine loads again and runs node -e', warm.status?.state === 'ready' && warm.eval?.exitCode === 0 && warm.eval?.stdout.trim() === '42', detail(warm));
-  check('warm: the engine and its packages are served from cache, not the network', warm.engineRequests === 3 && warm.engineBytes.every((bytes) => bytes === 0), detail(warm));
+  check('warm: the engine and its packages are served from the decoded cache, not the network', warm.engineRequests === 0, detail(warm));
 });
