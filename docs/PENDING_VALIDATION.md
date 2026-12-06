@@ -7324,3 +7324,243 @@ Waits on the owner (or the machine):
 - Parser mutation sweep (gate window thebird-parse-sweep, check MUTATE_CHECK=test/shell-parse.test.mjs): stopped by SIGTERM after 434 of 1,568 mutants to free web/shell-parse.js for the browser rows. Result so far: 204 caught, 230 survived, 0 hang. The survivors are branches the 69 scripts do not reach. The sweep restores the file on SIGTERM; git status was clean after the stop. Remaining: 1,134 mutants, about 36 per 10 minutes, so the full run is a long window.
 - Queue item 5, row 1 (fx-resend-after-failure, fx-continuation; gate window thebird-resend2): the banner now prints (PASS); the resent turn is answered (PASS); "the resent request includes the first prompt" FAIL and "includes the cut turn's partial" FAIL: the request's messages do not carry the first prompt or the cut turn's partial. The queue names the drop in fx's request builder (src/acp/prompt.zig, session_log.zig, worker_runtime.zig), which is fx's code, so the row is held on the fx peer.
 - Gating: every heavy window in this stretch ran through hyperagent/scripts/gate-ticket.cjs, except one cold-measure launch (stopped by PID before it reported) and the ungated shell-split sweeps (stopped by PID, file restored from git). Those are recorded in earlier sections.
+
+## Parser mutation sweep, complete (2026-12-07)
+
+- Mutants: 1,568 in web/shell-parse.js. Result: 418 caught, 1,150 survived, 0 hangs (windows thebird-parse-sweep (ids 0 to 433, stopped at 434), thebird-parse-c434, c554, c808, c1062, c1316; each under 5 minutes and each restored shell-parse.js; git status was clean after every window).
+- Cause, from V8 coverage of the golden run (test/shell-parse.test.mjs, 69 of 69): 538 survivors are on lines the corpus runs but whose output does not change (reached-output-unchanged); 612 are on lines no corpus script runs (unreached-by-corpus).
+- The full table of all 1,150 survivors by id, with cause and source line: docs/shell-parse-survivors.md.
+- The first 230 survivors (ids 0 to 433, the ones this ledger named before), by id, with cause:
+
+| id | line | rule | occurrence | original → mutant | cause | source |
+|---|---|---|---|---|---|---|
+| 1 | 3 | 22 | 1 | '\t' → +X | reached-output-unchanged | const BREAKS = new Set([' ', '\t', '\r', '\n', ';', '&', '\|', '<', '>', '(', ')']); |
+| 2 | 3 | 22 | 2 | '\r' → +X | reached-output-unchanged | const BREAKS = new Set([' ', '\t', '\r', '\n', ';', '&', '\|', '<', '>', '(', ')']); |
+| 5 | 3 | 22 | 5 | '&' → +X | reached-output-unchanged | const BREAKS = new Set([' ', '\t', '\r', '\n', ';', '&', '\|', '<', '>', '(', ')']); |
+| 6 | 3 | 22 | 6 | '\|' → +X | reached-output-unchanged | const BREAKS = new Set([' ', '\t', '\r', '\n', ';', '&', '\|', '<', '>', '(', ')']); |
+| 7 | 3 | 22 | 7 | '<' → +X | reached-output-unchanged | const BREAKS = new Set([' ', '\t', '\r', '\n', ';', '&', '\|', '<', '>', '(', ')']); |
+| 11 | 4 | 6 | 0 |  +  →  -  | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 13 | 4 | 6 | 2 |  +  →  -  | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 15 | 4 | 22 | 1 | '4' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 16 | 4 | 22 | 2 | '5' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 17 | 4 | 22 | 3 | '6' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 18 | 4 | 22 | 4 | '7' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 19 | 4 | 22 | 5 | '8' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 20 | 4 | 22 | 6 | '9' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 21 | 4 | 22 | 7 | '>>' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 23 | 4 | 22 | 9 | '>' → +X | reached-output-unchanged | const FD_OPS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '>>', fd + '>&', fd + '>']) |
+| 24 | 6 | 6 | 0 |  +  →  -  | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 25 | 6 | 22 | 0 | '3' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 26 | 6 | 22 | 1 | '4' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 27 | 6 | 22 | 2 | '5' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 28 | 6 | 22 | 3 | '6' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 29 | 6 | 22 | 4 | '7' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 30 | 6 | 22 | 5 | '8' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 31 | 6 | 22 | 6 | '9' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 32 | 6 | 22 | 7 | '<' → +X | reached-output-unchanged | const FD_INPUTS = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<'); |
+| 33 | 7 | 6 | 0 |  +  →  -  | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 34 | 7 | 6 | 1 |  +  →  -  | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 35 | 7 | 22 | 0 | '3' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 36 | 7 | 22 | 1 | '4' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 37 | 7 | 22 | 2 | '5' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 38 | 7 | 22 | 3 | '6' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 39 | 7 | 22 | 4 | '7' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 40 | 7 | 22 | 5 | '8' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 41 | 7 | 22 | 6 | '9' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 42 | 7 | 22 | 7 | '<<<' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 43 | 7 | 22 | 8 | '<<' → +X | reached-output-unchanged | const FD_HEREDOCS = ['3', '4', '5', '6', '7', '8', '9'].flatMap((fd) => [fd + '<<<', fd + '<<']); |
+| 44 | 8 | 22 | 0 | '1<<<' → +X | reached-output-unchanged | const FD1_HEREDOCS = ['1<<<', '1<<-', '1<<']; |
+| 45 | 8 | 22 | 1 | '1<<-' → +X | reached-output-unchanged | const FD1_HEREDOCS = ['1<<<', '1<<-', '1<<']; |
+| 46 | 8 | 22 | 2 | '1<<' → +X | reached-output-unchanged | const FD1_HEREDOCS = ['1<<<', '1<<-', '1<<']; |
+| 47 | 9 | 6 | 0 |  +  →  -  | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 48 | 9 | 22 | 0 | '3' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 49 | 9 | 22 | 1 | '4' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 50 | 9 | 22 | 2 | '5' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 51 | 9 | 22 | 3 | '6' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 52 | 9 | 22 | 4 | '7' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 53 | 9 | 22 | 5 | '8' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 54 | 9 | 22 | 6 | '9' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 55 | 9 | 22 | 7 | '<<' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 56 | 9 | 22 | 8 | '1<<' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 57 | 9 | 22 | 9 | '1<<-' → +X | reached-output-unchanged | const FD_HEREDOC_BODIES = ['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd + '<<').concat(['1<<',  |
+| 58 | 10 | 22 | 0 | '0<<<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 59 | 10 | 22 | 1 | '<<<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 60 | 10 | 22 | 2 | '0<<-' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 61 | 10 | 22 | 3 | '<<-' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 62 | 10 | 22 | 4 | '0<<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 63 | 10 | 22 | 5 | '<<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 64 | 10 | 22 | 6 | '0<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 65 | 10 | 22 | 7 | '<' → +X | reached-output-unchanged | const FD0_OPS = { '0<<<': '<<<', '0<<-': '<<-', '0<<': '<<', '0<': '<' }; |
+| 66 | 11 | 6 | 0 |  +  →  -  | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 67 | 11 | 22 | 0 | '<&' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 68 | 11 | 22 | 1 | '0<&' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 69 | 11 | 22 | 2 | '1<&' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 70 | 11 | 22 | 3 | '2<&' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 71 | 11 | 22 | 4 | '3' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 72 | 11 | 22 | 5 | '4' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 73 | 11 | 22 | 6 | '5' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 74 | 11 | 22 | 7 | '6' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 75 | 11 | 22 | 8 | '7' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 76 | 11 | 22 | 9 | '8' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 77 | 11 | 22 | 10 | '9' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 78 | 11 | 22 | 11 | '<&' → +X | reached-output-unchanged | const DUP_IN_OPS = ['<&', '0<&', '1<&', '2<&', ...['3', '4', '5', '6', '7', '8', '9'].map((fd) => fd |
+| 82 | 13 | 22 | 1 | '1<>' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 83 | 13 | 22 | 2 | '1<' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 86 | 13 | 22 | 5 | '2>&' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 87 | 13 | 22 | 6 | '1>>' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 88 | 13 | 22 | 7 | '1>&' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 89 | 13 | 22 | 8 | '1>' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 90 | 13 | 22 | 9 | '>&' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 92 | 13 | 22 | 11 | '&>>' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 93 | 13 | 22 | 12 | '&>' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 96 | 13 | 22 | 15 | '\|&' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 100 | 13 | 22 | 19 | '<<<' → +X | reached-output-unchanged | const OPERATORS = ['<<-', ...FD1_HEREDOCS, ...DUP_IN_OPS, '1<>', '1<', ...Object.keys(FD0_OPS), ...F |
+| 113 | 14 | 22 | 5 | '<<<' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 114 | 14 | 22 | 6 | '1<' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 115 | 14 | 22 | 7 | '1<>' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 116 | 14 | 22 | 8 | '&>' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 117 | 14 | 22 | 9 | '&>>' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 121 | 14 | 22 | 13 | '2>&' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 122 | 14 | 22 | 14 | '1>>' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 123 | 14 | 22 | 15 | '1>&' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 124 | 14 | 22 | 16 | '1>' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 125 | 14 | 22 | 17 | '>&' → +X | reached-output-unchanged | const REDIRECTS = new Set(['>', '>>', '<', '<<', '<<-', '<<<', ...FD1_HEREDOCS, '1<', '1<>', ...DUP_ |
+| 126 | 16 | 22 | 0 | '\n' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 127 | 16 | 22 | 1 | '\t' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 128 | 16 | 22 | 2 | '\r' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 129 | 16 | 22 | 3 | '\x07' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 130 | 16 | 22 | 4 | '\b' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 131 | 16 | 22 | 5 | '\f' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 132 | 16 | 22 | 6 | '\v' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 133 | 16 | 22 | 7 | '\x1b' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 134 | 16 | 22 | 8 | '\\' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 135 | 16 | 22 | 9 | '\\' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 136 | 16 | 22 | 10 | '"' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 137 | 16 | 22 | 11 | '"' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 138 | 16 | 22 | 12 | '": "' → +X | reached-output-unchanged | const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b', '\\':  |
+| 139 | 20 | 22 | 0 | '==' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 140 | 20 | 22 | 1 | '=' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 141 | 20 | 22 | 2 | '!=' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 142 | 20 | 22 | 3 | '=~' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 143 | 20 | 22 | 4 | '<' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 144 | 20 | 22 | 5 | '>' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 145 | 20 | 22 | 6 | '-eq' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 146 | 20 | 22 | 7 | '-ne' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 147 | 20 | 22 | 8 | '-lt' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 148 | 20 | 22 | 9 | '-le' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 149 | 20 | 22 | 10 | '-gt' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 150 | 20 | 22 | 11 | '-ge' → +X | reached-output-unchanged | const CONDITIONAL_BINARY = new Set(['==', '=', '!=', '=~', '<', '>', '-eq', '-ne', '-lt', '-le', '-g |
+| 151 | 31 | 6 | 0 |  +  →  -  | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 152 | 31 | 6 | 1 |  +  →  -  | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 153 | 31 | 6 | 2 |  +  →  -  | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 154 | 31 | 6 | 3 |  +  →  -  | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 155 | 31 | 22 | 0 | 'bash: line ' → +X | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 156 | 31 | 22 | 1 | ': ' → +X | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 157 | 31 | 22 | 2 | ': readonly variable' → +X | unreached-by-corpus | this.text = 'bash: line ' + line + ': ' + name + ': readonly variable'; |
+| 175 | 82 | 11 | 0 |  <  →  <=  | reached-output-unchanged | for (let i = start; i < src.length; i++) { |
+| 177 | 83 | 22 | 0 | '\\' → +X | reached-output-unchanged | if (src[i] === '\\') i++; |
+| 180 | 90 | 6 | 0 |  +  →  -  | reached-output-unchanged | for (let j = start + 1; j < src.length; j++) { |
+| 181 | 90 | 11 | 0 |  <  →  <=  | reached-output-unchanged | for (let j = start + 1; j < src.length; j++) { |
+| 183 | 91 | 22 | 0 | '\\' → +X | reached-output-unchanged | if (src[j] === '\\') j++; |
+| 186 | 94 | 22 | 0 | 'double quote' → +X | unreached-by-corpus | throw unterminated('double quote', start); |
+| 187 | 99 | 11 | 0 |  <  →  <=  | reached-output-unchanged | for (let i = start; i < src.length; i++) { |
+| 189 | 101 | 22 | 0 | '\\' → +X | reached-output-unchanged | if (c === '\\') i++; |
+| 191 | 103 | 6 | 0 |  +  →  -  | unreached-by-corpus | const end = src.indexOf("'", i + 1); |
+| 192 | 104 | 11 | 0 |  <  →  <=  | unreached-by-corpus | if (end < 0) throw unterminated('single quote', i); |
+| 193 | 104 | 22 | 0 | 'single quote' → +X | unreached-by-corpus | if (end < 0) throw unterminated('single quote', i); |
+| 195 | 106 | 22 | 0 | '"' → +X | reached-output-unchanged | } else if (c === '"') i = skipDoubleQuote(src, i); |
+| 202 | 110 | 22 | 0 | 'command substitution' → +X | unreached-by-corpus | throw unterminated('command substitution'); |
+| 203 | 115 | 22 | 0 | 'slice' → +X | reached-output-unchanged | if (slice) return { k: 'slice', name: slice[1], index: slice[2], offset: slice[3], length: slice[4]  |
+| 204 | 117 | 22 | 0 | 'keys' → +X | reached-output-unchanged | if (keys) return { k: 'keys', name: keys[1], index: keys[2] }; |
+| 205 | 120 | 22 | 0 | 'len' → +X | reached-output-unchanged | if (m[1]) return { k: 'len', name: m[2], index: m[3] }; |
+| 207 | 126 | 6 | 0 |  +  →  -  | reached-output-unchanged | return matchParen(src, dollar + 1); |
+| 218 | 137 | 22 | 1 | 'bad arithmetic expansion' → +X | reached-output-unchanged | if (src[close - 1] !== ')') throw syntaxError('bad arithmetic expansion'); |
+| 231 | 145 | 6 | 0 |  +  →  -  | reached-output-unchanged | const close = src.indexOf('}', i + 2); |
+| 233 | 146 | 11 | 0 |  <  →  <=  | reached-output-unchanged | if (close < 0) throw unterminated('parameter expansion', i); |
+| 234 | 146 | 22 | 0 | 'parameter expansion' → +X | reached-output-unchanged | if (close < 0) throw unterminated('parameter expansion', i); |
+| 245 | 152 | 6 | 0 |  +  →  -  | unreached-by-corpus | return { part: { k: 'lit', s: '$' }, end: i + 1 }; |
+| 246 | 152 | 22 | 0 | 'lit' → +X | unreached-by-corpus | return { part: { k: 'lit', s: '$' }, end: i + 1 }; |
+| 247 | 152 | 22 | 1 | '$' → +X | unreached-by-corpus | return { part: { k: 'lit', s: '$' }, end: i + 1 }; |
+| 251 | 160 | 14 | 0 |  >=  →  >  | reached-output-unchanged | if (j >= src.length) throw unterminated('double quote', i); |
+| 253 | 162 | 0 | 0 | === → !== | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 254 | 162 | 0 | 1 | === → !== | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 255 | 162 | 4 | 0 | && → \|\| | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 256 | 162 | 6 | 0 |  +  →  -  | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 257 | 162 | 22 | 0 | '\\' → +X | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 258 | 162 | 22 | 1 | '\n' → +X | reached-output-unchanged | if (c === '\\' && src[j + 1] === '\n') { |
+| 261 | 164 | 6 | 0 |  +  →  -  | reached-output-unchanged | } else if (c === '\\' && '$`"\\\n'.includes(src[j + 1])) { |
+| 262 | 164 | 22 | 0 | '\\' → +X | reached-output-unchanged | } else if (c === '\\' && '$`"\\\n'.includes(src[j + 1])) { |
+| 263 | 164 | 22 | 1 | '$`"\\\n' → +X | reached-output-unchanged | } else if (c === '\\' && '$`"\\\n'.includes(src[j + 1])) { |
+| 264 | 165 | 6 | 0 |  +  →  -  | unreached-by-corpus | lit += src[j + 1]; |
+| 266 | 167 | 22 | 0 | '`' → +X | reached-output-unchanged | } else if (c === '`') { |
+| 267 | 168 | 22 | 0 | 'sq' → +X | unreached-by-corpus | if (lit) parts.push({ k: 'sq', s: lit }); |
+| 268 | 170 | 6 | 0 |  +  →  -  | unreached-by-corpus | const end = backquoteEnd(src, j + 1); |
+| 269 | 171 | 11 | 0 |  <  →  <=  | unreached-by-corpus | if (end < 0) throw unterminated('backquote', j); |
+| 270 | 171 | 22 | 0 | 'backquote' → +X | unreached-by-corpus | if (end < 0) throw unterminated('backquote', j); |
+| 271 | 172 | 6 | 0 |  +  →  -  | unreached-by-corpus | parts.push({ k: 'cmd', src: src.slice(j + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 272 | 172 | 22 | 0 | 'cmd' → +X | unreached-by-corpus | parts.push({ k: 'cmd', src: src.slice(j + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 273 | 172 | 22 | 1 | '$1' → +X | unreached-by-corpus | parts.push({ k: 'cmd', src: src.slice(j + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 274 | 173 | 6 | 0 |  +  →  -  | unreached-by-corpus | j = end + 1; |
+| 277 | 175 | 22 | 0 | 'sq' → +X | reached-output-unchanged | if (lit) parts.push({ k: 'sq', s: lit }); |
+| 286 | 202 | 11 | 0 |  <  →  <=  | reached-output-unchanged | if (end < 0) throw unterminated('single quote', i); |
+| 296 | 210 | 6 | 0 |  +  →  -  | reached-output-unchanged | } else if (c === '\\' && src[i + 1] === '\n') { |
+| 297 | 210 | 22 | 0 | '\\' → +X | reached-output-unchanged | } else if (c === '\\' && src[i + 1] === '\n') { |
+| 298 | 210 | 22 | 1 | '\n' → +X | reached-output-unchanged | } else if (c === '\\' && src[i + 1] === '\n') { |
+| 306 | 219 | 11 | 0 |  <  →  <=  | reached-output-unchanged | if (end < 0) throw unterminated('backquote', i); |
+| 307 | 219 | 22 | 0 | 'backquote' → +X | reached-output-unchanged | if (end < 0) throw unterminated('backquote', i); |
+| 310 | 220 | 22 | 1 | '$1' → +X | reached-output-unchanged | parts.push({ k: 'cmd', src: src.slice(i + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 315 | 236 | 22 | 0 | 'dq' → +X | reached-output-unchanged | const textOf = (part) => (part.k === 'dq' ? part.parts.map(textOf).join('') : part.s ?? ''); |
+| 321 | 238 | 22 | 1 | 'dq' → +X | reached-output-unchanged | const isQuoted = (part) => part.k === 'sq' \|\| part.k === 'dq'; |
+| 325 | 250 | 0 | 1 | === → !== | reached-output-unchanged | if (c === '\\' && text[i + 1] === '\n') { |
+| 327 | 250 | 6 | 0 |  +  →  -  | reached-output-unchanged | if (c === '\\' && text[i + 1] === '\n') { |
+| 328 | 250 | 22 | 0 | '\\' → +X | reached-output-unchanged | if (c === '\\' && text[i + 1] === '\n') { |
+| 329 | 250 | 22 | 1 | '\n' → +X | reached-output-unchanged | if (c === '\\' && text[i + 1] === '\n') { |
+| 333 | 252 | 6 | 0 |  +  →  -  | reached-output-unchanged | } else if (c === '\\' && !arithmetic && '$`\\'.includes(text[i + 1] ?? '')) { |
+| 334 | 252 | 22 | 0 | '\\' → +X | reached-output-unchanged | } else if (c === '\\' && !arithmetic && '$`\\'.includes(text[i + 1] ?? '')) { |
+| 335 | 252 | 22 | 1 | '$`\\' → +X | reached-output-unchanged | } else if (c === '\\' && !arithmetic && '$`\\'.includes(text[i + 1] ?? '')) { |
+| 336 | 253 | 6 | 0 |  +  →  -  | unreached-by-corpus | lit += text[i + 1]; |
+| 337 | 255 | 0 | 0 | === → !== | reached-output-unchanged | } else if (c === '\\' && i + 1 < text.length) { |
+| 338 | 255 | 4 | 0 | && → \|\| | reached-output-unchanged | } else if (c === '\\' && i + 1 < text.length) { |
+| 339 | 255 | 6 | 0 |  +  →  -  | reached-output-unchanged | } else if (c === '\\' && i + 1 < text.length) { |
+| 340 | 255 | 11 | 0 |  <  →  <=  | reached-output-unchanged | } else if (c === '\\' && i + 1 < text.length) { |
+| 341 | 255 | 22 | 0 | '\\' → +X | reached-output-unchanged | } else if (c === '\\' && i + 1 < text.length) { |
+| 342 | 256 | 6 | 0 |  +  →  -  | unreached-by-corpus | lit += c + text[i + 1]; |
+| 343 | 256 | 6 | 1 |  +  →  -  | unreached-by-corpus | lit += c + text[i + 1]; |
+| 345 | 258 | 22 | 0 | '$' → +X | reached-output-unchanged | } else if (c === '$') { |
+| 347 | 263 | 22 | 0 | '`' → +X | reached-output-unchanged | } else if (c === '`') { |
+| 348 | 265 | 6 | 0 |  +  →  -  | unreached-by-corpus | const end = backquoteEnd(text, i + 1); |
+| 349 | 266 | 11 | 0 |  <  →  <=  | unreached-by-corpus | if (end < 0) throw unterminated('backquote', i); |
+| 350 | 266 | 22 | 0 | 'backquote' → +X | unreached-by-corpus | if (end < 0) throw unterminated('backquote', i); |
+| 351 | 267 | 6 | 0 |  +  →  -  | unreached-by-corpus | parts.push({ k: 'cmd', src: text.slice(i + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 352 | 267 | 22 | 0 | 'cmd' → +X | unreached-by-corpus | parts.push({ k: 'cmd', src: text.slice(i + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 353 | 267 | 22 | 1 | '$1' → +X | unreached-by-corpus | parts.push({ k: 'cmd', src: text.slice(i + 1, end).replace(/\\([`\\$])/g, '$1') }); |
+| 354 | 268 | 6 | 0 |  +  →  -  | unreached-by-corpus | i = end + 1; |
+| 355 | 279 | 7 | 0 |  -  →  +  | unreached-by-corpus | const newlines = src.split('\n').length - 1; |
+| 356 | 279 | 22 | 0 | '\n' → +X | unreached-by-corpus | const newlines = src.split('\n').length - 1; |
+| 357 | 280 | 6 | 0 |  +  →  -  | unreached-by-corpus | const line = src.endsWith('\n') ? newlines : newlines + 1; |
+| 358 | 280 | 22 | 0 | '\n' → +X | unreached-by-corpus | const line = src.endsWith('\n') ? newlines : newlines + 1; |
+| 359 | 287 | 11 | 0 |  <  →  <=  | reached-output-unchanged | while (i < src.length) { |
+| 361 | 289 | 11 | 0 |  <  →  <=  | reached-output-unchanged | const next = end < 0 ? src.length : end; |
+| 368 | 307 | 11 | 0 |  <  →  <=  | reached-output-unchanged | for (let j = i + 2; j < src.length; j++) { |
+| 370 | 308 | 22 | 0 | '(' → +X | reached-output-unchanged | if (src[j] === '(') depth++; |
+| 385 | 326 | 1 | 0 | !== → === | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 386 | 326 | 1 | 1 | !== → === | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 387 | 326 | 1 | 2 | !== → === | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 388 | 326 | 4 | 0 | && → \|\| | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 389 | 326 | 4 | 1 | && → \|\| | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 390 | 326 | 22 | 0 | ' ' → +X | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 391 | 326 | 22 | 1 | '\t' → +X | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 392 | 326 | 22 | 2 | '\r' → +X | reached-output-unchanged | } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') segmentHasText = true; |
+| 398 | 333 | 5 | 1 | \|\| → && | reached-output-unchanged | if (c === ' ' \|\| c === '\t' \|\| c === '\r') i++; |
+| 400 | 333 | 22 | 1 | '\t' → +X | reached-output-unchanged | if (c === ' ' \|\| c === '\t' \|\| c === '\r') i++; |
+| 401 | 333 | 22 | 2 | '\r' → +X | reached-output-unchanged | if (c === ' ' \|\| c === '\t' \|\| c === '\r') i++; |
+| 409 | 339 | 11 | 0 |  <  →  <=  | reached-output-unchanged | while (i < src.length && src[i] !== '\n') i++; |
+| 410 | 339 | 22 | 0 | '\n' → +X | reached-output-unchanged | while (i < src.length && src[i] !== '\n') i++; |
+| 416 | 348 | 22 | 0 | '2>&1' → +X | reached-output-unchanged | const raw = found === '2>&1' && /[^\s;&\|()<>]/.test(src[i + found.length] ?? '') ? '2>&' : found; |
+| 420 | 354 | 5 | 0 | \|\| → && | reached-output-unchanged | if ((op.endsWith('>&') \|\| op.endsWith('<&')) && src[i] === '-') { |
+| 421 | 354 | 22 | 0 | '>&' → +X | reached-output-unchanged | if ((op.endsWith('>&') \|\| op.endsWith('<&')) && src[i] === '-') { |
+| 422 | 354 | 22 | 1 | '<&' → +X | reached-output-unchanged | if ((op.endsWith('>&') \|\| op.endsWith('<&')) && src[i] === '-') { |
+| 423 | 354 | 22 | 2 | '-' → +X | reached-output-unchanged | if ((op.endsWith('>&') \|\| op.endsWith('<&')) && src[i] === '-') { |
+| 424 | 355 | 22 | 0 | 'lit' → +X | unreached-by-corpus | tokens.push({ parts: [{ k: 'lit', s: '-' }], text: '-', line: lineAt(i), endLine: lineAt(i) }); |
+| 425 | 355 | 22 | 1 | '-' → +X | unreached-by-corpus | tokens.push({ parts: [{ k: 'lit', s: '-' }], text: '-', line: lineAt(i), endLine: lineAt(i) }); |
+| 426 | 355 | 22 | 2 | '-' → +X | unreached-by-corpus | tokens.push({ parts: [{ k: 'lit', s: '-' }], text: '-', line: lineAt(i), endLine: lineAt(i) }); |
