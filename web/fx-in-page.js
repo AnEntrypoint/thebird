@@ -75,7 +75,7 @@ const ask = async (argv, signal, exec) => {
     model: options.model ?? DEFAULT_MODEL,
     tools: askTools(exec),
     workspace: globalThis.THEBIRD_FX_WORKSPACE,
-  }, (runtimeOptions) => wasmRuntimeFactory()({ ...runtimeOptions, fetch: transport.fetch }));
+  }, (runtimeOptions) => wasmRuntimeFactory()({ ...runtimeOptions, fetch: journaledFetch }));
   if (signal.aborted) {
     await engine.close().catch(() => {});
     throw new Error('cancelled');
