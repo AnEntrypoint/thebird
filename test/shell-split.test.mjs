@@ -103,3 +103,7 @@ test('command with a flag other than -v answers nothing', () => {
 test('a trailing double ampersand is a foreground line', () => {
   assert.deepEqual(backgroundSplit('a &&'), { foreground: 'a &&', background: null });
 });
+
+test('a run of three greater-than signs leaves the last one as the redirect', () => {
+  assert.deepEqual(takeRedirects('a >>> f').targets, { stdout: { target: 'f', append: false } });
+});
