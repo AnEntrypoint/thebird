@@ -65,3 +65,41 @@ test('a double quote, a dollar, a glob or a backtick needs expansion', () => {
   assert.equal(needsExpansion('a`b`'), true);
   assert.equal(needsExpansion('plain'), false);
 });
+
+test('a separator inside double quotes is not a separator', () => {
+  assert.deepEqual(splitTop('"a;b";c', [';']), [{ op: null, text: '"a;b"' }, { op: ';', text: 'c' }]);
+});
+
+test('and and or split a line and keep their operator', () => {
+  assert.deepEqual(splitSegments('a && b'), [{ op: null, text: 'a ' }, { op: '&&', text: ' b' }]);
+  assert.deepEqual(splitSegments('a || b'), [{ op: null, text: 'a ' }, { op: '||', text: ' b' }]);
+});
+
+test('a pipe line joins its or-branches and splits at the pipes', () => {
+  assert.deepEqual(splitPipes('a || b | c'), ['a || b ', ' c']);
+});
+
+test('a quoted redirect target keeps its quotes and spaces', () => {
+  assert.deepEqual(takeRedirects('echo x > "a b"'), { stripped: 'echo x', targets: { stdout: { target: '"a b"', append: false } } });
+});
+
+test('a greater-than sign inside quotes is text, not a redirect', () => {
+  assert.deepEqual(takeRedirects('echo "a > b" > f'), { stripped: 'echo "a > b"', targets: { stdout: { target: 'f', append: false } } });
+  assert.deepEqual(takeRedirects("echo 'a > b' > f"), { stripped: "echo 'a > b'", targets: { stdout: { target: 'f', append: false } } });
+});
+
+test('a duplicated descriptor leaves no residue in the line', () => {
+  assert.equal(takeRedirects('cmd 2>&1 > f').stripped, 'cmd');
+});
+
+test('the text after a redirect target stays in the line', () => {
+  assert.equal(takeRedirects('echo x > f g').stripped, 'echo x  g');
+});
+
+test('command with a flag other than -v answers nothing', () => {
+  assert.equal(lookupAnswer(['command', '-x', 'git'], new Set(['git'])), null);
+});
+
+test('a trailing double ampersand is a foreground line', () => {
+  assert.deepEqual(backgroundSplit('a &&'), { foreground: 'a &&', background: null });
+});
