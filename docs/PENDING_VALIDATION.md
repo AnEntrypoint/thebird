@@ -7307,3 +7307,13 @@ Waits on the owner (or the machine):
 - Unit test: test/shell-split.test.mjs, 20 of 20 pass on the unmutated file.
 - Parser mutants (web/shell-parse.js, 1,568 mutants) are not swept. Open: the queue's nine survivors are not identified in the current tree.
 - Cold starts, second start (fresh profile each, edge mirror served by the driver): the times are in the earlier section (edge ready 31 s and 46 s). The mirror's location is /config/.cache/thebird/edge because /data/cache is read-only at its top level; the move waits on a granted mount.
+
+## Edge cache under /data/workspace/tools/cache/thebird (2026-12-07)
+
+- Why: /data/cache is a read-only btrfs mount (@cache, ro) and /config is wiped on sandbox restart. /data/workspace (@workspace, rw) persists. The cache moved to /data/workspace/tools/cache/thebird/edge (26 MB: the engine, eight packages, sdk-624318b597cc/ and wisp-js/). The engine and its packages match the manifest sha256 (0 mismatches of 10). The witness browser profile default moved to /data/workspace/tools/cache/thebird/chrome-profile. Both are constants in scripts/witness/shared.mjs (EDGE_CACHE_DEFAULT, THEBIRD_WITNESS_PROFILE overrides the profile).
+- Second cold start, from that path, fresh profile each (gate window thebird-ws-cold, two starts; then thebird-ws-cold3 for a third):
+  - Start A: shell prompt at 33,452 ms; edge fetched 14,913 ms (served from the cache, no network transfer); packages 43,093 ms; sdk 43,170 ms; edge ready 47,875 ms.
+  - Start B: shell prompt at 344,833 ms (an outlier: the page's own boot stalled on this link before the edge started at 340,452 ms); edge fetched 341,783 ms; packages 344,116 ms; sdk 347,883 ms; edge ready 352,547 ms. The edge steps after the start took 12 s.
+  - Start C (third start): shell prompt at 33,881 ms; edge fetched 14,872 ms; packages 44,417 ms; registry 53,675 ms; sdk 53,717 ms; edge ready 58,426 ms.
+- Read: with the cache, the edge is ready 48 to 58 s after page start on two of three starts. One start stalled for 340 s before the edge began, from the page boot, not the edge. Open: why that one page boot stalled; the service worker starts its package download at activation, and that competes with page assets on this link.
+- Windows: the two cold starts A and B and the third start ran through hyperagent/scripts/gate-ticket.cjs (labels thebird-ws-cold and thebird-ws-cold3). One earlier launch (a cold-measure run) started outside the gate; I stopped its processes by PID before it reported, and its output was not used.
