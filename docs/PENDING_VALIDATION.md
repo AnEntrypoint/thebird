@@ -7288,3 +7288,14 @@ Waits on the owner (or the machine):
 - Warm page start with the local copy (THEBIRD_EDGE_CACHE, served by the driver to the page and to the service-worker target): the engine fetched mark at 14,897 to 17,049 ms (was 149,768 to 259,229 ms without it). Edge ready at 96,168 ms, 206,527 ms and 36,406 ms across three runs; the remaining time is the registry, the SDK wasm (4.8 MB, not cached) and sandbox creation, and it varies with the link.
 - Journal, live turn with the local copy (fx-journal, gate window thebird-ask-journal2): ask.start 31,190 ms, model.request 31,431 ms, model.response 200 at 35,005 ms, ask.done 35,643 ms, screen answer "ok". Edge ready at 36,406 ms.
 - First missing event on the earlier run (thebird-ask-journal, tree 5dd0e91): model.request and model.response were absent, because the runtime's fetch bypassed the journal. Fixed in f5bb21e; the rerun has the full sequence. No missing step on the run that completes.
+
+## Edge cache: SDK wasm, second cold start (2026-12-06, tree 91322220 plus the driver mirror)
+
+- Location: the persisted copy is /config/.cache/thebird/edge, not /data/cache. The top level of /data/cache is a read-only btrfs mount (@cache, ro). Each tool has its own rw mount under /data/cache (for example /data/cache/gm, /data/cache/bin), and thebird cannot create one. Taking another tool's mount would mix state, so this is blocked. The location is one constant (EDGE_CACHE_DEFAULT in scripts/witness/shared.mjs) and moves when a mount is granted. /config is the risk the owner named: a sandbox restart that wipes /config removes the cache, and the next run downloads again.
+- Mirror layout (path under web/vendor/edge): the engine and its eight packages, sdk-624318b597cc/ (65 files, including pkg/wasmer_sdk_js_bg.wasm), and wisp-js/. manifest.json is not mirrored, so the page always reads the live manifest.
+- SDK check: the local wasm sha256 4935fe09e581c3c6d4da... equals the live file's sha256, so the mirror is the live build.
+- Driver: serves any mirrored web/vendor/edge file by path, with its MIME type (application/wasm for .wasm). Enabled on the page and on its worker and service-worker targets when THEBIRD_EDGE_CACHE is set; the witness sets it by default when the mirror exists.
+- Second cold start, fresh profile each time, live page, mirror in place (window thebird-cold2):
+  - Start A: shell at 25,369 ms; edge fetched 14,856 ms; packages 26,032 ms; sdk 26,136 ms; edge ready 31,323 ms (wall 35 s).
+  - Start B: shell at 33,893 ms; edge fetched 14,583 ms; packages 40,779 ms; sdk 40,856 ms; edge ready 45,820 ms (wall 51 s).
+- Before the SDK mirror the sdk-and-sandbox step varied from 96 to 206 s on the live page (the earlier fx-ask runs). With the mirror it is 26 to 41 s on these two starts.

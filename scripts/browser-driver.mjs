@@ -144,13 +144,19 @@ function renderNodeWritable() {
   });
 }
 
+const MIME_BY_EXTENSION = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.br': 'application/octet-stream' };
+
 export function localAssetFor(url) {
   const dir = process.env.THEBIRD_EDGE_CACHE;
   if (!dir || !url.includes('/vendor/edge/')) return null;
-  const name = decodeURIComponent(new URL(url).pathname.split('/').pop());
-  if (!name.endsWith('.webc.br')) return null;
-  const file = join(dir, name);
+  const rel = decodeURIComponent(new URL(url).pathname.split('/vendor/edge/')[1] ?? '');
+  if (!rel || rel.includes('..') || rel === 'manifest.json') return null;
+  const file = join(dir, rel);
   return existsSync(file) ? file : null;
+}
+
+export function mimeOf(file) {
+  return MIME_BY_EXTENSION[file.slice(file.lastIndexOf('.'))] ?? 'application/octet-stream';
 }
 
 export function proxyFromEnvironment() {
@@ -254,7 +260,7 @@ export async function startBrowser({ chrome, profile }) {
       }
       if (method === 'Fetch.requestPaused') {
         const local = localAssetFor(params.request.url);
-        if (local) send('Fetch.fulfillRequest', { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'application/octet-stream' }, { name: 'access-control-allow-origin', value: '*' }], body: readFileSync(local).toString('base64') }, from).catch(() => {});
+        if (local) send('Fetch.fulfillRequest', { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: mimeOf(local) }, { name: 'access-control-allow-origin', value: '*' }], body: readFileSync(local).toString('base64') }, from).catch(() => {});
         else send('Fetch.continueRequest', { requestId: params.requestId }, from).catch(() => {});
         return;
       }
