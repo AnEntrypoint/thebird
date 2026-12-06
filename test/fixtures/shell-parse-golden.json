@@ -1,0 +1,5515 @@
+[
+ {
+  "input": "echo hello",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "hello"
+     }
+    ],
+    "text": "hello",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "hello"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"hello\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a b  c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"}],[{\"k\":\"lit\",\"s\":\"b\"}],[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo \"a b\" c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "dq",
+      "parts": [
+       {
+        "k": "sq",
+        "s": "a b"
+       }
+      ]
+     }
+    ],
+    "text": "\"a b\"",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "dq",
+           "parts": [
+            {
+             "k": "sq",
+             "s": "a b"
+            }
+           ]
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"dq\",\"parts\":[{\"k\":\"sq\",\"s\":\"a b\"}]}],[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo 'a b' c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "sq",
+      "s": "a b"
+     }
+    ],
+    "text": "'a b'",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "sq",
+           "s": "a b"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"sq\",\"s\":\"a b\"}],[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a\\ b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     },
+     {
+      "k": "sq",
+      "s": " "
+     },
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "a\\ b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          },
+          {
+           "k": "sq",
+           "s": " "
+          },
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"},{\"k\":\"sq\",\"s\":\" \"},{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo $HOME ${X:-d}",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "HOME",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$HOME",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "X",
+      "op": ":-",
+      "word": [
+       {
+        "k": "lit",
+        "s": "d"
+       }
+      ]
+     }
+    ],
+    "text": "${X:-d}",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "HOME",
+           "op": null,
+           "word": []
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "X",
+           "op": ":-",
+           "word": [
+            {
+             "k": "lit",
+             "s": "d"
+            }
+           ]
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"param\",\"name\":\"HOME\",\"op\":null,\"word\":[]}],[{\"k\":\"param\",\"name\":\"X\",\"op\":\":-\",\"word\":[{\"k\":\"lit\",\"s\":\"d\"}]}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo $((1+2))",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "arith",
+      "src": "1+2"
+     }
+    ],
+    "text": "$((1+2))",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "arith",
+           "src": "1+2"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"arith\",\"src\":\"1+2\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo `date`",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "cmd",
+      "src": "date"
+     }
+    ],
+    "text": "`date`",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "cmd",
+           "src": "date"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"cmd\",\"src\":\"date\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo $(date)",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "cmd",
+      "src": "date"
+     }
+    ],
+    "text": "$(date)",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "cmd",
+           "src": "date"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"cmd\",\"src\":\"date\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a | b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "|",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       },
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]},{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a | b | c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "|",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "|",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       },
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       },
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]},{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]},{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a && b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&&",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": "&&",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\"&&\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a || b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "||",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": "||",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\"||\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a && b || c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&&",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "||",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": "&&",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": "||",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\"&&\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\"||\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a ; b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a;b;c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a &",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&",
+    "line": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": true
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":true}]},\"error\":null}"
+ },
+ {
+  "input": "a & b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": true
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":true},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat > f",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "f"
+     }
+    ],
+    "text": "f",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": ">",
+          "target": [
+           {
+            "k": "lit",
+            "s": "f"
+           }
+          ],
+          "text": "f"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\">\",\"target\":[{\"k\":\"lit\",\"s\":\"f\"}],\"text\":\"f\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat >> f",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">>",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "f"
+     }
+    ],
+    "text": "f",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": ">>",
+          "target": [
+           {
+            "k": "lit",
+            "s": "f"
+           }
+          ],
+          "text": "f"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\">>\",\"target\":[{\"k\":\"lit\",\"s\":\"f\"}],\"text\":\"f\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat < f",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "<",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "f"
+     }
+    ],
+    "text": "f",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "<",
+          "target": [
+           {
+            "k": "lit",
+            "s": "f"
+           }
+          ],
+          "text": "f"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"<\",\"target\":[{\"k\":\"lit\",\"s\":\"f\"}],\"text\":\"f\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat 2> e",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "2>",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "e"
+     }
+    ],
+    "text": "e",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "2>",
+          "target": [
+           {
+            "k": "lit",
+            "s": "e"
+           }
+          ],
+          "text": "e"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"2>\",\"target\":[{\"k\":\"lit\",\"s\":\"e\"}],\"text\":\"e\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat 2>&1",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "2>&1",
+    "line": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "2>&1"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"2>&1\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat > f 2>&1",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "f"
+     }
+    ],
+    "text": "f",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "2>&1",
+    "line": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": ">",
+          "target": [
+           {
+            "k": "lit",
+            "s": "f"
+           }
+          ],
+          "text": "f"
+         },
+         {
+          "op": "2>&1"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\">\",\"target\":[{\"k\":\"lit\",\"s\":\"f\"}],\"text\":\"f\"},{\"op\":\"2>&1\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat <<EOF\nhi\nEOF",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "<<",
+    "line": 1,
+    "body": [
+     {
+      "k": "lit",
+      "s": "hi\n"
+     }
+    ]
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "EOF"
+     }
+    ],
+    "line": 1
+   },
+   {
+    "op": ";",
+    "line": 1,
+    "newline": true
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "<<",
+          "target": [
+           {
+            "k": "lit",
+            "s": "EOF"
+           }
+          ],
+          "body": [
+           {
+            "k": "lit",
+            "s": "hi\n"
+           }
+          ]
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"<<\",\"target\":[{\"k\":\"lit\",\"s\":\"EOF\"}],\"body\":[{\"k\":\"lit\",\"s\":\"hi\\n\"}]}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat <<'EOF'\n$x\nEOF",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "<<",
+    "line": 1,
+    "body": [
+     {
+      "k": "sq",
+      "s": "$x\n"
+     }
+    ]
+   },
+   {
+    "parts": [
+     {
+      "k": "sq",
+      "s": "EOF"
+     }
+    ],
+    "line": 1
+   },
+   {
+    "op": ";",
+    "line": 1,
+    "newline": true
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "<<",
+          "target": [
+           {
+            "k": "sq",
+            "s": "EOF"
+           }
+          ],
+          "body": [
+           {
+            "k": "sq",
+            "s": "$x\n"
+           }
+          ]
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"<<\",\"target\":[{\"k\":\"sq\",\"s\":\"EOF\"}],\"body\":[{\"k\":\"sq\",\"s\":\"$x\\n\"}]}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "cat <<-EOF\n\thi\n\tEOF",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "<<-",
+    "line": 1,
+    "body": [
+     {
+      "k": "lit",
+      "s": "hi\n"
+     }
+    ]
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "EOF"
+     }
+    ],
+    "line": 1
+   },
+   {
+    "op": ";",
+    "line": 1,
+    "newline": true
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "cat"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "<<-",
+          "target": [
+           {
+            "k": "lit",
+            "s": "EOF"
+           }
+          ],
+          "body": [
+           {
+            "k": "lit",
+            "s": "hi\n"
+           }
+          ]
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"cat\"}]],\"redirects\":[{\"op\":\"<<-\",\"target\":[{\"k\":\"lit\",\"s\":\"EOF\"}],\"body\":[{\"k\":\"lit\",\"s\":\"hi\\n\"}]}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "(a; b)",
+  "tokens": [
+   {
+    "op": "(",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "subshell",
+        "list": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "a"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          },
+          {
+           "op": ";",
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "b"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"subshell\",\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "{ a; b; }",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "{"
+     }
+    ],
+    "text": "{",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "}"
+     }
+    ],
+    "text": "}",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "group",
+        "list": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "a"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          },
+          {
+           "op": ";",
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "b"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"group\",\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "f() { echo x; }",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "f"
+     }
+    ],
+    "text": "f",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "(",
+    "line": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "{"
+     }
+    ],
+    "text": "{",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "x"
+     }
+    ],
+    "text": "x",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "}"
+     }
+    ],
+    "text": "}",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "funcdef",
+        "name": "f",
+        "body": {
+         "type": "group",
+         "list": {
+          "items": [
+           {
+            "op": null,
+            "pipe": {
+             "cmds": [
+              {
+               "type": "simple",
+               "assigns": [],
+               "words": [
+                [
+                 {
+                  "k": "lit",
+                  "s": "echo"
+                 }
+                ],
+                [
+                 {
+                  "k": "lit",
+                  "s": "x"
+                 }
+                ]
+               ],
+               "redirects": [],
+               "line": 1,
+               "arrayArgs": []
+              }
+             ],
+             "negate": false
+            },
+            "background": false
+           }
+          ]
+         },
+         "redirects": []
+        }
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"funcdef\",\"name\":\"f\",\"body\":{\"type\":\"group\",\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"x\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "if a; then b; fi",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "if"
+     }
+    ],
+    "text": "if",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "then"
+     }
+    ],
+    "text": "then",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "fi"
+     }
+    ],
+    "text": "fi",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "if",
+        "branches": [
+         {
+          "cond": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "a"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          },
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "b"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         }
+        ],
+        "elseBody": null,
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"if\",\"branches\":[{\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}}],\"elseBody\":null,\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "if a; then b; else c; fi",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "if"
+     }
+    ],
+    "text": "if",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "then"
+     }
+    ],
+    "text": "then",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "else"
+     }
+    ],
+    "text": "else",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "fi"
+     }
+    ],
+    "text": "fi",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "if",
+        "branches": [
+         {
+          "cond": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "a"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          },
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "b"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         }
+        ],
+        "elseBody": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "c"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"if\",\"branches\":[{\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}}],\"elseBody\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "if a; then b; elif c; then d; fi",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "if"
+     }
+    ],
+    "text": "if",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "then"
+     }
+    ],
+    "text": "then",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "elif"
+     }
+    ],
+    "text": "elif",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "then"
+     }
+    ],
+    "text": "then",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "d"
+     }
+    ],
+    "text": "d",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "fi"
+     }
+    ],
+    "text": "fi",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "if",
+        "branches": [
+         {
+          "cond": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "a"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          },
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "b"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         },
+         {
+          "cond": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "c"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          },
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "d"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         }
+        ],
+        "elseBody": null,
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"if\",\"branches\":[{\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}},{\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"d\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}}],\"elseBody\":null,\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "while a; do b; done",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "while"
+     }
+    ],
+    "text": "while",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "do"
+     }
+    ],
+    "text": "do",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "done"
+     }
+    ],
+    "text": "done",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "while",
+        "negate": false,
+        "cond": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "a"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "body": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "b"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"while\",\"negate\":false,\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "until a; do b; done",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "until"
+     }
+    ],
+    "text": "until",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "do"
+     }
+    ],
+    "text": "do",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "done"
+     }
+    ],
+    "text": "done",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "while",
+        "negate": true,
+        "cond": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "a"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "body": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "b"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"while\",\"negate\":true,\"cond\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "for i in 1 2; do echo $i; done",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "for"
+     }
+    ],
+    "text": "for",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "i"
+     }
+    ],
+    "text": "i",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "in"
+     }
+    ],
+    "text": "in",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "1"
+     }
+    ],
+    "text": "1",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "2"
+     }
+    ],
+    "text": "2",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "do"
+     }
+    ],
+    "text": "do",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "i",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$i",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "done"
+     }
+    ],
+    "text": "done",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "for",
+        "name": "i",
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "1"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "2"
+          }
+         ]
+        ],
+        "wordText": [
+         "1",
+         "2"
+        ],
+        "body": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "echo"
+                }
+               ],
+               [
+                {
+                 "k": "param",
+                 "name": "i",
+                 "op": null,
+                 "word": []
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "line": 1,
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"for\",\"name\":\"i\",\"words\":[[{\"k\":\"lit\",\"s\":\"1\"}],[{\"k\":\"lit\",\"s\":\"2\"}]],\"wordText\":[\"1\",\"2\"],\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"param\",\"name\":\"i\",\"op\":null,\"word\":[]}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"line\":1,\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "case x in a) echo a;; *) echo d;; esac",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "case"
+     }
+    ],
+    "text": "case",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "x"
+     }
+    ],
+    "text": "x",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "in"
+     }
+    ],
+    "text": "in",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";;",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "*"
+     }
+    ],
+    "text": "*",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "d"
+     }
+    ],
+    "text": "d",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";;",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "esac"
+     }
+    ],
+    "text": "esac",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "case",
+        "word": [
+         {
+          "k": "lit",
+          "s": "x"
+         }
+        ],
+        "arms": [
+         {
+          "patterns": [
+           [
+            {
+             "k": "lit",
+             "s": "a"
+            }
+           ]
+          ],
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "echo"
+                  }
+                 ],
+                 [
+                  {
+                   "k": "lit",
+                   "s": "a"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         },
+         {
+          "patterns": [
+           [
+            {
+             "k": "lit",
+             "s": "*"
+            }
+           ]
+          ],
+          "body": {
+           "items": [
+            {
+             "op": null,
+             "pipe": {
+              "cmds": [
+               {
+                "type": "simple",
+                "assigns": [],
+                "words": [
+                 [
+                  {
+                   "k": "lit",
+                   "s": "echo"
+                  }
+                 ],
+                 [
+                  {
+                   "k": "lit",
+                   "s": "d"
+                  }
+                 ]
+                ],
+                "redirects": [],
+                "line": 1,
+                "arrayArgs": []
+               }
+              ],
+              "negate": false
+             },
+             "background": false
+            }
+           ]
+          }
+         }
+        ],
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"case\",\"word\":[{\"k\":\"lit\",\"s\":\"x\"}],\"arms\":[{\"patterns\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}},{\"patterns\":[[{\"k\":\"lit\",\"s\":\"*\"}]],\"body\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"d\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]}}],\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a=1 b=2 c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a=1"
+     }
+    ],
+    "text": "a=1",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b=2"
+     }
+    ],
+    "text": "b=2",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [
+         {
+          "name": "a",
+          "value": [
+           {
+            "k": "lit",
+            "s": "1"
+           }
+          ]
+         },
+         {
+          "name": "b",
+          "value": [
+           {
+            "k": "lit",
+            "s": "2"
+           }
+          ]
+         }
+        ],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "c"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[{\"name\":\"a\",\"value\":[{\"k\":\"lit\",\"s\":\"1\"}]},{\"name\":\"b\",\"value\":[{\"k\":\"lit\",\"s\":\"2\"}]}],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "export A=1",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "export"
+     }
+    ],
+    "text": "export",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "A=1"
+     }
+    ],
+    "text": "A=1",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "export"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "A=1"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"export\"}],[{\"k\":\"lit\",\"s\":\"A=1\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "x=$(echo 1)",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "x="
+     },
+     {
+      "k": "cmd",
+      "src": "echo 1"
+     }
+    ],
+    "text": "x=$(echo 1)",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [
+         {
+          "name": "x",
+          "value": [
+           {
+            "k": "cmd",
+            "src": "echo 1"
+           }
+          ]
+         }
+        ],
+        "words": [],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[{\"name\":\"x\",\"value\":[{\"k\":\"cmd\",\"src\":\"echo 1\"}]}],\"words\":[],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo ~",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "~"
+     }
+    ],
+    "text": "~",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "~"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"~\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo *.txt",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "*.txt"
+     }
+    ],
+    "text": "*.txt",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "*.txt"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"*.txt\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a#b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a#b"
+     }
+    ],
+    "text": "a#b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a#b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a#b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a\nb",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1,
+    "newline": true
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 2,
+    "endLine": 2
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 2,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":2,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a\n\nb",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1,
+    "newline": true
+   },
+   {
+    "op": ";",
+    "line": 2,
+    "newline": true
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 3,
+    "endLine": 3
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "b"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 3,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":3,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "   ",
+  "tokens": [],
+  "parse": {
+   "items": []
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[]},\"error\":null}"
+ },
+ {
+  "input": "",
+  "tokens": [],
+  "parse": {
+   "items": []
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[]},\"error\":null}"
+ },
+ {
+  "input": "# comment",
+  "tokens": [],
+  "parse": {
+   "items": []
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[]},\"error\":null}"
+ },
+ {
+  "input": "echo \"unterminated",
+  "tokensError": "unexpected EOF while looking for matching `\"'",
+  "parseError": "unexpected EOF while looking for matching `\"'",
+  "syntax": "bash: -c: line 1: unexpected EOF while looking for matching `\"'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"at\":5,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "echo 'unterm",
+  "tokensError": "unexpected EOF while looking for matching `''",
+  "parseError": "unexpected EOF while looking for matching `''",
+  "syntax": "bash: -c: line 1: unexpected EOF while looking for matching `''\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"at\":5,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "a |",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "|",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error: unexpected end of file",
+  "syntax": "bash: -c: line 1: syntax error: unexpected end of file\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "| a",
+  "tokens": [
+   {
+    "op": "|",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `|'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `|'\nbash: -c: line 1: `| a'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"line\":1,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "a &&",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&&",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error: unexpected end of file",
+  "syntax": "bash: -c: line 1: syntax error: unexpected end of file\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "&& a",
+  "tokens": [
+   {
+    "op": "&&",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `&&'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `&&'\nbash: -c: line 1: `&& a'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"line\":1,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "if a",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "if"
+     }
+    ],
+    "text": "if",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parseError": "syntax error: unexpected end of file from `if' command on line 1",
+  "syntax": "bash: -c: line 1: syntax error: unexpected end of file from `if' command on line 1\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "while a; do",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "while"
+     }
+    ],
+    "text": "while",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "do"
+     }
+    ],
+    "text": "do",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parseError": "syntax error: unexpected end of file from `while' command on line 1",
+  "syntax": "bash: -c: line 1: syntax error: unexpected end of file from `while' command on line 1\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "case x in",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "case"
+     }
+    ],
+    "text": "case",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "x"
+     }
+    ],
+    "text": "x",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "in"
+     }
+    ],
+    "text": "in",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parseError": "syntax error: unexpected end of file from `case' command on line 1",
+  "syntax": "bash: -c: line 1: syntax error: unexpected end of file from `case' command on line 1\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":false,\"eof\":true}}"
+ },
+ {
+  "input": "echo )",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `)'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `)'\nbash: -c: line 1: `echo )'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"line\":1,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "echo (",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "(",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `newline'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `newline'\nbash: -c: line 1: `echo ('\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "cat <",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "<",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `newline'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `newline'\nbash: -c: line 1: `cat <'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "cat >",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "cat"
+     }
+    ],
+    "text": "cat",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">",
+    "line": 1
+   }
+  ],
+  "parseError": "syntax error near unexpected token `newline'",
+  "syntax": "bash: -c: line 1: syntax error near unexpected token `newline'\nbash: -c: line 1: `cat >'\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{\"bash\":true,\"echo\":true,\"eof\":false}}"
+ },
+ {
+  "input": "((1+2))",
+  "tokens": [
+   {
+    "op": "((",
+    "src": "1+2",
+    "line": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "arith",
+        "src": "1+2",
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"arith\",\"src\":\"1+2\",\"redirects\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "a && (b | c) ; d",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "&&",
+    "line": 1
+   },
+   {
+    "op": "(",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "|",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ")",
+    "line": 1
+   },
+   {
+    "op": ";",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "d"
+     }
+    ],
+    "text": "d",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": "&&",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "subshell",
+        "list": {
+         "items": [
+          {
+           "op": null,
+           "pipe": {
+            "cmds": [
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "b"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             },
+             {
+              "type": "simple",
+              "assigns": [],
+              "words": [
+               [
+                {
+                 "k": "lit",
+                 "s": "c"
+                }
+               ]
+              ],
+              "redirects": [],
+              "line": 1,
+              "arrayArgs": []
+             }
+            ],
+            "negate": false
+           },
+           "background": false
+          }
+         ]
+        },
+        "redirects": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    },
+    {
+     "op": ";",
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "d"
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false},{\"op\":\"&&\",\"pipe\":{\"cmds\":[{\"type\":\"subshell\",\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"b\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]},{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"c\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"redirects\":[]}],\"negate\":false},\"background\":false},{\"op\":\";\",\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"d\"}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a>b",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": ">",
+          "target": [
+           {
+            "k": "lit",
+            "s": "b"
+           }
+          ],
+          "text": "b"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[{\"op\":\">\",\"target\":[{\"k\":\"lit\",\"s\":\"b\"}],\"text\":\"b\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo a>>b 2>>c",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "a"
+     }
+    ],
+    "text": "a",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": ">>",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "b"
+     }
+    ],
+    "text": "b",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "2>>",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "c"
+     }
+    ],
+    "text": "c",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "lit",
+           "s": "a"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": ">>",
+          "target": [
+           {
+            "k": "lit",
+            "s": "b"
+           }
+          ],
+          "text": "b"
+         },
+         {
+          "op": "2>>",
+          "target": [
+           {
+            "k": "lit",
+            "s": "c"
+           }
+          ],
+          "text": "c"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"lit\",\"s\":\"a\"}]],\"redirects\":[{\"op\":\">>\",\"target\":[{\"k\":\"lit\",\"s\":\"b\"}],\"text\":\"b\"},{\"op\":\"2>>\",\"target\":[{\"k\":\"lit\",\"s\":\"c\"}],\"text\":\"c\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "exec 3>&1",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "exec"
+     }
+    ],
+    "text": "exec",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "op": "3>&",
+    "line": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "1"
+     }
+    ],
+    "text": "1",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "exec"
+          }
+         ]
+        ],
+        "redirects": [
+         {
+          "op": "3>&",
+          "target": [
+           {
+            "k": "lit",
+            "s": "1"
+           }
+          ],
+          "text": "1"
+         }
+        ],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"exec\"}]],\"redirects\":[{\"op\":\"3>&\",\"target\":[{\"k\":\"lit\",\"s\":\"1\"}],\"text\":\"1\"}],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo ${!x}",
+  "tokensError": "syntax error: bad substitution !x",
+  "parseError": "syntax error: bad substitution !x",
+  "syntax": "syntax error: bad substitution !x\n",
+  "partial": "{\"list\":{\"items\":[]},\"error\":{}}"
+ },
+ {
+  "input": "echo $1 $@ $# $?",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "1",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$1",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "@",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$@",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "#",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$#",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "param",
+      "name": "?",
+      "op": null,
+      "word": []
+     }
+    ],
+    "text": "$?",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "1",
+           "op": null,
+           "word": []
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "@",
+           "op": null,
+           "word": []
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "#",
+           "op": null,
+           "word": []
+          }
+         ],
+         [
+          {
+           "k": "param",
+           "name": "?",
+           "op": null,
+           "word": []
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"param\",\"name\":\"1\",\"op\":null,\"word\":[]}],[{\"k\":\"param\",\"name\":\"@\",\"op\":null,\"word\":[]}],[{\"k\":\"param\",\"name\":\"#\",\"op\":null,\"word\":[]}],[{\"k\":\"param\",\"name\":\"?\",\"op\":null,\"word\":[]}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ },
+ {
+  "input": "echo \"$(a \"b\")\"",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "k": "lit",
+      "s": "echo"
+     }
+    ],
+    "text": "echo",
+    "line": 1,
+    "endLine": 1
+   },
+   {
+    "parts": [
+     {
+      "k": "dq",
+      "parts": [
+       {
+        "k": "cmd",
+        "src": "a \"b\""
+       }
+      ]
+     }
+    ],
+    "text": "\"$(a \"b\")\"",
+    "line": 1,
+    "endLine": 1
+   }
+  ],
+  "parse": {
+   "items": [
+    {
+     "op": null,
+     "pipe": {
+      "cmds": [
+       {
+        "type": "simple",
+        "assigns": [],
+        "words": [
+         [
+          {
+           "k": "lit",
+           "s": "echo"
+          }
+         ],
+         [
+          {
+           "k": "dq",
+           "parts": [
+            {
+             "k": "cmd",
+             "src": "a \"b\""
+            }
+           ]
+          }
+         ]
+        ],
+        "redirects": [],
+        "line": 1,
+        "arrayArgs": []
+       }
+      ],
+      "negate": false
+     },
+     "background": false
+    }
+   ]
+  },
+  "syntax": null,
+  "partial": "{\"list\":{\"items\":[{\"op\":null,\"pipe\":{\"cmds\":[{\"type\":\"simple\",\"assigns\":[],\"words\":[[{\"k\":\"lit\",\"s\":\"echo\"}],[{\"k\":\"dq\",\"parts\":[{\"k\":\"cmd\",\"src\":\"a \\\"b\\\"\"}]}]],\"redirects\":[],\"line\":1,\"arrayArgs\":[]}],\"negate\":false},\"background\":false}]},\"error\":null}"
+ }
+]
