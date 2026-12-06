@@ -7271,3 +7271,11 @@ Waits on the owner (or the machine):
 - Live package at the first download, before that deploy, differed only in web/package-sw.js and sw.js (the SW of the previous build).
 - Fix: scripts/build-pages.mjs copies only the pinned npm-cli version, bundle.json and manifest.json, so a stale folder cannot reach the package. The local stale folder was deleted.
 - The live site was not filtered: it serves the pinned version (web/vendor/npm-cli/11.21.3/LICENSE returned 200).
+
+## Live fx turn, first missing step (2026-12-06, tree 23513ed)
+
+- Live probe (scratch, driven through the gate; persistent profile /config/.cache/thebird/chrome-profile; key from the owner's env file): boot done, settings applied, `fx ask 'Reply with the single word ok.'` typed.
+- Run A: boot 96 s; the turn waited 360 s with no output; the edge engine was still `loading` at the end. Missing step: the edge engine.
+- Run B: boot 40 s; the edge engine was `ready` at 273,493 ms from page start (fetched 149,768, packages 250,540, sdk 252,484), and the screen shows `ok` followed by the prompt. The turn answered.
+- The page journal (globalThis.THEBIRD_FX_JOURNAL, web/fx-tui.js) stayed empty in both runs, because `fx ask` runs in the shell worker through web/fx-in-page.js `ask()` and never reaches the TUI's onEvent. The journal therefore cannot show the ask path; the edge marks and the screen are the record for it.
+- Gap: the page journal does not cover the ask path. Open.
