@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dashboardIds } from '../dashboard-ids.mjs';
 import { join } from 'node:path';
-import { check, getRelay, group, runAt } from '../shared.mjs';
+import { check, getRelay, group, runAt , LIVE_BUDGET_MS, LIVE_TURN_STEPS } from '../shared.mjs';
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const OUT = '/workspace/tmp/thebird/dashboard-fix';
@@ -33,7 +33,7 @@ group('fx-fix-dashboard', async () => {
   const started = Date.now();
   await runAt(url, {
     label: 'fx-fix-dashboard',
-    timeoutMs: 600000,
+    timeoutMs: LIVE_BUDGET_MS,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
       seen.applied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify({ apiKey: ENV.APIKEY ?? '', model: ENV.MODEL ?? '', gatewayChatUrl: ENV.URL ?? '' }) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
@@ -63,13 +63,13 @@ group('fx-fix-dashboard', async () => {
   });
   const turnStart = await runAt(url, {
     label: 'fx-fix-dashboard-turn',
-    timeoutMs: 600000,
+    timeoutMs: LIVE_BUDGET_MS,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
       seen.applied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify({ apiKey: ENV.APIKEY ?? '', model: ENV.MODEL ?? '', gatewayChatUrl: ENV.URL ?? '' }) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type('fx ask "fix the work progress dashboard"');
       await press('Enter');
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < LIVE_TURN_STEPS; i++) {
         const text = await evaluate('globalThis.thebird.text()');
         if (text.split('fix the work progress dashboard"').slice(1).join('').includes('thebird /workspace> ') && text.split('fix the work progress dashboard"').slice(1).join('').trim().length > 40) break;
         await sleep(2000);

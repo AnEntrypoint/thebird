@@ -136,6 +136,8 @@ export const liveRun = async (names) => {
   }
   return { ...live, model: verdict.model };
 };
+export const LIVE_BUDGET_MS = 900000;
+export const LIVE_TURN_STEPS = 180;
 export let sharedProfile = null;
 export const profileDir = () => {
   if (!sharedProfile) {

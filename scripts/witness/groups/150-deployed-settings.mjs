@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { check, group, runAt } from '../shared.mjs';
+import { check, group, runAt , LIVE_BUDGET_MS, LIVE_TURN_STEPS } from '../shared.mjs';
 
 const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/?edge=1';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -27,7 +27,7 @@ group('deployed-settings', async () => {
   const seen = {};
   await runAt(LIVE, {
     label: 'deployed-settings',
-    timeoutMs: 600000,
+    timeoutMs: LIVE_BUDGET_MS,
     initScript: INIT,
     interact: async ({ type, press, evaluate, settle }) => {
       await settle("document.body.dataset.boot === 'ready'", 480000);
@@ -38,7 +38,7 @@ group('deployed-settings', async () => {
       seen.applied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify({ apiKey: ENV.APIKEY ?? '', model: ENV.MODEL ?? '', gatewayChatUrl: ENV.URL ?? '' }) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
       await type("fx ask 'Reply with the single word ok.'");
       await press('Enter');
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < LIVE_TURN_STEPS; i++) {
         await sleep(2000);
         const text = await evaluate('globalThis.thebird.text()');
         if (text.split("Reply with the single word ok.'").slice(1).join('').includes('thebird /workspace> ') && text.split("Reply with the single word ok.'").slice(1).join('').trim().length > 20) break;
