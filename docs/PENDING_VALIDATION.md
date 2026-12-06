@@ -7244,3 +7244,13 @@ Waits on the owner (or the machine):
 - Row job-table, loops and nested (window thebird-txiki-rows): PASS 21, FAIL 0.
 - git grep -i txiki is empty. The mutants named in scripts/reds.json were not re-swept in this window.
 - Remaining red rows named in this section: node -v (also red on baseline), shell-tools touch -m (also red on baseline), fx-builtin advertised tools (also red on baseline), fetch and the WISP fetch in edge-engine-load (no non-loopback address on this host).
+
+## Efficiency and GPU, live dashboard and playwriter (2026-12-06, tree 184ad5f)
+
+- Item 0 regression guard: scripts/witness/dashboard-ids.mjs holds the id check that groups fx-fix-dashboard (146) and owner-prompt (151) use. test/dashboard-ids.test.mjs: 3 of 3 pass (the seeded dashboard reports task-list missing, the fixed one passes, an app.js with no lookups fails). Before the module existed the test could not run.
+- Live 146 and 151 (window thebird-live-fix): FAIL. The seed step and the fx turn did not finish: the turn ran 450 s and /workspace/_dashboard never appeared. Cause: the edge engine on the live page. The 15,176,706-byte engine downloaded in 149 s at 101,637 B/s from this host.
+- Playwriter: the gm playwriter server still does not start. PLAYWRITER_BROWSER_PATH was a dangling symlink; /config/.local/bin/chrome now points at /data/cache/bin/chromium. PLAYWRITER_CHROMIUM_ARGS is set in the session environment as "--enable-unsafe-webgpu --enable-features..." (not JSON), and only a restarted session can change it. Blocked in this session.
+- Efficiency, measured on this host: quality-11 Brotli of the 60,880,384-byte package takes 124 s and gives 10,357,377 bytes; quality 9 takes 22 s and gives 11,432,468 bytes. scripts/pack-site-brotli.mjs already caches the compressed package keyed on the tar digest, so a deploy with an unchanged tar does not compress. Decision: keep quality 11. On a link of about 100 KB/s the 1 MB difference costs visitors about 10 s, which is more than the build saves once per web change.
+- Longest recent thebird gate windows (gate history): thebird-live-pages 2,166 s, thebird-fullwitness4 2,034 s, thebird-modebisect 1,989 s. The live windows are bound by the link above, not by the build.
+- GPU: scripts/dump-dom-ready.mjs uses gpuFlags() from browser-driver.mjs. /dev/dri has no render node on this host, so both before and after use --disable-gpu. Peak RSS of the dump: 197,880 KB before, 199,328 KB after (one run each, local 127.0.0.1 page, both print the same DOM).
+- Site-manifest-retry: still red; the second start loads brotli_dec_wasm_bg.wasm from the network. Open.
