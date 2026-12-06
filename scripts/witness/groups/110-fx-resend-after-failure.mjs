@@ -18,8 +18,11 @@ group('fx-resend-after-failure', async () => {
     interact: async ({ type, press, evaluate, settle }) => {
       await type('fx');
       await press('Enter');
-      await settle(banner, 120000);
+      await settle(banner, 120000).catch(async () => {
+        seen.bannerTimeout = await evaluate('globalThis.thebird.text().slice(-1200)');
+      });
       seen.welcome = await evaluate(banner);
+      check('fx prints its welcome banner in the terminal after fx is typed', seen.welcome === true, JSON.stringify({ terminalTail: seen.bannerTimeout ?? null }));
       if (!seen.welcome) return;
       await type('[cut:mid-call] build it');
       await press('Enter');

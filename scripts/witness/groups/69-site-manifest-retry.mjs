@@ -29,7 +29,7 @@ group('site-manifest-retry', async () => {
       },
     });
     const webResponses = second.logs.filter((line) => / net-response /.test(line) && line.includes('/thebird/web/'));
-    check('a transient 503 on the site manifest is retried, and the second page start is served from the package', controlled && webResponses.length > 0 && webResponses.every((line) => line.endsWith('from-sw')) && pages.served.manifest >= 3, `manifest requests ${pages.served.manifest}, ${webResponses.length} web responses`);
+    check('a transient 503 on the site manifest is retried, and the second page start is served from the package', controlled && webResponses.length > 0 && webResponses.every((line) => line.endsWith('from-sw')) && pages.served.manifest >= 3, `manifest requests ${pages.served.manifest}, ${webResponses.length} web responses; not from the worker: ${webResponses.filter((line) => !line.endsWith('from-sw')).slice(0, 6).map((line) => line.split(' ')[5]).join(' | ') || 'none'}`);
   } finally {
     pages.close();
   }

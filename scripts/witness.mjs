@@ -156,6 +156,7 @@ import './witness/groups/148-bash-verb.mjs';
 import './witness/groups/149-run-ends.mjs';
 import './witness/groups/150-deployed-settings.mjs';
 import './witness/groups/151-owner-prompt.mjs';
+import './witness/groups/152-command-latency.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');

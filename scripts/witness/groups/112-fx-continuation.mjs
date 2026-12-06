@@ -22,7 +22,9 @@ group('fx-continuation', async () => {
       seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000).then(() => true, () => false);
       await type('fx');
       await press('Enter');
-      await settle(banner, 300000);
+      await settle(banner, 300000).catch(async () => {
+        seen.bannerTimeout = await evaluate('globalThis.thebird.text().slice(-1200)');
+      });
       seen.welcome = await evaluate(banner);
       if (!seen.welcome) return;
       await type(FIRST);
