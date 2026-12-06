@@ -7229,3 +7229,18 @@ Waits on the owner (or the machine):
 - Cause: the browser exits when its parent process dies, so a left-over browser is not produced by the lint's own timeout path, and the check cannot observe the lint's cleanup. No mutant of that path is detectable by this check.
 - Decision: the red is dropped. The timeout check itself stays, and it still passes on the unmutated tree.
 - Full red set after the drop: 174 reds, all CAUGHT on b75c53d, as recorded in the queue.
+
+## Live Pages, first cd, engine numbers (2026-12-06, tree d3e31b9)
+
+- Gate: every heavy window of this stretch ran through `/data/workspace/hyperagent/scripts/gate-ticket.cjs` (labels thebird-live-cold, thebird-sw-retry, thebird-regress, thebird-live-pages, thebird-live-cold2, thebird-live-settings2, thebird-txiki-rows). The short probes (headless Chromium DOM dumps, a CDP proxy-auth probe) ran outside the gate.
+- Playwriter: the gm playwriter server does not start on this host, because PLAYWRITER_CHROMIUM_ARGS is not JSON and PLAYWRITER_BROWSER_PATH is a dangling symlink in the session environment. Browser checks ran through the witness driver instead.
+- Proxy auth: the sandbox proxy answers a Fetch.authRequired challenge. scripts/browser-driver.mjs now passes --proxy-server from HTTPS_PROXY and answers the challenge with the credentials in that variable. Without the answer, every page load fails with ERR_INVALID_AUTH_CREDENTIALS.
+- Live cold-load (fresh profile, group cold-load, window thebird-live-cold2): PASS. The page is controlled by the site worker and reaches its shell at 13,864 ms (shellMark), with edge loading.
+- Live deployed-settings (window thebird-live-settings2): the startup checks pass (no console notes, no /__thebird/state 405, no wasm-bindgen warning), but the fx turn returns nothing and the window ends with "no terminal" on the ?edge=1 URL. Any query string on the live URL stalled boot in the driver. The network is the limit: curl to Pages takes 1 to 7 s for a 2 KB file.
+- Site worker package on the worker thread (commit 081edf1), reverted in d3e31b9: the live shell took 346 s and the edge engine failed with "Failed to fetch". The worker cannot create a dedicated worker, so the package decompressed on the SW's own thread. The revert restores the page at HEAD before the change.
+- site-manifest-retry: red again after the revert (a second page start fetches brotli_dec_wasm_bg.wasm from the network). Open.
+- Edge engine: compressed 15,176,706 bytes, webc 69,334,681 bytes (group 93, local relay). Warm: shell 238 to 319 ms, ready 1,747 to 1,827 ms, decoded cache hit, no engine network request. Cold on a populated profile: shell 290 to 479 ms before ready, ready 7.2 to 7.5 s. Cold from a truly empty profile on the live network is not measured here.
+- First cd (group 152, local relay): 14 to 21 ms, shell ready 290 to 627 ms, first sandbox pwd 1.3 to 3.6 s.
+- Row job-table, loops and nested (window thebird-txiki-rows): PASS 21, FAIL 0.
+- git grep -i txiki is empty. The mutants named in scripts/reds.json were not re-swept in this window.
+- Remaining red rows named in this section: node -v (also red on baseline), shell-tools touch -m (also red on baseline), fx-builtin advertised tools (also red on baseline), fetch and the WISP fetch in edge-engine-load (no non-loopback address on this host).
