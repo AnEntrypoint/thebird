@@ -144,6 +144,13 @@ function renderNodeWritable() {
   });
 }
 
+export function proxyFromEnvironment() {
+  const raw = process.env.HTTPS_PROXY || process.env.https_proxy || '';
+  if (!raw) return null;
+  const url = new URL(raw);
+  return { server: `${url.protocol}//${url.host}`, username: decodeURIComponent(url.username), password: decodeURIComponent(url.password) };
+}
+
 export function gpuFlags() {
   if (process.env.THEBIRD_WITNESS_SOFTWARE === '1' || !renderNodeWritable()) return ['--disable-gpu'];
   return ['--use-angle=vulkan'];
@@ -154,6 +161,7 @@ export async function startBrowser({ chrome, profile }) {
   const child = spawn(chrome, [
     '--headless',
     '--no-sandbox',
+    ...(proxyFromEnvironment() ? [`--proxy-server=${proxyFromEnvironment().server}`] : []),
     ...gpuFlags(),
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
@@ -229,6 +237,15 @@ export async function startBrowser({ chrome, profile }) {
         rejectPending(params.sessionId, detached?.crashed ?? new Error('the page target detached during the run'));
         return;
       }
+      if (method === 'Fetch.authRequired') {
+        const proxy = proxyFromEnvironment();
+        send('Fetch.continueWithAuth', { requestId: params.requestId, authChallengeResponse: proxy ? { response: 'ProvideCredentials', username: proxy.username, password: proxy.password } : { response: 'CancelAuth' } }, from).catch(() => {});
+        return;
+      }
+      if (method === 'Fetch.requestPaused') {
+        send('Fetch.continueRequest', { requestId: params.requestId }, from).catch(() => {});
+        return;
+      }
       const owner = sessions.get(owners.has(from) ? owners.get(from) : from);
       if (!owner) return;
       const origin = owners.has(from) ? 'worker' : 'page';
@@ -284,6 +301,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId).catch(() => {});
     await send('Page.bringToFront', {}, sessionId).catch(() => {});
     await send('Network.enable', {}, sessionId);
+    if (proxyFromEnvironment()) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, sessionId);
     if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
     await send('Runtime.enable', {}, sessionId);
     await send('Log.enable', {}, sessionId);
