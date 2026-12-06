@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dashboardIds } from '../dashboard-ids.mjs';
 import { join } from 'node:path';
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
@@ -97,8 +98,7 @@ group('fx-fix-dashboard', async () => {
   check('the model finished its turn (the prompt is followed by a new prompt line)', String(seen.turnScreen ?? '').split('fix the work progress dashboard"').slice(1).join('').trim().length > 40, JSON.stringify({ turnS: seen.turnS, applied: seen.applied }));
   const indexHtml = String(after['index.html'] ?? '');
   const appJs = String(after['app.js'] ?? '');
-  const lookedUp = [...appJs.matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]);
-  const missingIds = lookedUp.filter((id) => !indexHtml.includes('id="' + id + '"'));
+  const { lookedUp, missing: missingIds } = dashboardIds(indexHtml, appJs);
   check('the fixed dashboard: every element id app.js looks up exists in index.html', lookedUp.length > 0 && missingIds.length === 0, JSON.stringify({ lookedUp, missingIds }));
   check('the after-files are readable from a second page load', Object.keys(after).length > 0 && !after.importError, JSON.stringify({ names: Object.keys(after), importError: after.importError ?? null }));
 });

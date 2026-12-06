@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { dashboardIds } from '../dashboard-ids.mjs';
 import { check, getRelay, group, runAt } from '../shared.mjs';
 
 const ENV = Object.fromEntries(readFileSync('/workspace/fxtest/.env', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')]));
@@ -116,8 +117,7 @@ group('owner-prompt', async () => {
   const asksForKey = screen.includes('needs window.THEBIRD_FX.apiKey');
   const modelError = /ModelError|HostStreamFailed|IncompleteStream|StreamClosed|HTTP \d{3}/.test(screen);
   const after = seen.after ?? {};
-  const idsLookedUp = [...(after['app.js'] ?? '').matchAll(/getElementById\('([^']+)'\)/g)].map((m) => m[1]);
-  const missingIds = idsLookedUp.filter((id) => !(after['index.html'] ?? '').includes('id="' + id + '"'));
+  const { lookedUp: idsLookedUp, missing: missingIds } = dashboardIds(after['index.html'] ?? '', after['app.js'] ?? '');
   const changedInPlace = present(after) && NAMES.some((name) => after[name] !== seeded[name]);
   const replyReason = seen.abort
     ?? (!seen.echoed ? 'the typed ask never reached the terminal (no echo within ' + ECHO_BUDGET_MS / 1000 + ' s)'
