@@ -144,6 +144,15 @@ function renderNodeWritable() {
   });
 }
 
+export function localAssetFor(url) {
+  const dir = process.env.THEBIRD_EDGE_CACHE;
+  if (!dir || !url.includes('/vendor/edge/')) return null;
+  const name = decodeURIComponent(new URL(url).pathname.split('/').pop());
+  if (!name.endsWith('.webc.br')) return null;
+  const file = join(dir, name);
+  return existsSync(file) ? file : null;
+}
+
 export function proxyFromEnvironment() {
   const raw = process.env.HTTPS_PROXY || process.env.https_proxy || '';
   if (!raw) return null;
@@ -219,6 +228,7 @@ export async function startBrowser({ chrome, profile }) {
           send('Runtime.enable', {}, params.sessionId).catch(() => {});
           send('Log.enable', {}, params.sessionId).catch(() => {});
           send('Network.enable', {}, params.sessionId).catch(() => {});
+          if (process.env.THEBIRD_EDGE_CACHE) send('Fetch.enable', { handleAuthRequests: false, patterns: [{ urlPattern: '*' }] }, params.sessionId).catch(() => {});
           blockRequests(params.sessionId, owner.blockUrls);
           if (owner.blockUrls.length) send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, params.sessionId).catch(() => {});
         }
@@ -243,7 +253,9 @@ export async function startBrowser({ chrome, profile }) {
         return;
       }
       if (method === 'Fetch.requestPaused') {
-        send('Fetch.continueRequest', { requestId: params.requestId }, from).catch(() => {});
+        const local = localAssetFor(params.request.url);
+        if (local) send('Fetch.fulfillRequest', { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'application/octet-stream' }, { name: 'access-control-allow-origin', value: '*' }], body: readFileSync(local).toString('base64') }, from).catch(() => {});
+        else send('Fetch.continueRequest', { requestId: params.requestId }, from).catch(() => {});
         return;
       }
       const owner = sessions.get(owners.has(from) ? owners.get(from) : from);
@@ -301,7 +313,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId).catch(() => {});
     await send('Page.bringToFront', {}, sessionId).catch(() => {});
     await send('Network.enable', {}, sessionId);
-    if (proxyFromEnvironment()) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, sessionId);
+    if (proxyFromEnvironment() || process.env.THEBIRD_EDGE_CACHE) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, sessionId);
     if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
     await send('Runtime.enable', {}, sessionId);
     await send('Log.enable', {}, sessionId);
