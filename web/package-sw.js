@@ -15,9 +15,9 @@ const MIME = {
   txt: 'text/plain; charset=utf-8',
 };
 const NOT_PACKED = new Set([MANIFEST, 'thebird-package.tar.br']);
-const RUNTIME_CACHE = 'thebird-site-runtime';
 const MANIFEST_ATTEMPTS = 3;
 
+let loaded = null;
 const digest = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const scoped = (path) => new URL(path, self.registration.scope).href;
 
@@ -49,10 +49,9 @@ async function fetchManifest() {
   }
 }
 
-const TAR_CACHE = 'thebird-site-tars';
-const tarKey = (manifest) => scoped(`thebird-package-${manifest.tarSha256}.tar`);
-
-const loadInThread = async (manifest) => {
+async function loadPackage() {
+  const manifest = await fetchManifest();
+  if (!manifest) return null;
   const packageUrl = scoped(manifest.package.split('/').pop());
   const cacheName = `${CACHE_PREFIX}${manifest.packageSha256}`;
   const cache = await caches.open(cacheName);
@@ -67,86 +66,34 @@ const loadInThread = async (manifest) => {
   await init();
   const tar = decompress(packed);
   if (await digest(tar) !== manifest.tarSha256) throw new Error('package tar sha256 does not match the manifest');
-  return tar;
-};
-
-const loadInWorker = (manifest) => new Promise((resolve, reject) => {
-  let worker;
-  try {
-    worker = new Worker(new URL('./package-sw-worker.js', import.meta.url), { type: 'module' });
-  } catch (error) {
-    reject(error);
-    return;
-  }
-  worker.onmessage = ({ data }) => {
-    worker.terminate();
-    if (data?.ok) resolve(new Uint8Array(data.tar));
-    else reject(new Error(data?.error ?? 'package worker failed'));
-  };
-  worker.onerror = (event) => {
-    worker.terminate();
-    reject(new Error(event.message || 'package worker failed'));
-  };
-  worker.postMessage({ scope: self.registration.scope });
-});
-
-const cleanupCaches = async (manifest) => {
-  const keep = `${CACHE_PREFIX}${manifest.packageSha256}`;
   for (const name of await caches.keys()) {
-    if (name.startsWith(CACHE_PREFIX) && name !== keep) await caches.delete(name);
+    if (name.startsWith(CACHE_PREFIX) && name !== cacheName) await caches.delete(name);
   }
-};
+  return untar(tar, manifest.fileCount);
+}
 
 let readyFiles = null;
-let loaded = null;
-let packageStarted = false;
 
-const loadPackage = () => {
-  loaded ??= (async () => {
-    const manifest = await fetchManifest();
-    if (!manifest) return null;
-    const tarCache = await caches.open(TAR_CACHE);
-    const warm = await tarCache.match(tarKey(manifest));
-    let tar = warm ? new Uint8Array(await warm.arrayBuffer()) : null;
-    if (tar && (await digest(tar)) !== manifest.tarSha256) tar = null;
-    if (!tar) {
-      try {
-        tar = await loadInWorker(manifest);
-      } catch {
-        tar = await loadInThread(manifest);
-      }
-      if (await digest(tar) !== manifest.tarSha256) throw new Error('package tar sha256 does not match the manifest');
-      tarCache.put(tarKey(manifest), new Response(tar)).catch(() => {});
-    }
-    const files = untar(tar, manifest.fileCount);
-    await cleanupCaches(manifest);
+const packageFiles = () => {
+  loaded ??= loadPackage().then((files) => {
     readyFiles = files;
     return files;
-  })().catch((error) => {
+  }).catch((error) => {
     loaded = null;
     throw error;
   });
   return loaded;
 };
 
-const startPackage = () => {
-  if (packageStarted || readyFiles) return;
-  packageStarted = true;
-  loadPackage().catch(() => {
-    packageStarted = false;
-  });
-};
+const PACKAGE_DELAY_MS = 20000;
+let packageScheduled = false;
 
-const PACKAGE_WAIT_MS = 8000;
-
-const packageWhenLoading = async () => {
-  if (readyFiles) return readyFiles;
-  startPackage();
-  if (!loaded) return null;
-  return Promise.race([
-    loaded.catch(() => null),
-    new Promise((resolve) => setTimeout(() => resolve(null), PACKAGE_WAIT_MS)),
-  ]);
+const filesWhenReady = () => {
+  if (!readyFiles && !packageScheduled) {
+    packageScheduled = true;
+    setTimeout(() => packageFiles().catch(() => {}), PACKAGE_DELAY_MS);
+  }
+  return readyFiles;
 };
 
 const isolated = (response) => {
@@ -158,43 +105,8 @@ const isolated = (response) => {
 
 const mimeFor = (path) => MIME[path.split('.').pop()] ?? 'application/octet-stream';
 
-const runtimeCache = () => caches.open(RUNTIME_CACHE);
-
-const cachedResponse = async (request) => {
-  const cache = await runtimeCache();
-  return cache.match(request, { ignoreVary: true });
-};
-
-const inFlight = new Map();
-
-const rememberResponse = async (request, response) => {
-  if (!response.ok || response.type !== 'basic') return;
-  const copy = response.clone();
-  const cache = await runtimeCache();
-  await cache.put(request, copy);
-};
-
-const fetchShared = (request) => {
-  const key = request.url;
-  const existing = inFlight.get(key);
-  if (existing) return existing.then((response) => response.clone());
-  const loading = (async () => {
-    const response = await fetch(request);
-    await rememberResponse(request, response).catch(() => {});
-    return response;
-  })().finally(() => inFlight.delete(key));
-  inFlight.set(key, loading);
-  return loading.then((response) => response.clone());
-};
-
-self.addEventListener('install', () => {
-  caches.delete(RUNTIME_CACHE);
-  self.skipWaiting();
-});
-self.addEventListener('activate', (event) => event.waitUntil((async () => {
-  await self.clients.claim();
-  startPackage();
-})()));
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   const scope = new URL(self.registration.scope).pathname;
@@ -209,15 +121,14 @@ self.addEventListener('fetch', (event) => {
   const file = path || 'index.html';
   if (NOT_PACKED.has(file)) return;
   event.respondWith((async () => {
-    const files = await packageWhenLoading();
-    const body = files?.get(file);
-    if (body) return new Response(body, { headers: {
+    const files = filesWhenReady();
+    if (!files) return isolated(await fetch(event.request));
+    const body = files.get(file);
+    if (!body) return isolated(await fetch(event.request));
+    return new Response(body, { headers: {
       'content-type': mimeFor(file),
       'cross-origin-opener-policy': 'same-origin',
       'cross-origin-embedder-policy': 'credentialless',
     } });
-    const cached = await cachedResponse(event.request);
-    if (cached) return isolated(cached);
-    return isolated(await fetchShared(event.request));
   })());
 });
