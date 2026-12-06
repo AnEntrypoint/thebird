@@ -88,6 +88,16 @@ const packageFiles = () => {
 const PACKAGE_DELAY_MS = 20000;
 let packageScheduled = false;
 
+const PACKAGE_WAIT_MS = 3000;
+
+const packageWhileLoading = () => {
+  if (!loaded) return null;
+  return Promise.race([
+    loaded.catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), PACKAGE_WAIT_MS)),
+  ]);
+};
+
 const filesWhenReady = () => {
   if (!readyFiles && !packageScheduled) {
     packageScheduled = true;
@@ -105,8 +115,28 @@ const isolated = (response) => {
 
 const mimeFor = (path) => MIME[path.split('.').pop()] ?? 'application/octet-stream';
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+const PRECACHE = 'thebird-site-precache';
+const PRECACHED = ['web/vendor/brotli/brotli_dec_wasm_bg.wasm', 'web/vendor/brotli/brotli_dec_wasm.js'];
+
+const precache = async () => {
+  const cache = await caches.open(PRECACHE);
+  await Promise.all(PRECACHED.map(async (path) => {
+    const response = await fetch(scoped(path), { cache: 'no-cache' }).catch(() => null);
+    if (response?.ok) await cache.put(scoped(path), response.clone());
+  }));
+};
+
+const precachedResponse = async (request) => {
+  if (!PRECACHED.some((path) => request.url === scoped(path))) return null;
+  const cache = await caches.open(PRECACHE);
+  return cache.match(request.url);
+};
+
+self.addEventListener('install', (event) => event.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
+self.addEventListener('activate', (event) => {
+  packageFiles().catch(() => {});
+  event.waitUntil(self.clients.claim());
+});
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   const scope = new URL(self.registration.scope).pathname;
@@ -121,7 +151,9 @@ self.addEventListener('fetch', (event) => {
   const file = path || 'index.html';
   if (NOT_PACKED.has(file)) return;
   event.respondWith((async () => {
-    const files = filesWhenReady();
+    const precached = await precachedResponse(event.request);
+    if (precached) return isolated(precached);
+    const files = readyFiles ?? await packageWhileLoading();
     if (!files) return isolated(await fetch(event.request));
     const body = files.get(file);
     if (!body) return isolated(await fetch(event.request));

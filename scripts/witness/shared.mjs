@@ -139,7 +139,7 @@ export const liveRun = async (names) => {
 export let sharedProfile = null;
 export const profileDir = () => {
   if (!sharedProfile) {
-    sharedProfile = process.env.THEBIRD_WITNESS_PROFILE || join(root, '..', 'tmp', 'thebird', 'chrome-profile');
+    sharedProfile = process.env.THEBIRD_WITNESS_PROFILE || '/config/.cache/thebird/chrome-profile';
     mkdirSync(sharedProfile, { recursive: true });
   }
   return sharedProfile;

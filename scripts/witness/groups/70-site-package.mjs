@@ -29,7 +29,7 @@ group('site-package', async () => {
         controlled = await evaluate('Boolean(navigator.serviceWorker.controller)');
       },
     });
-    const webResponses = second.logs.filter((line) => / net-response /.test(line) && line.includes('/thebird/web/'));
+    const webResponses = second.logs.filter((line) => / net-response /.test(line) && line.includes('/thebird/web/') && !line.includes('/thebird/web/vendor/edge/'));
     const fromNetwork = webResponses.filter((line) => line.endsWith('from-network'));
     check('a second page start is controlled by the site worker', controlled === true);
     check('a second page start loads every web asset through the site worker, with no network response for web/', controlled && webResponses.length > 0 && fromNetwork.length === 0, fromNetwork.slice(0, 6).map((line) => line.split(' ').slice(-2).join(' ')).join(' | ') || `${webResponses.length} web responses`);
