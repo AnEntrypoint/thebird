@@ -7299,3 +7299,11 @@ Waits on the owner (or the machine):
   - Start A: shell at 25,369 ms; edge fetched 14,856 ms; packages 26,032 ms; sdk 26,136 ms; edge ready 31,323 ms (wall 35 s).
   - Start B: shell at 33,893 ms; edge fetched 14,583 ms; packages 40,779 ms; sdk 40,856 ms; edge ready 45,820 ms (wall 51 s).
 - Before the SDK mirror the sdk-and-sandbox step varied from 96 to 206 s on the live page (the earlier fx-ask runs). With the mirror it is 26 to 41 s on these two starts.
+
+## Queue items 6 (splitter mutants), 1 (cold starts) and the blocked location (2026-12-07)
+
+- Splitter mutation sweep (scripts/mutate-sweep.mjs web/shell-split.js, gate window thebird-split-sweep5, check test/shell-split.test.mjs via MUTATE_CHECK): 116 mutants, 113 caught, 3 survived. The 3 survivors change `i < src.length` or `newline < 0` to `<=`. Each is equivalent: the extra iteration at the end of a loop does nothing, and when the newline is at index 0 the heredoc test of the empty header is null (heredocDelimiter('') === null), so both branches call split(src).
+- Progression of the sweep: 84 caught (the earlier witness-shell check, before the test existed); 85 with the first test, whose escape literal had lost a backslash (fixed in 0069ef9); 112 after the quoted-target, and/or, pipe and descriptor cases; 113 after the three-greater-than case.
+- Unit test: test/shell-split.test.mjs, 20 of 20 pass on the unmutated file.
+- Parser mutants (web/shell-parse.js, 1,568 mutants) are not swept. Open: the queue's nine survivors are not identified in the current tree.
+- Cold starts, second start (fresh profile each, edge mirror served by the driver): the times are in the earlier section (edge ready 31 s and 46 s). The mirror's location is /config/.cache/thebird/edge because /data/cache is read-only at its top level; the move waits on a granted mount.
