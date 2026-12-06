@@ -7264,3 +7264,10 @@ Waits on the owner (or the machine):
 - deployed-settings on the live page (window thebird-live-settings3): boot done after 441 s wall; startup notes 0, no /__thebird/state 405, no wasm-bindgen warning (PASS). The fx turn returned nothing within the 360 s turn poll (FAIL). The cause is not established from this evidence; fx-term.wasm is 6,533,911 bytes before brotli.
 - Site worker (aa311a4): starts its package at activation, precaches web/vendor/brotli/brotli_dec_wasm_bg.wasm and brotli_dec_wasm.js at install, and waits up to 3 s for a package that is still loading. Local rows: site-package PASS (51 web responses through the worker), site-manifest-retry PASS (3 manifest requests, none from the network). The checks exclude web/vendor/edge, which the package does not carry by design; the edge engine is served from the page origin and Cache Storage.
 - Quality 11 stays: 124 s to compress the 60.9 MB package, 10.36 MB output.
+
+## File-count gap, package contents (2026-12-06)
+
+- Witness: the live package (2,066 files) and the rebuilt local package (2,066 files) have identical names and identical per-file contents (0 differing) after the live site moved to the current deploy. The earlier 1,940-file gap was a stale local folder web/vendor/npm-cli/12.2.0 (1,942 files, gitignored, not the pin). The pin is 11.21.3 (1,944 files); the live package and site carry it.
+- Live package at the first download, before that deploy, differed only in web/package-sw.js and sw.js (the SW of the previous build).
+- Fix: scripts/build-pages.mjs copies only the pinned npm-cli version, bundle.json and manifest.json, so a stale folder cannot reach the package. The local stale folder was deleted.
+- The live site was not filtered: it serves the pinned version (web/vendor/npm-cli/11.21.3/LICENSE returned 200).
