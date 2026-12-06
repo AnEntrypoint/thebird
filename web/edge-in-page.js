@@ -76,22 +76,39 @@ const load = async () => {
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
   status.decodedHit = Boolean(warmEngine);
-  await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
-  const webc = warmEngine ?? decompress(compressed);
-  if (!warmEngine) await writeDecoded(decodedCache, engineKey, webc);
+  let brotliReady = false;
+  const ensureBrotli = async () => {
+    if (brotliReady) return;
+    await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
+    brotliReady = true;
+  };
+  let webc = warmEngine;
+  if (!warmEngine) {
+    await ensureBrotli();
+    webc = decompress(compressed);
+    await writeDecoded(decodedCache, engineKey, webc);
+  }
   status.bytes.webc = webc.length;
   mark('decoded');
   if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
   mark('verified');
   const dependencies = [];
   for (const entry of manifest.packages ?? []) {
+    const packageKey = `decoded:${entry.webcSha256}`;
+    const warmPackage = await readDecoded(decodedCache, packageKey, entry.webcSha256);
+    if (warmPackage) {
+      dependencies.push(warmPackage);
+      continue;
+    }
     const url = new URL(entry.file, BASE);
     const cachedPackage = engineCache ? await engineCache.match(url.href) : undefined;
     const packageResponse = cachedPackage ?? await fetch(url);
     if (!packageResponse.ok) throw new Error(`edge package ${entry.file} answered ${packageResponse.status}`);
     if (engineCache && !cachedPackage) await engineCache.put(url.href, packageResponse.clone());
+    await ensureBrotli();
     const webcPackage = decompress(await readAll(packageResponse, entry.bytes));
     if (webcPackage.length !== entry.webcBytes || hex(await crypto.subtle.digest('SHA-256', webcPackage)) !== entry.webcSha256) throw new Error(`edge package ${entry.file} does not match its pinned digest`);
+    await writeDecoded(decodedCache, packageKey, webcPackage);
     dependencies.push(webcPackage);
   }
   mark('packages');

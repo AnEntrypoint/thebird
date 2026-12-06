@@ -32,6 +32,7 @@ import { applyFeatureRequest, loadFeatureRequests } from './features-bridge.js';
 import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
+import { prewarmEdge } from './npm-edge.js';
 import { mountSettings, restoreFx } from './settings-panel.js';
 restoreFx();
 mountSettings(document);
@@ -73,6 +74,10 @@ try {
   document.body.dataset.renderer = 'dom';
 }
 
+const edgePrewarm = prewarmEdge().then((marks) => {
+    document.body.dataset.edgePrewarmMs = String(marks.bash);
+    return marks;
+  }).catch(() => null);
 const observed = observeRuns(shellClient({ commandTimeoutMs: params.get('commandTimeoutMs') ?? undefined }));
 const client = observed.client;
 globalThis.THEBIRD_FX_CAPABILITIES = THEBIRD_FX_CAPABILITIES;
@@ -192,7 +197,7 @@ const engineBoot = (async () => {
     engineReady = true;
     await pty.refreshPrompt();
     document.body.dataset.shellMs = String(Math.round(performance.now()));
-    startEdge();
+    edgePrewarm.then(() => { document.body.dataset.edgeReadyMs = String(Math.round(performance.now())); });
   } catch (err) {
     splash.failed(err.message);
     pty.writeOutput(`engine error: ${err.message}\n`);

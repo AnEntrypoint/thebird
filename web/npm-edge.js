@@ -16,11 +16,13 @@ const BOOT_SCRIPT = '/workspace/.thebird/runtime/bootstrap.js';
 const INTERNAL = ['.thebird'];
 const SESSION = '/workspace/.thebird/session';
 
-const sessionScript = (command, status) => [
+const shellQuote = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
+
+const sessionScript = (command, status, cwd) => [
   `mkdir -p ${SESSION}`,
   status === undefined ? ':' : `echo ${status} > ${SESSION}/status`,
-  `cd "$(cat ${SESSION}/cwd 2>/dev/null || echo /workspace)"`,
   `. ${SESSION}/env 2>/dev/null`,
+  `cd ${shellQuote(cwd)} 2>/dev/null || cd /workspace`,
   `(exit "$(cat ${SESSION}/status 2>/dev/null || echo 0)")`,
   command,
   '__thebird_rc=$?',
@@ -138,13 +140,14 @@ const exclusive = (work) => {
   return run;
 };
 
-export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, deleted }) => {
+export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, deleted, readBack = true }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
   await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
   await ensureNpmOnce(status);
-  const written = await exclusive(async () => {
+  const changed = Object.keys(files ?? {}).length > 0 || (deleted ?? []).length > 0;
+  const written = !changed ? { exitCode: 0 } : await exclusive(async () => {
     await status.fs.mkdir(SYNC, { recursive: true });
     await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known, deleted }));
     await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
@@ -154,6 +157,7 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, delete
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
   const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
+  if (!readBack) return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: {} };
   const out = await exclusive(async () => {
     const read = await status.run([READ_SCRIPT], { env: ENV });
     if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
@@ -232,8 +236,20 @@ export const pullTree = async ({ root, skip = [], known = null }) => {
   });
 };
 
-export const runBashLine = async ({ command, cwd, files, keep, known, deleted, status }) => {
-  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status)], cwd, files, keep, known, deleted });
+export const prewarmEdge = async () => {
+  const started = performance.now();
+  await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
+  const status = globalThis.THEBIRD_EDGE;
+  if (status.state !== 'ready') throw new Error(`the edge engine is not ready: ${status.error ?? status.state}`);
+  await status.exec('bash', ['-c', ':'], { env: ENV });
+  await ensureNpmOnce(status);
+  const marks = { started: Math.round(started), bash: Math.round(performance.now() - started) };
+  status.prewarm = marks;
+  return marks;
+};
+
+export const runBashLine = async ({ command, cwd, files, keep, known, deleted, status, readBack }) => {
+  const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status, cwd)], cwd, files, keep, known, deleted, readBack });
   const marker = result.stderr.match(/\x1e([^\x1e]*)\x1e/);
   return { ...result, stderr: result.stderr.replace(/\x1e[^\x1e]*\x1e/, ''), cwd: marker ? marker[1] : cwd };
 };

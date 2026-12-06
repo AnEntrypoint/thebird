@@ -40,11 +40,11 @@ export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 
 const synced = new Map();
 
-export const runSessionLine = async (command, cwd, status) => {
+export const runSessionLine = async (command, cwd, status, options = {}) => {
   const known = synced.get(cwd) ?? null;
   const files = walkTree(disk, cwd);
   const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
-  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known });
+  const reply = await requestPage({ name: 'bash-session', argv: [command, status === undefined ? '' : String(status)], cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known, readBack: options.readBack !== false });
   synced.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   return { exitCode: reply.exitCode, stdout: reply.stdout, stderr: reply.stderr, cwd: reply.cwd };
 };

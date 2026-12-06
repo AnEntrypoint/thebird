@@ -42,6 +42,7 @@ function loadHistory() {
 
 export function createPtyAdapter({ term, client, onBusy = () => {} }) {
   const history = loadHistory();
+  const timings = [];
   const pending = [];
   let chars = [];
   let cursor = 0;
@@ -119,11 +120,19 @@ export function createPtyAdapter({ term, client, onBusy = () => {} }) {
 
   async function execute(command) {
     if (!atLineStart) writeOutput('\n');
+    const began = performance.now();
     try {
       const result = await client.run(command);
       if (result.output) writeOutput(result.output);
     } catch (err) {
       writeOutput('error: ' + err.message + '\n');
+    } finally {
+      timings.push({ command, ms: Math.round(performance.now() - began), at: Math.round(began) });
+      if (timings.length > 100) timings.shift();
+      if (globalThis.document?.body) {
+        globalThis.document.body.dataset.commands = String(timings.length);
+        if (timings.length === 1) globalThis.document.body.dataset.firstCommandMs = String(timings[0].ms);
+      }
     }
   }
 
@@ -310,6 +319,7 @@ export function createPtyAdapter({ term, client, onBusy = () => {} }) {
       render();
     },
     whenIdle: () => idle,
+    timings: () => timings.map((entry) => ({ ...entry })),
     state: () => ({ line: chars.join(''), cursor, prompt: promptText, queued: pending.length }),
     resize(next) {
       cols = next;

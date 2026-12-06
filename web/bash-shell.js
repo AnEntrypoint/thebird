@@ -3,7 +3,8 @@ import { runSessionLine } from './edge-builtin.js';
 import { backgroundSplit, lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
 import { createHeredocCollector } from './shell-heredoc.js';
 import { tokenize } from './shell-parse.js';
-import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync } from './shims/fs.js';
+import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync, statSync } from './shims/fs.js';
+import { posix } from './shims/path.js';
 
 const PAGE_BUILTINS = new Set(BUILTIN_NAMES);
 const COMMAND_TIMEOUT_MS = 900000;
@@ -34,6 +35,17 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
 
   const envPrefix = () => `export COLUMNS=${columns} LINES=${rows}; `;
 
+  const changeDir = (arg) => {
+    const next = posix.resolve(current, arg);
+    const info = statSync(next, { throwIfNoEntry: false });
+    if (!info) throw new Error(`cd: ${arg}: No such file or directory`);
+    if (!info.isDirectory()) throw new Error(`cd: ${arg}: Not a directory`);
+    current = next;
+    return '';
+  };
+
+  const READ_ONLY = new Set(['pwd', 'echo', 'printf', 'export', 'set', 'unset', 'alias', 'unalias', 'umask', 'true', 'false', ':', 'env', 'printenv', 'which', 'type', 'command', 'jobs', 'wait', 'history', 'help']);
+
   const runSegment = async (text, last) => {
     const source = text.trim();
     const { stripped, targets } = takeRedirects(source);
@@ -55,6 +67,17 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
     };
     const lookup = sourceStages.length === 1 ? lookupAnswer(head.split(/\s+/), PAGE_BUILTINS) : null;
     if (lookup !== null) return finish(lookup, 0);
+    if (sourceStages.length === 1 && name === 'cd' && !targets.stdout && !targets.stderr) {
+      const arg = head.slice(name.length).trim();
+      const words = arg.split(/\s+/).filter(Boolean);
+      if (words.length === 1 && !needsExpansion(arg)) {
+        try {
+          return finish(changeDir(words[0]), 0);
+        } catch (error) {
+          return finish(`${error.message}\n`, 1);
+        }
+      }
+    }
     if (sourceStages.length === 1 && PAGE_BUILTINS.has(name)) {
       try {
         return await finish(await runPage(), 0);
@@ -69,7 +92,7 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
       await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
       sandboxLine = `cat ${pipe} | ${sourceStages.slice(1).join('|')}`;
     }
-    const result = await runSessionLine(envPrefix() + sandboxLine, current, last);
+    const result = await runSessionLine(envPrefix() + sandboxLine, current, last, { readBack: !READ_ONLY.has(name) || Boolean(targets.stdout || targets.stderr) });
     current = result.cwd || current;
     return { exitCode: result.exitCode, output: result.stdout + result.stderr };
   };
