@@ -3,6 +3,7 @@ const FIELDS = [
   { name: 'apiKey', label: 'API key', type: 'password' },
   { name: 'model', label: 'Model', type: 'text' },
   { name: 'gatewayChatUrl', label: 'Gateway chat URL', type: 'url' },
+  { name: 'permissionMode', label: 'Permission mode', type: 'text' },
 ];
 
 const readStored = () => {
@@ -17,17 +18,21 @@ const readStored = () => {
 export const maskKey = (key) => (typeof key === 'string' && key ? '\u2022'.repeat(Math.max(0, key.length - 4)) + key.slice(-4) : 'not set');
 
 export const applyFx = (patch) => {
+  const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
   const stored = { ...readStored(), ...patch };
   for (const field of FIELDS) if (!stored[field.name]) delete stored[field.name];
   localStorage.setItem(STORE, JSON.stringify(stored));
-  const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
-  globalThis.THEBIRD_FX = { ...current, ...Object.fromEntries(FIELDS.map((field) => [field.name, stored[field.name] ?? ''])) };
+  const next = Object.fromEntries(FIELDS.map((field) => [
+    field.name,
+    field.name in patch ? String(patch[field.name] ?? '') : (stored[field.name] ?? current[field.name] ?? ''),
+  ]));
+  globalThis.THEBIRD_FX = { ...current, ...next };
   return globalThis.THEBIRD_FX;
 };
 
 export const restoreFx = () => {
   const current = globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {};
-  globalThis.THEBIRD_FX = { apiKey: '', model: '', gatewayChatUrl: '', ...current };
+  globalThis.THEBIRD_FX = { apiKey: '', model: '', gatewayChatUrl: '', permissionMode: '', ...current };
   return applyFx({});
 };
 
@@ -100,7 +105,7 @@ export const mountSettings = (doc = document) => {
   });
   panel.addEventListener('submit', (event) => {
     event.preventDefault();
-    const next = applyFx({ apiKey: inputs.apiKey.value.trim(), model: inputs.model.value.trim(), gatewayChatUrl: inputs.gatewayChatUrl.value.trim() });
+    const next = applyFx({ apiKey: inputs.apiKey.value.trim(), model: inputs.model.value.trim(), gatewayChatUrl: inputs.gatewayChatUrl.value.trim(), permissionMode: inputs.permissionMode.value.trim() });
     status.textContent = `Saved. API key: ${maskKey(next.apiKey)}. The next fx call uses it.`;
   });
 

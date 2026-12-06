@@ -72,19 +72,20 @@ const memoryPromptHistoryStore = () => {
   };
 };
 
-const gatewayEnvironment = (fx) => ({
-  ...(fx.apiKey === undefined ? {} : { AI_GATEWAY_API_KEY: fx.apiKey }),
-  ...(fx.model === undefined ? {} : { FX_MODEL: fx.model }),
-  ...(fx.permissionMode === undefined ? {} : { FX_PERMISSION_MODE: fx.permissionMode }),
-  ...(fx.gatewayChatUrl === undefined ? {} : { FX_GATEWAY_CHAT_URL: fx.gatewayChatUrl }),
-  ...(fx.env ?? {}),
-});
+const gatewayEnvironment = (fx) => {
+  const env = {};
+  if (fx.apiKey) env.AI_GATEWAY_API_KEY = fx.apiKey;
+  if (fx.model) env.FX_MODEL = fx.model;
+  if (fx.permissionMode) env.FX_PERMISSION_MODE = fx.permissionMode;
+  if (fx.gatewayChatUrl) env.FX_GATEWAY_CHAT_URL = fx.gatewayChatUrl;
+  return { ...env, ...(fx.env ?? {}) };
+};
 
 const providerEnvironment = (fx, provider) => ({
   FX_CONFIGURED_PROVIDERS: providerRegistry(provider),
   FX_PROVIDER: provider.name,
-  FX_MODEL: fx.model ?? DEFAULT_MODEL,
-  ...(fx.permissionMode === undefined ? {} : { FX_PERMISSION_MODE: fx.permissionMode }),
+  FX_MODEL: fx.model || Object.keys(provider.models ?? {})[0] || DEFAULT_MODEL,
+  ...(fx.permissionMode ? { FX_PERMISSION_MODE: fx.permissionMode } : {}),
   ...(fx.env ?? {}),
 });
 
