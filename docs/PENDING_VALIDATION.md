@@ -7735,3 +7735,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 
 - Group deployed-settings on the deployed Pages build: PASS 5 of 5. Startup prints zero console warnings, errors or uncaught errors; /__thebird/state answers 200 in all ten polls (no 405); no wasm-bindgen deprecated-parameters warning; a settings-panel save (apiKey, model, gatewayChatUrl) drives a real fx turn with no reload.
 - The cold-load part of item 3 is covered by the Pages cold measurement (thebird-cold-pages-true: 67 s to shell, 255 s to edge ready); no separate cold-load witness was added.
+
+## Queue item 6: parser and splitter reds (window thebird-reds-parser, 2026-12-07)
+
+- scripts/reds.mjs over the 34 reds in scripts/reds.json that name web/shell-split.js or web/shell-parse.js (shell-split-0 to 13, shell-parse-0 to 19): all 34 CAUGHT, restored=true on each.
+- The queue names nine surviving parser and splitter mutants in scripts/reds.json. On this tree none of the reds in that file is missed, so the nine cannot be matched to an entry. The survivors that are recorded are the mutation-sweep survivors of web/shell-parse.js (96 reached mutants, listed by id above in this ledger); adding checks for those needs their ids mapped to mutants, which is the open part.
+- Grep rule: amended in hyperagent/specs/txiki-removal.md item 2 to exclude docs/PENDING_VALIDATION.md (owner decision). git grep -i txiki -- ':!docs/PENDING_VALIDATION.md' is empty.
