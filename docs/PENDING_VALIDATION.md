@@ -7793,3 +7793,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Fix (commit b09a52d): the stub reads a URL's href. Also the edge boot captures the native fetch at module load (commit 079060f) and the registry wrapper reads an input's url only when present; these are kept, but they did not remove the failure, because the stub was the wrapper in place.
 - Result (window thebird-corpus-pages7, Pages): every plan reports edge state ready with no error (the boot TypeError is gone). The static-site plan passes. 12 of 18 checks pass.
 - Remaining failures, all one cause: bash did not answer within 150 s (repo plan, script plan, showcase plan), and the plans' file steps fail as a result; the showcase page is not served. The edge is ready when these commands run, so the slowness is in the command path on Pages (answers took 150 to 311 s per plan). Open: find why a bash command takes over 150 s on Pages after the edge is ready.
+
+## Bash round trip on Pages with the edge ready (windows thebird-bashtime3, 2026-12-08)
+
+- Probe (warm profile, Pages, edge ready): a shell echo takes about 0.2 s (T2 to T3, 181 ms); `ls /workspace` about 1.8 s (includes typing); `node -e` through the edge 4.2 s and 3.7 s on repeat. So a direct bash round trip is seconds, not 150 s, and the edge is not the slow path for direct commands.
+- The corpus's 'bash did not answer within 150 s' is therefore on the fx-issued bash calls (the plans' own tool calls), not on a typed command. Not reproduced by the probe. Next: record each fx-issued bash call's start and answer time in the corpus (the journal), then find which call waits.
+- Page-load flake: 'no terminal' (the page never creates its terminal) occurred on 2 of 3 probe runs on this build (thebird-bashtime, thebird-bashtime2 ran; one reached the terminal). Not fixed; it is a separate page-load failure.
