@@ -32,6 +32,7 @@ import { applyFeatureRequest, loadFeatureRequests } from './features-bridge.js';
 import './webserver-shell.js';
 import './craft-workspace.js';
 import { startEdge } from './edge-in-page.js';
+import { backgroundRequest, hasBackground, startBackground } from './edge-server.js';
 import { prewarmEdge } from './npm-edge.js';
 import { mountSettings, restoreFx } from './settings-panel.js';
 restoreFx();
@@ -94,12 +95,15 @@ navigator.serviceWorker?.addEventListener('message', async (event) => {
   const [port] = event.ports;
   if (!event.data?.bridge || !port) return;
   try {
-    port.postMessage({ ok: true, response: await client.bridge(event.data.bridge) });
+    const { port: servedPort, method, path, headers } = event.data.bridge;
+    const response = hasBackground(servedPort) ? await backgroundRequest(servedPort, { method, path, headers }) : await client.bridge(event.data.bridge);
+    port.postMessage({ ok: true, response });
   } catch (error) {
     port.postMessage({ ok: false, error: error.message });
   }
 });
 globalThis.thebird_serveBridgeStub = (port) => client.serve(port);
+globalThis.thebird_startBackground = (port, files) => startBackground(port, files);
 client.onFeature(async ({ id, payload }) => {
   try {
     const result = plain(await applyFeatureRequest(payload));

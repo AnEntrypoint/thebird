@@ -12,13 +12,14 @@ process.stdin.on('data', (chunk) => {
   while (end >= 0) {
     const reply = JSON.parse(buffer.slice(0, end));
     buffer = buffer.slice(end + 1);
+    if (reply.kind === 'in') { dispatchIncoming(reply); end = buffer.indexOf('\n'); continue; }
     const settle = pending.get(reply.id);
     pending.delete(reply.id);
     process.stderr.write('SHIM trace reply ' + reply.id + ' status ' + reply.status + ' error ' + (reply.error || '') + '\n');
     if (settle) settle(reply);
     end = buffer.indexOf('\n');
   }
-  if (pending.size === 0) { process.stderr.write('SHIM trace pause\n'); process.stdin.unref?.();
+  if (pending.size === 0 && servers.size === 0) { process.stderr.write('SHIM trace pause\n'); process.stdin.unref?.();
   try { process.stdin.pause(); } catch (error) { process.stderr.write('SHIM trace pause failed ' + error.message + '\n'); } }
 });
 process.stdin.pause();
@@ -120,6 +121,31 @@ const getFor = (protocol) => (input, options, callback) => {
   const request = requestFor(protocol)(input, options, callback);
   request.end();
   return request;
+};
+const servers = new Map();
+const serverFor = (handler) => ({ handler, listen(port, callback) { servers.set(Number(port), handler); process.stdout.write('HTTPLISTEN ' + JSON.stringify({ port: Number(port) }) + '\n'); process.stdin.ref?.(); try { process.stdin.resume(); } catch (error) { process.stderr.write('SHIM listen resume failed ' + error.message + '\n'); } if (callback) callback(); return this; }, close(callback) { if (callback) callback(); return this; }, address() { return { port: null }; }, on() { return this; }, once() { return this; } });
+http.createServer = (...args) => serverFor(typeof args[args.length - 1] === 'function' ? args[args.length - 1] : undefined);
+const dispatchIncoming = (msg) => {
+  const handler = servers.get(Number(msg.port));
+  const req = new EventEmitter();
+  req.method = msg.method;
+  req.url = msg.url;
+  req.headers = msg.headers || {};
+  req.httpVersion = '1.1';
+  req.socket = fakeSocket();
+  const res = new EventEmitter();
+  res.statusCode = 200;
+  res.headers = {};
+  res.body = '';
+  res.socket = req.socket;
+  res.setHeader = (name, value) => { res.headers[String(name).toLowerCase()] = value; return res; };
+  res.getHeader = (name) => res.headers[String(name).toLowerCase()];
+  res.writeHead = (code, headers) => { res.statusCode = code; Object.assign(res.headers, headers || {}); return res; };
+  res.write = (chunk) => { res.body += String(chunk); return true; };
+  res.end = (chunk) => { if (chunk !== undefined) res.body += String(chunk); process.stdout.write('HTTPOUT ' + JSON.stringify({ id: msg.id, status: res.statusCode, headers: res.headers, body: res.body }) + '\n'); return res; };
+  if (!handler) { res.statusCode = 404; res.end('no server on this port'); return; }
+  handler(req, res);
+  setImmediate(() => { if (msg.body) req.emit('data', msg.body); req.emit('end'); });
 };
 for (const [mod, protocol] of [[https, 'https:'], [http, 'http:']]) {
   mod.request = requestFor(protocol);

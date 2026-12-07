@@ -7604,3 +7604,11 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Path: a request to sites/<id>/ whose registry entry has a port goes to a window client (web/thebird-sw-routes.js bridge) over a MessageChannel; the page relays it to the shell worker (web/terminal.js, web/shell-client.js bridge); the shell worker answers through the mailbox (web/shell-worker.js, web/http-mailbox.js requestServer) and reads its server's answers.
 - Stage 1 server: an in-worker responder (web/http-mailbox.js serveMailbox, started by globalThis.thebird_serveBridgeStub(port)). Stage 2 replaces it with the background Node server in the edge sandbox; not started.
 - Witness site-bridge (window thebird-site-bridge, built _site, real service worker): the registry POST returns 200; the registry reports {state: 'background', port: 8123}; GET sites/bridge/hello?x=1 returns 200 and the body "bridge ok GET /hello?x=1", which the worker wrote for that request. PASS 3 of 3 (two checks, the second reads the registry).
+
+## Item 5 row 2, stage 2: a background node server in the edge sandbox (2026-12-07)
+
+- The edge HTTP shim accepts incoming requests: http.createServer(handler).listen(port) registers the handler and writes HTTPLISTEN; the page sends {kind:'in', id, ...} lines to the process's stdin and reads HTTPOUT replies (web/edge-http-shim.js). The shim keeps the process alive while a server listens.
+- The page keeps one background process per port and routes requests to it (web/edge-server.js startBackground, backgroundRequest). The bridge (web/terminal.js) uses the background server when one is running on the port and otherwise the stage-1 worker responder.
+- Witness site-background (window thebird-site-background, built site, real service worker, real edge sandbox): a server.js that calls http.createServer(...).listen(8123) listens; GET sites/bridge/hello?x=1 returns 200 and "background GET /hello?x=1". PASS 2 of 2 (the second check is the startup and registration check). Wall 94 s with the warm edge.
+- Stage 1 rerun after the relay change (window thebird-site-bridge2): PASS 3 of 3.
+- Not yet: the server is started by a page call (thebird_startBackground), not by registration; the server's files are passed by the caller, not read from the registry entry; the process is not restarted when it exits.
