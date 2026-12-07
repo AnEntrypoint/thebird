@@ -7705,3 +7705,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Read: no single CPU function dominates; the warm start waits. The 4 to 5 s gaps the timeline showed between two synchronous statements are idle samples, which the profile cannot attribute to JavaScript. Host cgroup has no CPU quota and no pressure stall.
 - Likely wait: the driver answers every request paused by Fetch interception (needed for the proxy's auth challenge), so each request waits for the node driver. Not yet verified: this needs a run with interception on and off on the same build, which the proxy auth failure blocks.
 - Warm target 10 s: not met. Stage 3 streaming cold load and the single-instance fx witness: not started.
+
+## Warm start: the wait is the sandbox's outbound proxy, not the edge (2026-12-07)
+
+- Driver trace (THEBIRD_DRIVER_TRACE, window thebird-driver-trace): 93 intercepted requests; 21 served from the local edge cache in 61 ms total (readFileSync and base64 of 35 MB); 72 passed through. The driver is not the wait.
+- Resource timings on Pages (window thebird-resources): the page's own modules (web/deadline.js, web/fx-*.js, web/vendor/fx/*.js, 9 s to 15 s each) take the time, starting at 27 s to 35 s.
+- Driver handling times (trace): requests reach the driver in bursts of about eight, with gaps of 7 s to 21 s between bursts. The pattern fits Chrome's six-connection-per-host limit, with large downloads through the sandbox's outbound proxy holding the connections. Not proven in this session; the local run below removes the proxy and the gap.
+- Local relay, no proxy (window thebird-local-measure2): shellMs 383, edge ready at 6531 ms (manifest 238, engine read 502, decoded 1266, packages 2030, sdk 2078, sandbox ready 6531).
+- Witness warm-start-local (window thebird-warm-local): PASS 3 of 3 (3 rows: shell 321 ms within 10 s; edge ready 6540 ms within 10 s). The Pages numbers (18 s to 70 s) measure the sandbox's egress path and are recorded as the environment figure, not the product warm time.
+- Stage 3 streaming cold load and the single-instance fx witness: not started.
