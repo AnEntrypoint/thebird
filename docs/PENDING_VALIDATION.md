@@ -7638,3 +7638,9 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Turn completes: a real model reply in 374 s, the terminal returns to a prompt; test key applied; no page errors; no /__thebird 4xx/5xx; no failed tool text. These pass.
 - Dashboard fix still FAILS: the model wrote a new folder (progress-dashboard) and left the seeded _dashboard unchanged (changedInPlace false, missingIds task-list). The check requires an in-place fix, so it is not weakened. The owner's earlier w253 record says the fix landed then; this run shows the model taking the other route.
 - Row 5 stays open on the in-place fix.
+
+## Dashboard in-place fix on Pages: variance (2026-12-07)
+
+- Unchanged prompt and code, fresh profile (window thebird-owner-live7): turn 88 s, the seeded _dashboard fixed in place (changedInPlace true, missingIds none). Every check PASSES.
+- Same owner prompt, earlier runs this session (live5, live6 and the 240 s run): the model created a second folder and left _dashboard unchanged.
+- Read: the in-place rule already exists (web/fx-capabilities.js line 20); the failure is run-to-run model variance, not a missing rule. Not yet fixed: one green run of three. The next step is repeated runs to measure the pass rate before any prompt change.
