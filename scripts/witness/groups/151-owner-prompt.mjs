@@ -78,10 +78,17 @@ group('owner-prompt', async () => {
             await sleep(1000);
             await trace('wrote ' + name);
           }
-          for (let i = 0; i < 20; i++) {
-            seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
-            if (present(seen.seededBeforeTurn)) return;
-            await sleep(3000);
+          for (let i = 0; i < 10; i++) {
+            await type('ls ' + DIR);
+            await press('Enter');
+            await sleep(2500);
+            const text = String(await evaluate("globalThis.thebird ? globalThis.thebird.text() : ''"));
+            const tail = text.slice(text.lastIndexOf('ls ' + DIR));
+            if (NAMES.every((name) => tail.includes(name))) {
+              seen.seededBeforeTurn = Object.fromEntries(NAMES.map((name) => [name, 'listed in the shell']));
+              return;
+            }
+            await sleep(2000);
           }
         };
         await seedOnce();
