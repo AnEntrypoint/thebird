@@ -138,6 +138,8 @@ const load = async () => {
   mark('ready');
   status.fs = sandbox.fs;
   status.wasmer = wasmer;
+  status.instanceId = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+  status.sandboxCreates = (status.sandboxCreates ?? 0) + 1;
   status.webc = webc;
   status.spawn = (argv, options = {}) => {
     const { stdin = 'closed', ...rest } = options;
