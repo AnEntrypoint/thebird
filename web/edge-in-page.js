@@ -61,38 +61,26 @@ const load = async () => {
   const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
-  const decodedCache = await openDecodedCache();
-  const engineKey = `decoded:${manifest.webc.sha256}`;
-  const warmEngine = await readDecoded(decodedCache, engineKey, manifest.webc.sha256);
-  let compressed = null;
-  let cachedEngine = false;
-  if (!warmEngine) {
-    const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
-    const stored = engineCache ? await engineCache.match(engineUrl.href) : undefined;
-    const response = stored ?? await fetch(engineUrl);
-    if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
-    if (engineCache && !stored) await engineCache.put(engineUrl.href, response.clone());
-    cachedEngine = Boolean(stored);
-    compressed = await readAll(response, manifest.engine.bytes);
-  }
-  status.cached = cachedEngine || Boolean(warmEngine);
+  const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+  const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
+  const response = cachedEngine ?? await fetch(engineUrl);
+  if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
+  if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
+  status.cached = Boolean(cachedEngine);
   status.requests += 1;
+  const decodedCache = await openDecodedCache();
+  const compressed = await readAll(response, manifest.engine.bytes);
   status.bytes.compressed = manifest.engine.bytes;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
-  status.decodedHit = Boolean(warmEngine);
   let brotliReady = false;
   const ensureBrotli = async () => {
     if (brotliReady) return;
     await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
     brotliReady = true;
   };
-  let webc = warmEngine;
-  if (!warmEngine) {
-    await ensureBrotli();
-    webc = decompress(compressed);
-    await writeDecoded(decodedCache, engineKey, webc);
-  }
+  await ensureBrotli();
+  const webc = decompress(compressed);
   status.bytes.webc = webc.length;
   mark('decoded');
   if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
