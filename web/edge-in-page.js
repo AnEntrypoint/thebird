@@ -28,10 +28,24 @@ const readAll = async (response, expected) => {
   return whole;
 };
 
-const fetchManifest = async (url, cache) => {
+const MANIFEST_KEY = 'thebird.edge.manifest';
+
+const readStoredManifest = () => {
+  try {
+    return globalThis.localStorage?.getItem(MANIFEST_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const fetchManifest = async (url) => {
   const response = await fetch(url, { cache: 'no-cache' });
-  if (cache && response.ok) await cache.put(url.href, response.clone());
-  return response.json();
+  if (!response.ok) throw new Error(`edge manifest answered ${response.status}`);
+  const text = await response.text();
+  try {
+    globalThis.localStorage?.setItem(MANIFEST_KEY, text);
+  } catch {}
+  return JSON.parse(text);
 };
 
 const wispUrl = () => endpoint('wisp').replace(/^http/, 'ws');
@@ -58,13 +72,11 @@ const load = async () => {
   mark('start');
   mark('loadEntered');
   const manifestUrl = new URL('manifest.json', BASE);
-  const manifestCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
-  mark('cacheOpened');
-  const storedManifest = manifestCache ? await manifestCache.match(manifestUrl.href) : undefined;
-  mark('manifestMatched');
-  const manifest = storedManifest ? await storedManifest.json() : await fetchManifest(manifestUrl, manifestCache);
+  const storedText = readStoredManifest();
+  mark('manifestRead');
+  const manifest = storedText ? JSON.parse(storedText) : await fetchManifest(manifestUrl);
   mark('manifestParsed');
-  if (storedManifest) fetchManifest(manifestUrl, manifestCache).catch(() => {});
+  if (storedText) fetchManifest(manifestUrl).catch(() => {});
   mark('manifest');
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
