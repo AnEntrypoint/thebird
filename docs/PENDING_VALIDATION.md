@@ -7741,3 +7741,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - scripts/reds.mjs over the 34 reds in scripts/reds.json that name web/shell-split.js or web/shell-parse.js (shell-split-0 to 13, shell-parse-0 to 19): all 34 CAUGHT, restored=true on each.
 - The queue names nine surviving parser and splitter mutants in scripts/reds.json. On this tree none of the reds in that file is missed, so the nine cannot be matched to an entry. The survivors that are recorded are the mutation-sweep survivors of web/shell-parse.js (96 reached mutants, listed by id above in this ledger); adding checks for those needs their ids mapped to mutants, which is the open part.
 - Grep rule: amended in hyperagent/specs/txiki-removal.md item 2 to exclude docs/PENDING_VALIDATION.md (owner decision). git grep -i txiki -- ':!docs/PENDING_VALIDATION.md' is empty.
+
+## Queue item 0: flake cause of the in-place dashboard check (2026-12-07)
+
+- Rate: 3 of 8 fresh-profile live runs pass the in-place check (see the pass-rate table above). The turn itself completes in every run.
+- Ruled out: the rule is absent (web/fx-capabilities.js line 20 says to work in an existing folder in place); the page is not erroring (no 4xx/5xx and no failed tool text in the failing runs); the seeded folder is found (workspaceChildren lists _dashboard in the failing runs).
+- Not established: which tool calls the model made in the failing runs. The witness keeps the final screen tail and the file state, not the tool-call sequence, and the fx journal (globalThis.THEBIRD_FX_JOURNAL) records model requests and responses only.
+- To settle it: record the run_code tool calls and their arguments into the witness detail (the fx engine emits them on its tool path), then compare a passing and a failing run. Until then the flake is recorded with this cause unknown, not fixed.
