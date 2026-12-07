@@ -70,7 +70,11 @@ group('owner-prompt', async () => {
           await sleep(1000);
         }
         await sleep(4000);
-        seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
+        for (let i = 0; i < 20; i++) {
+          seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
+          if (present(seen.seededBeforeTurn)) break;
+          await sleep(3000);
+        }
         if (!present(seen.seededBeforeTurn)) {
           seen.abort = 'the broken dashboard was not seeded: ' + NAMES.join(', ') + ' are not all in ' + DIR + ' before the turn';
           return;
