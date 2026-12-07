@@ -7644,3 +7644,19 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Unchanged prompt and code, fresh profile (window thebird-owner-live7): turn 88 s, the seeded _dashboard fixed in place (changedInPlace true, missingIds none). Every check PASSES.
 - Same owner prompt, earlier runs this session (live5, live6 and the 240 s run): the model created a second folder and left _dashboard unchanged.
 - Read: the in-place rule already exists (web/fx-capabilities.js line 20); the failure is run-to-run model variance, not a missing rule. Not yet fixed: one green run of three. The next step is repeated runs to measure the pass rate before any prompt change.
+
+## Owner prompt pass rate, fresh profiles, Pages (2026-12-07)
+
+Ticket label thebird-owner-rate; each run is a separate fresh profile and result file under the scratch rate folder (run-20261206/rate/runN.result).
+
+| run | result | turn ms | in-place dashboard check |
+|---|---|---|---|
+| run1 | exit 0 | 184117 | PASS |
+| run2 | exit 1 | 270160 | FAIL |
+| run3 | exit 0 | 48041 | PASS |
+| run4 | exit 1 | 140098 | FAIL |
+| run5 | exit 1 | 92068 | FAIL |
+
+- Turn completes with a real reply in all five; no 4xx/5xx; no failed tool text in all five.
+- In-place fix in this batch: 2 of 5. Earlier single runs this session: thebird-owner-live7 PASS; thebird-owner-live5, -live6 and the 240 s run FAIL. Overall: 3 of 8 fresh-profile runs pass the in-place check.
+- Read: the dashboard check is the flaky part; the rest of the owner prompt is stable. The in-place rule is already in web/fx-capabilities.js line 20.
