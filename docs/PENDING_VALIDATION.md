@@ -7632,3 +7632,9 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 
 - Witness group live-routes (window thebird-live-routes, 4 of 4 pass): the live page is controlled by its service worker; registry, state (POST), events (text/event-stream), mcp list and progress (POST) each answer 2xx with JSON or event-stream; no route error appears in the console during startup. The owner's paste (state 405, events 404, registry 404 HTML) is not reproduced on the current build.
 - Remaining GPU warnings ("invalid mailbox name", "texture is not a shared image") are not witnessed as blocking; no witness asserts them.
+
+## Owner prompt live on Pages, turn budget 900 s (window thebird-owner-live6, 2026-12-07)
+
+- Turn completes: a real model reply in 374 s, the terminal returns to a prompt; test key applied; no page errors; no /__thebird 4xx/5xx; no failed tool text. These pass.
+- Dashboard fix still FAILS: the model wrote a new folder (progress-dashboard) and left the seeded _dashboard unchanged (changedInPlace false, missingIds task-list). The check requires an in-place fix, so it is not weakened. The owner's earlier w253 record says the fix landed then; this run shows the model taking the other route.
+- Row 5 stays open on the in-place fix.

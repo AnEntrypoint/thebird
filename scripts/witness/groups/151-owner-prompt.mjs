@@ -8,7 +8,7 @@ const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const PROMPT = 'use your tooling to make a gui that shows us how your work is progresing';
 const DIR = '/workspace/_dashboard';
-const TURN_BUDGET_MS = 240000;
+const TURN_BUDGET_MS = 900000;
 const ECHO_BUDGET_MS = 20000;
 const FILES = {
   'index.html': [
