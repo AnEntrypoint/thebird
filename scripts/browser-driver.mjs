@@ -314,7 +314,7 @@ export async function startBrowser({ chrome, profile }) {
   }
 }
 
-export async function runTerminal({ browser, browserContextId, url, timeoutMs = 120000, interact, blockUrls = [], onProgress, initScript }) {
+export async function runTerminal({ browser, browserContextId, url, timeoutMs = 120000, interact, blockUrls = [], onProgress, initScript, beforeNavigate }) {
   const { send, sessions, blockRequests } = browser;
   const logs = [];
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...(browserContextId ? { browserContextId } : {}) });
@@ -333,6 +333,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Inspector.enable', {}, sessionId).catch(() => {});
     blockRequests(sessionId, blockUrls);
     await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: blockUrls.length > 0, flatten: true }, sessionId);
+    if (beforeNavigate) await beforeNavigate((method, params = {}) => send(method, params, sessionId, timeoutMs));
     await send('Page.navigate', { url }, sessionId);
 
     const evaluate = async (expression, budgetMs = timeoutMs) => {
@@ -352,6 +353,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     if (interact) {
       await interact(driverFor({
         evaluate,
+        cdp: (method, params = {}) => send(method, params, sessionId, timeoutMs),
         press: async (key, { ctrl = false } = {}) => {
           const spec = KEYS[key];
           const base = { key, code: spec.code, windowsVirtualKeyCode: spec.keyCode, nativeVirtualKeyCode: spec.keyCode, modifiers: ctrl ? 2 : 0 };
@@ -381,7 +383,7 @@ export const currentWait = () => (waiting ? `${waiting.expression} (for ${Math.r
 
 export const takeMissedWaits = () => missedWaits.splice(0);
 
-function driverFor({ evaluate, press, type, note, pause, limit }) {
+function driverFor({ evaluate, cdp, press, type, note, pause, limit }) {
   const waitFor = async (expression, wait = limit) => {
     const since = performance.now();
     const deadline = since + wait;
@@ -399,5 +401,5 @@ function driverFor({ evaluate, press, type, note, pause, limit }) {
     missedWaits.push(error.message);
     return false;
   });
-  return { evaluate, waitFor, settle, press, type, note, pause };
+  return { evaluate, cdp, waitFor, settle, press, type, note, pause };
 }
