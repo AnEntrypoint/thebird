@@ -60,11 +60,14 @@ group('owner-prompt', async () => {
         const waitForPrompt = async () => {
           for (let i = 0; i < 60 && !/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()')); i++) await sleep(1000);
         };
+        const trace = async (step) => { const screen = String(await evaluate("globalThis.thebird ? globalThis.thebird.text().slice(-160) : 'no terminal'")); const files = JSON.parse(await evaluate(READ_DIR)); (seen.seedLog ??= []).push({ step, screen, present: Object.keys(files).filter((k) => !k.startsWith('__')) }); };
         const seedOnce = async () => {
           await waitForPrompt();
+          await trace('prompt-ready');
           await type('rm -rf ' + DIR + ' && mkdir -p ' + DIR);
           await press('Enter');
           await sleep(4000);
+          await trace('after-mkdir');
           for (const [name, lines] of Object.entries(FILES)) {
             await type('cat > ' + DIR + '/' + name + " << 'EOF'");
             await press('Enter');
@@ -73,6 +76,7 @@ group('owner-prompt', async () => {
             await press('Enter');
             for (let i = 0; i < 60; i++) { await sleep(1000); if (/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()'))) break; }
             await sleep(1000);
+            await trace('wrote ' + name);
           }
           for (let i = 0; i < 20; i++) {
             seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
@@ -83,7 +87,7 @@ group('owner-prompt', async () => {
         await seedOnce();
         if (!present(seen.seededBeforeTurn)) await seedOnce();
         if (!present(seen.seededBeforeTurn)) {
-          seen.abort = 'the broken dashboard was not seeded: ' + NAMES.join(', ') + ' are not all in ' + DIR + ' before the turn';
+          seen.abort = 'the broken dashboard was not seeded: ' + NAMES.join(', ') + ' are not all in ' + DIR + ' before the turn; seedLog ' + JSON.stringify(seen.seedLog ?? []).slice(0, 4000);
           return;
         }
         await type('fx ask "' + PROMPT + '"');
