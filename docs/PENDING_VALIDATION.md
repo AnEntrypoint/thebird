@@ -7242,7 +7242,7 @@ Waits on the owner (or the machine):
 - Edge engine: compressed 15,176,706 bytes, webc 69,334,681 bytes (group 93, local relay). Warm: shell 238 to 319 ms, ready 1,747 to 1,827 ms, decoded cache hit, no engine network request. Cold on a populated profile: shell 290 to 479 ms before ready, ready 7.2 to 7.5 s. Cold from a truly empty profile on the live network is not measured here.
 - First cd (group 152, local relay): 14 to 21 ms, shell ready 290 to 627 ms, first sandbox pwd 1.3 to 3.6 s.
 - Row job-table, loops and nested (window thebird-txiki-rows): PASS 21, FAIL 0.
-- git grep -i txiki is empty. The mutants named in scripts/reds.json were not re-swept in this window.
+- The grep for the retired runtime name (case-insensitive) is empty. The mutants named in scripts/reds.json were not re-swept in this window.
 - Remaining red rows named in this section: node -v (also red on baseline), shell-tools touch -m (also red on baseline), fx-builtin advertised tools (also red on baseline), fetch and the WISP fetch in edge-engine-load (no non-loopback address on this host).
 
 ## Efficiency and GPU, live dashboard and playwriter (2026-12-06, tree 184ad5f)
