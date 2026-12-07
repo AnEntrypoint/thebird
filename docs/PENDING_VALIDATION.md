@@ -7682,3 +7682,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Measured (window thebird-edge-warm5): shell 21928 ms, sdk import done at 21950, packages at 22318, ready 26853. Slower than the sequential 18523 ms (thebird-edge-warm4).
 - Read: the steps share one bottleneck (the SDK import and package reads contend with the engine read and decode on the page), so overlapping them adds time. Reverted.
 - Next for the warm target: remove work, not reorder it. Candidates: avoid the manifest network fetch on a warm load (cache it with the engine), and find the cause of the 4 MB/s Cache Storage body read.
+
+## Warm start, manifest cached and single-call engine read (window thebird-edge-warm6, 2026-12-07)
+
+- Built (commit 8288ea5): the manifest is read from Cache Storage on a warm load and refreshed in the background; the engine body is read with one arrayBuffer() call.
+- Measured, two warm runs: shell 22748 ms and 30502 ms. Marks: manifest 4.1 s after start in both runs, even with the manifest cached; engine body read 3.8 s in both; packages 8 s to 15 s (host contention, the packages are from the decoded cache). Target 10 s: not met.
+- Read: the cached manifest did not remove the 4 s before the manifest mark, so the cost is in the Cache Storage open or match, not the network. The engine body read is still near 4 MB/s after the single call, so the chunk loop was not the cause. Both cuts are kept because they remove a network round trip on the warm path, but the warm target is unmet and the cause of the 4 s Cache Storage cost is open.
+- Stage 3 streaming cold load and the single-instance fx witness: not started.
