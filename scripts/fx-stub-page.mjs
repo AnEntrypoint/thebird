@@ -19,7 +19,7 @@ const streamResponse = (text, cut) => {
   return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
 };
 window.fetch = async (input, init) => {
-  const url = typeof input === 'string' ? input : input.url;
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   (window.__fetchLog ??= []).push(String(url).slice(0, 140));
   if (!url.startsWith('https://stub.invalid/')) return realFetch(input, init);
   const body = init?.body;
