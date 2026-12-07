@@ -7675,3 +7675,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Tried and reverted: reading the 69 MB decoded engine from Cache Storage (about 8 s, slower than reading and decoding the compressed copy); the decoded engine cache write was removed. Warm times in the other runs (29 s, 40 s) were host contention on the same build.
 - Next cuts, from the breakdown: overlap the manifest fetch with the engine cache open; find why Cache Storage body reads run near 4 MB/s; reduce packages (4.2 s) and sandbox ready (5.2 s).
 - Stage 3 streaming cold load and the single-instance fx witness are not started beyond this.
+
+## Concurrent warm load: measured and reverted (2026-12-07)
+
+- Built: manifest first, then the engine body read, package reads, registry fixtures and SDK import in one Promise.all, sandbox after (commit a83b01b).
+- Measured (window thebird-edge-warm5): shell 21928 ms, sdk import done at 21950, packages at 22318, ready 26853. Slower than the sequential 18523 ms (thebird-edge-warm4).
+- Read: the steps share one bottleneck (the SDK import and package reads contend with the engine read and decode on the page), so overlapping them adds time. Reverted.
+- Next for the warm target: remove work, not reorder it. Candidates: avoid the manifest network fetch on a warm load (cache it with the engine), and find the cause of the 4 MB/s Cache Storage body read.
