@@ -7689,3 +7689,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Measured, two warm runs: shell 22748 ms and 30502 ms. Marks: manifest 4.1 s after start in both runs, even with the manifest cached; engine body read 3.8 s in both; packages 8 s to 15 s (host contention, the packages are from the decoded cache). Target 10 s: not met.
 - Read: the cached manifest did not remove the 4 s before the manifest mark, so the cost is in the Cache Storage open or match, not the network. The engine body read is still near 4 MB/s after the single call, so the chunk loop was not the cause. Both cuts are kept because they remove a network round trip on the warm path, but the warm target is unmet and the cause of the 4 s Cache Storage cost is open.
 - Stage 3 streaming cold load and the single-instance fx witness: not started.
+
+## Warm timeline: the 4 s before the manifest mark (2026-12-07)
+
+- Instrumented (commits 5f079bd, cb07133): timeline marks loadEntered, cacheOpened, manifestMatched, manifestParsed, manifestRead.
+- Finding 1 (window thebird-edge-timeline, Cache Storage manifest): cacheOpened 45 ms after loadEntered, manifestMatched 1 ms later, manifestParsed 7.3 s later. The 7.3 s was the body read of a cached 4 KB response (Response.json()), not the cache open or match.
+- Finding 2 (windows thebird-edge-timeline2 and tl3, manifest in localStorage, commit 623ec4f): manifestRead is instant, but manifestParsed lands 3.9 s to 5.2 s later, with no await between the two marks (readStoredManifest, a length mark, JSON.parse of a 4 KB string). Cache Storage is therefore ruled out; the gap is inside the page's main thread, and a CPU profile of the page during the gap is the next step.
+- Host load at the time: 4.1 on 16 cores; not saturated. Shell times across the session drifted from 18 s to 64-73 s with the code's warm path unchanged in those runs, so the warm numbers are not comparable across runs without a profile.
+- Warm target 10 s: not met (warm tl3: shell 64 s and 73 s). Stage 3 streaming cold load and the single-instance fx witness: not started.
