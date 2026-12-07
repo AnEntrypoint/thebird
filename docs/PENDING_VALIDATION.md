@@ -7730,3 +7730,8 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Streaming cold load: not done. The engine is one whole-instance brotli stream; the sandbox cannot start on a partial engine. What is measured is the cold cost above; overlap of download and decode is not implemented.
 - Single-instance witness (group fx-single-instance, window thebird-fx-single4): PASS 3 of 3. The edge state exposes instanceId and sandboxCreates (web/edge-in-page.js). One sandbox (creates 1) serves the whole run: a fx ask run_code call writes /workspace/si/marker.txt through the edge bridge, and the terminal's node -e prints READ-EDGE-SAME-ONE from the same file; one engine webc (15176706 bytes) is downloaded.
 - Finding: in this fx build the model sees only the run_code tool (the stub records toolsSeen: run_code). bash is not offered to the model; run_code refuses bash (web/fx-edge-bridge.js). So "fx ask runs bash" in the spec's sense is not reachable through the model in this build; the witness proves the single instance through run_code and the terminal instead.
+
+## Queue item 3: deployed settings and startup (window thebird-item3-settings, 2026-12-07)
+
+- Group deployed-settings on the deployed Pages build: PASS 5 of 5. Startup prints zero console warnings, errors or uncaught errors; /__thebird/state answers 200 in all ten polls (no 405); no wasm-bindgen deprecated-parameters warning; a settings-panel save (apiKey, model, gatewayChatUrl) drives a real fx turn with no reload.
+- The cold-load part of item 3 is covered by the Pages cold measurement (thebird-cold-pages-true: 67 s to shell, 255 s to edge ready); no separate cold-load witness was added.
