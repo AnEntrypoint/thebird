@@ -7,6 +7,7 @@ import { settleTakeover } from './takeover.js';
 import { publishWebserver } from './publish-webserver.js';
 import { baseHref } from './thebird-base.js';
 import { connectPage, settlePage } from './npm-request.js';
+import { requestServer, serveMailbox } from './http-mailbox.js';
 
 connectPage((message) => postMessage({ edge: message }));
 
@@ -87,6 +88,16 @@ try {
   };
   self.onmessage = ({ data }) => {
     if (data.init) return;
+    if (data.serve !== undefined) {
+      serveMailbox(data.serve, (request) => ({ status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'bridge ok ' + request.method + ' ' + request.url }));
+      postMessage({ id: data.id, ok: true, result: true });
+      return;
+    }
+    if (data.bridge !== undefined) {
+      requestServer(data.bridge.port, { method: data.bridge.method, path: data.bridge.path, headers: data.bridge.headers }, 15000)
+        .then((response) => postMessage({ id: data.id, ok: true, result: { status: response.status, headers: response.headers, body: response.body } }), (err) => postMessage({ id: data.id, ok: false, error: err.message }));
+      return;
+    }
     if (data.takeoverDone) {
       settleTakeover(data.takeoverDone);
       return;

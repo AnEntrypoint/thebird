@@ -7598,3 +7598,9 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Witness npm-ctrl-c (window thebird-npm-ctrlc4): Ctrl-C ends the npm run with cancelled and the shell returns to a prompt: PASS; no sandbox run is left in flight (0): PASS; the next command runs: PASS.
 - Regression (window thebird-npm-regr): node-npm-edge 6 of 7 (node -v red on baseline), npm-delta-sync 2 of 2.
 - Open: the first two Ctrl-C attempts did nothing. The press came after a five-second pause that the control witness (ctrl-c-line) does not have. With the press right after busy, the witness passes. The cause of the lost key after the pause is not understood; the focus was on xterm-helper-textarea at the press, so it is not focus.
+
+## Item 5 row 2, stage 1: the service-worker-to-shell-worker bridge (2026-12-07)
+
+- Path: a request to sites/<id>/ whose registry entry has a port goes to a window client (web/thebird-sw-routes.js bridge) over a MessageChannel; the page relays it to the shell worker (web/terminal.js, web/shell-client.js bridge); the shell worker answers through the mailbox (web/shell-worker.js, web/http-mailbox.js requestServer) and reads its server's answers.
+- Stage 1 server: an in-worker responder (web/http-mailbox.js serveMailbox, started by globalThis.thebird_serveBridgeStub(port)). Stage 2 replaces it with the background Node server in the edge sandbox; not started.
+- Witness site-bridge (window thebird-site-bridge, built _site, real service worker): the registry POST returns 200; the registry reports {state: 'background', port: 8123}; GET sites/bridge/hello?x=1 returns 200 and the body "bridge ok GET /hello?x=1", which the worker wrote for that request. PASS 3 of 3 (two checks, the second reads the registry).

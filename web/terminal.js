@@ -90,6 +90,16 @@ const fxTools = createPageHostTools({
   localState: () => localThebirdSnapshot({ term, current: observed.current }),
 });
 const plain = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
+navigator.serviceWorker?.addEventListener('message', async (event) => {
+  const [port] = event.ports;
+  if (!event.data?.bridge || !port) return;
+  try {
+    port.postMessage({ ok: true, response: await client.bridge(event.data.bridge) });
+  } catch (error) {
+    port.postMessage({ ok: false, error: error.message });
+  }
+});
+globalThis.thebird_serveBridgeStub = (port) => client.serve(port);
 client.onFeature(async ({ id, payload }) => {
   try {
     const result = plain(await applyFeatureRequest(payload));

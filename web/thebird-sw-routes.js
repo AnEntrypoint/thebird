@@ -49,7 +49,7 @@ const row = (id) => transact('readonly', (store) => store.get(id));
 const save = (entry) => transact('readwrite', (store) => store.put(entry));
 const drop = (id) => transact('readwrite', (store) => store.delete(id));
 
-const describe = ({ id, title, description, registeredAt }) => ({ id, title, description, registeredAt, url: `sites/${id}/`, app: { state: 'static', port: null } });
+const describe = ({ id, title, description, registeredAt, port }) => ({ id, title, description, registeredAt, url: `sites/${id}/`, app: port ? { state: 'background', port } : { state: 'static', port: null } });
 const servers = async () => (await rows()).map(describe);
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { ...NO_STORE, 'content-type': 'application/json; charset=utf-8' } });
@@ -86,7 +86,7 @@ const events = async () => {
 
 const register = async (body) => {
   if (typeof body.id !== 'string' || !ID_PATTERN.test(body.id)) return json({ error: 'invalid webserver id' }, 400);
-  const entry = { id: body.id, title: body.title ?? body.id, description: body.description ?? '', registeredAt: new Date().toISOString(), files: body.files ?? null };
+  const entry = { id: body.id, title: body.title ?? body.id, description: body.description ?? '', registeredAt: new Date().toISOString(), files: body.files ?? null, port: Number.isInteger(body.port) && body.port > 0 ? body.port : null };
   await save(entry);
   broadcast('registered', { id: entry.id });
   return json({ ok: true, entry: describe(entry) });
@@ -102,9 +102,34 @@ const unregister = async (body) => {
 const decode = (data) => Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
 const typeOf = (path) => MIME[path.split('.').pop()] ?? 'application/octet-stream';
 
-const site = async (id, rest) => {
+const BRIDGE_TIMEOUT_MS = 20000;
+
+const bridge = async (port, request, rest) => {
+  const url = new URL(request.url);
+  const [client] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (!client) return json({ error: 'no page is open to serve the background server' }, 503);
+  const channel = new MessageChannel();
+  const answer = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('the background server did not answer within ' + BRIDGE_TIMEOUT_MS / 1000 + ' s')), BRIDGE_TIMEOUT_MS);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timer);
+      if (data.ok) resolve(data.response);
+      else reject(new Error(data.error));
+    };
+  });
+  client.postMessage({ bridge: { port, method: request.method, path: '/' + rest + url.search, headers: Object.fromEntries(request.headers) } }, [channel.port2]);
+  try {
+    const response = await answer;
+    return new Response(response.body ?? '', { status: response.status ?? 200, headers: response.headers ?? {} });
+  } catch (error) {
+    return json({ error: error.message }, 502);
+  }
+};
+
+const site = async (id, rest, request) => {
   const entry = await row(id);
   if (!entry) return json({ error: 'unknown webserver' }, 404);
+  if (entry.port) return bridge(entry.port, request, rest);
   const path = rest === '' || rest.endsWith('/') ? `${rest}index.html` : rest;
   const file = entry.files?.[path];
   if (!file && path === 'favicon.ico') return new Response(new Uint8Array(0), { headers: { 'content-type': 'image/x-icon', ...NO_STORE } });
@@ -190,6 +215,6 @@ export async function serveThebird(request, path, mirrored) {
     if (request.method === 'GET') return json({ version: 1, name: 'thebird', transport: 'json-rpc-post', endpoint: '__thebird/mcp/thebird', tools: toolDescriptions.map(({ name, description }) => ({ name, description })) });
     if (request.method === 'POST') return json(await rpc(body));
   }
-  if (head === 'sites' && rest.length > 0 && request.method === 'GET') return site(rest[0], rest.slice(1).join('/'));
+  if (head === 'sites' && rest.length > 0 && request.method === 'GET') return site(rest[0], rest.slice(1).join('/'), request);
   return json({ error: `not available in the Pages build: ${path}` }, 501);
 }

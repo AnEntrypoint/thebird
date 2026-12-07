@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from './shims/fs.js';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from './shims/fs.js';
 
 export const serverRoot = (port) => `/.thebird/http/${port}`;
 
@@ -18,3 +18,16 @@ export async function requestServer(port, { method = 'GET', path = '/', headers 
   }
   return JSON.parse(readFileSync(out, 'utf8'));
 }
+
+export const serveMailbox = (port, handler) => {
+  const root = serverRoot(port);
+  mkdirSync(`${root}/in`, { recursive: true });
+  mkdirSync(`${root}/out`, { recursive: true });
+  return setInterval(() => {
+    for (const name of readdirSync(`${root}/in`)) {
+      const request = JSON.parse(readFileSync(`${root}/in/${name}`, 'utf8'));
+      writeFileSync(`${root}/out/${request.id}.json`, JSON.stringify(handler(request)));
+      unlinkSync(`${root}/in/${name}`);
+    }
+  }, 20);
+};

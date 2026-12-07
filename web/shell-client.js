@@ -130,6 +130,8 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
     ready,
     run: (command) => request({ run: command, fx: fxConfig() }, true),
     tool: (command) => request({ toolRun: command }),
+    bridge: (payload) => request({ bridge: payload }),
+    serve: (port) => request({ serve: port }),
     publish: (payload) => request({ publish: payload }),
     complete: (prefix, { command = false } = {}) => request({ complete: prefix, command }),
     cwd: () => request({ query: 'cwd' }),
