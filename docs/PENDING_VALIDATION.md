@@ -7582,3 +7582,11 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Duplicate prompt (design note): the TUI's prompt-recall store (memoryPromptHistoryStore in web/fx-tui.js) skips an append only when the new text equals the last entry, so resending the same text right after a failed turn is not stored twice for recall. The transcript and the model history do hold the prompt twice. The witnesses use different texts for the cut and the resend ("[cut:mid-call] build it" then "[cut:none] build it again"), so the duplicate case is not exercised. Open: a witness that resends identical text.
 - npm changed-files sync (queue item 3, part 1): edge-builtin sends only changed files to the sandbox on npm and node runs, as bash does; witness npm-delta-sync: 3 of 3 (first run sends the whole workspace; a second run after one new file sends 1). Commit 4af64be.
 - Driver: Fetch interception now runs only for live https runs and only for the service-worker target. A page-wide pause had hung npm on local pages (the node-npm-edge row hung at its first npm run; the row passes again, 6 of 7, the failing row being node -v, red on baseline).
+
+## Item 5 row 1: resend check against pre-fix and vendored fx wasm (2026-12-07)
+
+- Same flow both times (group 112, fx-continuation: a turn cut mid-call, Ctrl-C, then a resend; the resent request is read from the stub's record):
+  - Vendored fix (fx 886b6da20 build, fx-term.wasm 10bb653c04e9, window thebird-resend-112): resent request includes the first prompt: PASS; includes the cut turn's partial: PASS; the resend is answered after Ctrl-C: PASS.
+  - Pre-fix build (fx-term.wasm 7f2fcda65d84, the vendored pair from before 3657d0a, window thebird-resend-prefix2): includes the first prompt: FAIL; includes the cut turn's partial: FAIL (partial is empty); the resend is answered after Ctrl-C: PASS.
+- So the first-prompt and partial checks separate the two builds, and the fix is what puts them in the resent request. The answered-after-Ctrl-C check passes on both and does not discriminate.
+- The pre-fix pair was swapped in the working tree only inside the gated window, which restored the committed pair itself; git status was clean afterwards.
