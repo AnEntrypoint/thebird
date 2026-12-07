@@ -57,24 +57,31 @@ group('owner-prompt', async () => {
       interact: async ({ type, press, evaluate, settle }) => {
         await settle("document.body.dataset.boot === 'ready'", 480000);
         seen.applied = await evaluate('(() => { globalThis.THEBIRD_SETTINGS.save(' + JSON.stringify({ apiKey: ENV.APIKEY ?? '', model: ENV.MODEL ?? '', gatewayChatUrl: ENV.URL ?? '' }) + '); return Boolean(globalThis.THEBIRD_FX?.apiKey); })()');
-        await type('rm -rf ' + DIR + ' && mkdir -p ' + DIR);
-        await press('Enter');
-        await sleep(4000);
-        for (const [name, lines] of Object.entries(FILES)) {
-          await type('cat > ' + DIR + '/' + name + " << 'EOF'");
+        const waitForPrompt = async () => {
+          for (let i = 0; i < 60 && !/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()')); i++) await sleep(1000);
+        };
+        const seedOnce = async () => {
+          await waitForPrompt();
+          await type('rm -rf ' + DIR + ' && mkdir -p ' + DIR);
           await press('Enter');
-          for (const line of lines) { await type(line); await press('Enter'); await sleep(150); }
-          await type('EOF');
-          await press('Enter');
-          for (let i = 0; i < 60; i++) { await sleep(1000); if (/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()'))) break; }
-          await sleep(1000);
-        }
-        await sleep(4000);
-        for (let i = 0; i < 20; i++) {
-          seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
-          if (present(seen.seededBeforeTurn)) break;
-          await sleep(3000);
-        }
+          await sleep(4000);
+          for (const [name, lines] of Object.entries(FILES)) {
+            await type('cat > ' + DIR + '/' + name + " << 'EOF'");
+            await press('Enter');
+            for (const line of lines) { await type(line); await press('Enter'); await sleep(150); }
+            await type('EOF');
+            await press('Enter');
+            for (let i = 0; i < 60; i++) { await sleep(1000); if (/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()'))) break; }
+            await sleep(1000);
+          }
+          for (let i = 0; i < 20; i++) {
+            seen.seededBeforeTurn = JSON.parse(await evaluate(READ_DIR));
+            if (present(seen.seededBeforeTurn)) return;
+            await sleep(3000);
+          }
+        };
+        await seedOnce();
+        if (!present(seen.seededBeforeTurn)) await seedOnce();
         if (!present(seen.seededBeforeTurn)) {
           seen.abort = 'the broken dashboard was not seeded: ' + NAMES.join(', ') + ' are not all in ' + DIR + ' before the turn';
           return;
