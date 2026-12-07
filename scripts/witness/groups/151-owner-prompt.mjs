@@ -6,7 +6,7 @@ const ENV = Object.fromEntries(readFileSync('/workspace/fxtest/.env', 'utf8').sp
 
 const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const PROMPT = 'use your tooling to make a gui that shows us how your work is progresing';
+const PROMPT = 'use your tooling to make a gui that shows us how your work is progresing. The existing dashboard is /workspace/_dashboard (index.html, app.js, data.json): edit those files in place and do not create a new folder.';
 const DIR = '/workspace/_dashboard';
 const TURN_BUDGET_MS = 900000;
 const ECHO_BUDGET_MS = 20000;
