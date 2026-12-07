@@ -91,6 +91,7 @@ group('owner-prompt', async () => {
         seen.elapsedMs = Date.now() - started;
         seen.screen = await evaluate("globalThis.thebird.text().split('" + PROMPT + "\"').slice(1).join('').slice(-1500)");
         seen.fullTail = await evaluate('globalThis.thebird.text().slice(-3000)');
+        seen.toolCalls = await evaluate("JSON.stringify((window.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^engine\\.tool\\./.test(e.type)).map((e) => e.type + ' ' + String(e.data ?? '')).slice(0, 60))");
         seen.pageState = await evaluate('JSON.stringify({ boot: document.body.dataset.boot ?? null, pageErrors: (window.__pageErrors ?? []).slice(0, 5), statusErrors: (window.__statusErrors ?? []).slice(0, 5) })');
         seen.toolErrors = await evaluate("(globalThis.thebird.text().match(/\\berror\\b|failed|TypeError|ReferenceError/gi) ?? []).length");
       },
@@ -129,5 +130,5 @@ group('owner-prompt', async () => {
   check('the page does not ask for an API key during the owner prompt turn', !asksForKey, JSON.stringify({ screenEnd: screen.slice(-300) }));
   check('no /__thebird/* request answers 4xx or 5xx during the owner prompt turn', statusErrors.length === 0, JSON.stringify({ statusErrors: statusErrors.slice(0, 10) }));
   check('the turn shows no failed tool call text', Number(seen.toolErrors ?? 0) === 0, JSON.stringify({ errorWords: seen.toolErrors, screenEnd: screen.slice(-400) }));
-  check('the seeded broken dashboard is fixed in place (all its files are present, they changed, and every id app.js looks up exists in index.html)', !seen.abort && changedInPlace && missingIds.length === 0, JSON.stringify({ abort: seen.abort ?? null, present: present(after), changedInPlace, missingIds, workspaceChildren: after['__workspace__'], written: Object.keys(after).filter((k) => k.startsWith('__children__/')).map((k) => k + '=' + after[k]).slice(0, 20) }));
+  check('the seeded broken dashboard is fixed in place (all its files are present, they changed, and every id app.js looks up exists in index.html)', !seen.abort && changedInPlace && missingIds.length === 0, JSON.stringify({ abort: seen.abort ?? null, present: present(after), changedInPlace, missingIds, workspaceChildren: after['__workspace__'], toolCalls: seen.toolCalls ?? null, written: Object.keys(after).filter((k) => k.startsWith('__children__/')).map((k) => k + '=' + after[k]).slice(0, 20) }));
 });

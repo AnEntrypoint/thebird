@@ -71,6 +71,7 @@ const ask = async (argv, signal, exec) => {
     wasm: WASM_URL,
     edge: treeSyncedBridge(edgeBridge),
     fetch: journaledFetch,
+    hooks: { onEvent: (event) => { if (/^tool\./.test(String(event?.type))) journal('engine.' + event.type, { data: JSON.stringify(event.data ?? null).slice(0, 700) }); } },
     ...(provider ? customEngine({ ...options, provider }) : gatewayEngine(options)),
     model: options.model ?? DEFAULT_MODEL,
     tools: askTools(exec),
