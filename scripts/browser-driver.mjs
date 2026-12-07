@@ -146,6 +146,12 @@ function renderNodeWritable() {
 
 const MIME_BY_EXTENSION = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.br': 'application/octet-stream' };
 
+let liveRun = false;
+
+export function fetchInterception() {
+  return liveRun && process.env.THEBIRD_DRIVER_FETCH !== '0' && Boolean(proxyFromEnvironment() || process.env.THEBIRD_EDGE_CACHE);
+}
+
 export function localAssetFor(url) {
   const dir = process.env.THEBIRD_EDGE_CACHE;
   if (!dir || !url.includes('/vendor/edge/')) return null;
@@ -234,7 +240,7 @@ export async function startBrowser({ chrome, profile }) {
           send('Runtime.enable', {}, params.sessionId).catch(() => {});
           send('Log.enable', {}, params.sessionId).catch(() => {});
           send('Network.enable', {}, params.sessionId).catch(() => {});
-          if (process.env.THEBIRD_EDGE_CACHE) send('Fetch.enable', { handleAuthRequests: false, patterns: [{ urlPattern: '*' }] }, params.sessionId).catch(() => {});
+          if (fetchInterception() && params.targetInfo.type === 'service_worker') send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*/vendor/edge/*' }] }, params.sessionId).catch(() => {});
           blockRequests(params.sessionId, owner.blockUrls);
           if (owner.blockUrls.length) send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, params.sessionId).catch(() => {});
         }
@@ -319,7 +325,8 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId).catch(() => {});
     await send('Page.bringToFront', {}, sessionId).catch(() => {});
     await send('Network.enable', {}, sessionId);
-    if (proxyFromEnvironment() || process.env.THEBIRD_EDGE_CACHE) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, sessionId);
+    liveRun = /^https:\/\//.test(url);
+    if (fetchInterception()) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*/vendor/edge/*' }] }, sessionId);
     if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
     await send('Runtime.enable', {}, sessionId);
     await send('Log.enable', {}, sessionId);
@@ -362,6 +369,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     return { logs, ...(await evaluate("({ engine: document.body.dataset.engine, out: globalThis.thebird.text() })", timeoutMs)) };
   } finally {
     sessions.delete(sessionId);
+    liveRun = false;
     await send('Target.closeTarget', { targetId }).catch(() => {});
   }
 }

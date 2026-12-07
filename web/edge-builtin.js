@@ -18,10 +18,14 @@ const disk = {
   },
 };
 
+const syncedRun = new Map();
+
 export const runOnEdge = async (name, argv, cwd) => {
+  const known = syncedRun.get(cwd) ?? null;
   const files = walkTree(disk, cwd);
-  const reply = await requestPage({ name, argv, cwd, files });
-  reconcile(disk, cwd, files, reply);
+  const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
+  const reply = await requestPage({ name, argv, cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known });
+  syncedRun.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   const stdout = reply.stdout.trimEnd();
   if (reply.exitCode !== 0) {
     const text = reply.stderr.trimEnd() || `${name} exited ${reply.exitCode} with no output`;
