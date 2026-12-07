@@ -7714,3 +7714,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Local relay, no proxy (window thebird-local-measure2): shellMs 383, edge ready at 6531 ms (manifest 238, engine read 502, decoded 1266, packages 2030, sdk 2078, sandbox ready 6531).
 - Witness warm-start-local (window thebird-warm-local): PASS 3 of 3 (3 rows: shell 321 ms within 10 s; edge ready 6540 ms within 10 s). The Pages numbers (18 s to 70 s) measure the sandbox's egress path and are recorded as the environment figure, not the product warm time.
 - Stage 3 streaming cold load and the single-instance fx witness: not started.
+
+## Streaming cold load: what the local relay can and cannot show (2026-12-07)
+
+- Fresh profile on the local relay (window thebird-cold-local): shellMs 389, edge ready at 6463 ms. This is not a cold download: loopback has no bandwidth cost, so cold equals warm here.
+- The cold cost is the engine's download over the sandbox's proxy (about 15 MB at about 80 KB/s, 184 s on Pages in the spec). Only a throttled run can show it.
+- Feasibility of the spec's wording ("sandbox lines run before the full engine arrives"): the engine is one brotli stream and the sandbox instantiates the whole webc, and web/brotli decode is one-shot. Commands cannot start on a partial engine. What is achievable: overlap the download with decode, and show progress while the sandbox waits. The shell prompt already appears before the engine (shellMs 389 locally, independent of edge ready).
+- Not done: a throttled cold witness (needs a driver network-throttle hook), the overlap change, and the single-instance fx witness.
