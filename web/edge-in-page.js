@@ -56,10 +56,14 @@ const publish = (state) => {
 const load = async () => {
   publish('loading');
   mark('start');
+  mark('loadEntered');
   const manifestUrl = new URL('manifest.json', BASE);
   const manifestCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+  mark('cacheOpened');
   const storedManifest = manifestCache ? await manifestCache.match(manifestUrl.href) : undefined;
+  mark('manifestMatched');
   const manifest = storedManifest ? await storedManifest.json() : await fetchManifest(manifestUrl, manifestCache);
+  mark('manifestParsed');
   if (storedManifest) fetchManifest(manifestUrl, manifestCache).catch(() => {});
   mark('manifest');
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
