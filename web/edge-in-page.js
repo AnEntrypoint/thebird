@@ -23,17 +23,15 @@ const withDeadline = (promise, ms, message) => Promise.race([promise, new Promis
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
 const readAll = async (response, expected) => {
-  const reader = response.body.getReader();
-  const whole = new Uint8Array(expected);
-  let length = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    whole.set(value, length);
-    length += value.length;
-  }
-  if (length !== expected) throw new Error(`edge engine arrived as ${length} bytes, expected ${expected}`);
+  const whole = new Uint8Array(await response.arrayBuffer());
+  if (whole.length !== expected) throw new Error(`edge engine arrived as ${whole.length} bytes, expected ${expected}`);
   return whole;
+};
+
+const fetchManifest = async (url, cache) => {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (cache && response.ok) await cache.put(url.href, response.clone());
+  return response.json();
 };
 
 const wispUrl = () => endpoint('wisp').replace(/^http/, 'ws');
@@ -58,7 +56,11 @@ const publish = (state) => {
 const load = async () => {
   publish('loading');
   mark('start');
-  const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
+  const manifestUrl = new URL('manifest.json', BASE);
+  const manifestCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+  const storedManifest = manifestCache ? await manifestCache.match(manifestUrl.href) : undefined;
+  const manifest = storedManifest ? await storedManifest.json() : await fetchManifest(manifestUrl, manifestCache);
+  if (storedManifest) fetchManifest(manifestUrl, manifestCache).catch(() => {});
   mark('manifest');
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
