@@ -91,7 +91,7 @@ group('owner-prompt', async () => {
         seen.elapsedMs = Date.now() - started;
         seen.screen = await evaluate("globalThis.thebird.text().split('" + PROMPT + "\"').slice(1).join('').slice(-1500)");
         seen.fullTail = await evaluate('globalThis.thebird.text().slice(-3000)');
-        seen.toolCalls = await evaluate("JSON.stringify((window.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^engine\\.tool\\./.test(e.type)).map((e) => e.type + ' ' + String(e.data ?? '')).slice(0, 60))");
+        seen.toolCalls = await evaluate("JSON.stringify((window.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(engine\\.tool\\.|provider\\.names)/.test(e.type)).map((e) => e.type + ' ' + String(e.data ?? '')).slice(0, 60))");
         seen.pageState = await evaluate('JSON.stringify({ boot: document.body.dataset.boot ?? null, pageErrors: (window.__pageErrors ?? []).slice(0, 5), statusErrors: (window.__statusErrors ?? []).slice(0, 5) })');
         seen.toolErrors = await evaluate("(globalThis.thebird.text().match(/\\berror\\b|failed|TypeError|ReferenceError/gi) ?? []).length");
       },
