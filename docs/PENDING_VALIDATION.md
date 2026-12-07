@@ -7666,3 +7666,12 @@ Ticket label thebird-owner-rate; each run is a separate fresh profile and result
 - Spec: /data/workspace/hyperagent/specs/edge-js.md items 1, 2 and 5 (warm under 10 s, stream the cold load, record sizes and times).
 - Warm live run on the existing profile (window thebird-edge-warm, cold-measure on the Pages build): edge ready, shellMs 18083. Target under 10 s: not met. The spec's last warm figure was 17.7 s on 2026-12-02, so this is the same range.
 - Not started yet: the streaming cold load and the single-instance fx witness. Stage 3 is open.
+
+## Edge warm start breakdown, Pages, 2026-12-07 (stage 3 in progress)
+
+Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms from page start:
+- start 6550; manifest 10494 (manifest fetch 3.9 s); engine cache match ~0 s; engine body read 14381 (3.9 s to read 15.2 MB compressed from Cache Storage); decode 15187 (0.8 s); verify 15305; packages 19492 (4.2 s from decoded cache); registry 19512; sdk 19565; ready 24748 (sandbox 5.2 s). Shell at 18523 ms total.
+- Target under 10 s: not met (18.5 s).
+- Tried and reverted: reading the 69 MB decoded engine from Cache Storage (about 8 s, slower than reading and decoding the compressed copy); the decoded engine cache write was removed. Warm times in the other runs (29 s, 40 s) were host contention on the same build.
+- Next cuts, from the breakdown: overlap the manifest fetch with the engine cache open; find why Cache Storage body reads run near 4 MB/s; reduce packages (4.2 s) and sandbox ready (5.2 s).
+- Stage 3 streaming cold load and the single-instance fx witness are not started beyond this.
