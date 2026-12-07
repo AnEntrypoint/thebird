@@ -7590,3 +7590,11 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
   - Pre-fix build (fx-term.wasm 7f2fcda65d84, the vendored pair from before 3657d0a, window thebird-resend-prefix2): includes the first prompt: FAIL; includes the cut turn's partial: FAIL (partial is empty); the resend is answered after Ctrl-C: PASS.
 - So the first-prompt and partial checks separate the two builds, and the fix is what puts them in the resent request. The answered-after-Ctrl-C check passes on both and does not discriminate.
 - The pre-fix pair was swapped in the working tree only inside the gated window, which restored the committed pair itself; git status was clean afterwards.
+
+## npm Ctrl-C (queue: thebird-productive item 3, part 2) (2026-12-07)
+
+- Before: Ctrl-C on a running npm run replaced the shell worker after 1.5 s, but the sandbox npm process kept running in the page and held the sandbox queue. The npm builtin ignored the abort signal.
+- Now: the abort reaches the page, which kills the sandbox process (SDK kill()) through an in-flight table keyed by request id (web/npm-edge.js cancelEdgeRun, web/npm-request.js sends a cancel for the aborted request, web/shell-client.js handles it, web/edge-builtin.js throws exit 130 "cancelled"). The npm, npx and node builtins pass the signal.
+- Witness npm-ctrl-c (window thebird-npm-ctrlc4): Ctrl-C ends the npm run with cancelled and the shell returns to a prompt: PASS; no sandbox run is left in flight (0): PASS; the next command runs: PASS.
+- Regression (window thebird-npm-regr): node-npm-edge 6 of 7 (node -v red on baseline), npm-delta-sync 2 of 2.
+- Open: the first two Ctrl-C attempts did nothing. The press came after a five-second pause that the control witness (ctrl-c-line) does not have. With the press right after busy, the witness passes. The cause of the lost key after the pause is not understood; the focus was on xterm-helper-textarea at the press, so it is not focus.

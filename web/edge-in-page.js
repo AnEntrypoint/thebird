@@ -147,9 +147,10 @@ const load = async () => {
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
-  status.runWithHttp = async (args, options = {}) => {
+  status.runWithHttp = async (args, { onSpawn, ...options } = {}) => {
     await status.fs.writeText(SHIM_PATH, SHIM_SOURCE);
     const proc = await sandbox.command('node', ['--require', SHIM_PATH, ...args], options).spawn({ stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+    onSpawn?.(proc);
     const stats = { requests: 0, bytes: 0, bridgeMs: 0, inFlight: 0, maxInFlight: 0 };
     const serve = async () => {
       let stdout = '';

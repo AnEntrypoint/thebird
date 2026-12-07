@@ -20,11 +20,17 @@ const disk = {
 
 const syncedRun = new Map();
 
-export const runOnEdge = async (name, argv, cwd) => {
+export const runOnEdge = async (name, argv, cwd, signal) => {
   const known = syncedRun.get(cwd) ?? null;
   const files = walkTree(disk, cwd);
   const changed = known === null ? files : Object.fromEntries(Object.entries(files).filter(([rel, data]) => known[rel] !== data));
-  const reply = await requestPage({ name, argv, cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known });
+  let reply;
+  try {
+    reply = await requestPage({ name, argv, cwd, files: changed, deleted: Object.keys(known ?? {}).filter((rel) => !(rel in files)), known }, { signal });
+  } catch (error) {
+    if (error.cancelled) throw Object.assign(new Error('cancelled'), { exitCode: 130, stdout: 'cancelled\n' });
+    throw error;
+  }
   syncedRun.set(cwd, reconcile(disk, cwd, known ?? files, reply));
   const stdout = reply.stdout.trimEnd();
   if (reply.exitCode !== 0) {
@@ -34,11 +40,11 @@ export const runOnEdge = async (name, argv, cwd) => {
   return stdout;
 };
 
-export const npmBuiltin = (argv, cwd) => runOnEdge('npm', argv, cwd);
+export const npmBuiltin = (argv, cwd, { signal } = {}) => runOnEdge('npm', argv, cwd, signal);
 
-export const npxBuiltin = (argv, cwd) => runOnEdge('npx', argv, cwd);
+export const npxBuiltin = (argv, cwd, { signal } = {}) => runOnEdge('npx', argv, cwd, signal);
 
-export const nodeBuiltin = (argv, cwd) => runOnEdge('node', argv, cwd);
+export const nodeBuiltin = (argv, cwd, { signal } = {}) => runOnEdge('node', argv, cwd, signal);
 
 export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 

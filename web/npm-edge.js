@@ -140,7 +140,17 @@ const exclusive = (work) => {
   return run;
 };
 
-export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, deleted, readBack = true }) => {
+const inflight = new Map();
+globalThis.THEBIRD_EDGE_INFLIGHT = inflight;
+
+export const cancelEdgeRun = (id) => {
+  const proc = inflight.get(id);
+  if (!proc) return;
+  inflight.delete(id);
+  proc.kill().catch(() => {});
+};
+
+export const runNpmOnEdge = async ({ id, name, argv, cwd, files, keep, known, deleted, readBack = true }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
   await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
@@ -156,7 +166,8 @@ export const runNpmOnEdge = async ({ name, argv, cwd, files, keep, known, delete
   });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
-  const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV });
+  const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV, onSpawn: (proc) => { if (id !== undefined) inflight.set(id, proc); } });
+  inflight.delete(id);
   if (!readBack) return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: {} };
   const out = await exclusive(async () => {
     const read = await status.run([READ_SCRIPT], { env: ENV });
