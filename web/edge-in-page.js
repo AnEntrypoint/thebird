@@ -61,17 +61,22 @@ const load = async () => {
   const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
-  const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
-  const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
-  const response = cachedEngine ?? await fetch(engineUrl);
-  if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
-  if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
-  status.cached = Boolean(cachedEngine);
-  status.requests += 1;
   const decodedCache = await openDecodedCache();
   const engineKey = `decoded:${manifest.webc.sha256}`;
   const warmEngine = await readDecoded(decodedCache, engineKey, manifest.webc.sha256);
-  const compressed = warmEngine ? null : await readAll(response, manifest.engine.bytes);
+  let compressed = null;
+  let cachedEngine = false;
+  if (!warmEngine) {
+    const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+    const stored = engineCache ? await engineCache.match(engineUrl.href) : undefined;
+    const response = stored ?? await fetch(engineUrl);
+    if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
+    if (engineCache && !stored) await engineCache.put(engineUrl.href, response.clone());
+    cachedEngine = Boolean(stored);
+    compressed = await readAll(response, manifest.engine.bytes);
+  }
+  status.cached = cachedEngine || Boolean(warmEngine);
+  status.requests += 1;
   status.bytes.compressed = manifest.engine.bytes;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
