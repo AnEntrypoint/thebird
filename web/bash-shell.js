@@ -152,7 +152,18 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
   };
 
   return {
-    async run(command, { onOutput } = {}) {
+    async run(command, options = {}) {
+      const lines = command.endsWith('\n') ? command.slice(0, -1).split('\n') : command.split('\n');
+      if (lines.length === 1) return this.runOne(command, options);
+      let output = '';
+      let last = { ok: true, exitCode: 0, signal: null, output: '' };
+      for (const line of lines) {
+        last = await this.runOne(line, options);
+        output += last.output ?? '';
+      }
+      return { ...last, output };
+    },
+    async runOne(command, { onOutput } = {}) {
       const step = heredocs.feed(command);
       if (step.status === 'open') return { ok: true, exitCode: 0, signal: null, output: '' };
       let text = command;

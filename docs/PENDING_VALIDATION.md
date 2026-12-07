@@ -7612,3 +7612,11 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Witness site-background (window thebird-site-background, built site, real service worker, real edge sandbox): a server.js that calls http.createServer(...).listen(8123) listens; GET sites/bridge/hello?x=1 returns 200 and "background GET /hello?x=1". PASS 2 of 2 (the second check is the startup and registration check). Wall 94 s with the warm edge.
 - Stage 1 rerun after the relay change (window thebird-site-bridge2): PASS 3 of 3.
 - Not yet: the server is started by a page call (thebird_startBackground), not by registration; the server's files are passed by the caller, not read from the registry entry; the process is not restarted when it exits.
+
+## Item 5 row 4 (make a page and show it to me) and the multi-line shell command (2026-12-07)
+
+- Found: fx's bash tool sends a multi-line command at once. The shell took the whole text as one line, so a heredoc header in its first line opened a collector that swallowed the rest, and nothing was written. Four corpus plans failed on that path (static-site, showcase, progress-gui, script; the 'written', 'Showcase page' and 'Work progress' steps had no output).
+- Fix: web/bash-shell.js run() splits a multi-line command into lines and runs each through the same per-line path the terminal uses (runOne), so heredoc bodies and multi-line quotes behave as they do when typed.
+- Witness: corpus group fx-corpus (window thebird-corpus2, with heredoc-forms and heredoc-and): 12 of 12 pass: all four plans show their expected output and answer, and the showcase and progress-gui pages are served at sites/showcase/ and shown in the web-servers panel. The one-line heredoc shape (heredoc-and) passes.
+- Shell regression (window thebird-shell-reg2): cd-path, tab-complete, queue, editing, job-table: 23 of 23 pass.
+- Row 4 on Pages: not yet. The deployed corpus (group fx-corpus-deployed) runs after the push deploys.

@@ -161,6 +161,7 @@ import './witness/groups/154-npm-delta-sync.mjs';
 import './witness/groups/155-npm-ctrl-c.mjs';
 import './witness/groups/156-site-bridge.mjs';
 import './witness/groups/157-site-background.mjs';
+import './witness/groups/158-heredoc-and.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
