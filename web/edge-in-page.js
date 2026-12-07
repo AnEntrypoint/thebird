@@ -59,10 +59,12 @@ const load = async () => {
   publish('loading');
   mark('start');
   const manifest = await (await fetch(new URL('manifest.json', BASE), { cache: 'no-cache' })).json();
+  mark('manifest');
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
   const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
   const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
+  mark('engineCached');
   const response = cachedEngine ?? await fetch(engineUrl);
   if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
   if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
@@ -70,6 +72,7 @@ const load = async () => {
   status.requests += 1;
   const decodedCache = await openDecodedCache();
   const compressed = await readAll(response, manifest.engine.bytes);
+  mark('engineRead');
   status.bytes.compressed = manifest.engine.bytes;
   status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
   mark('fetched');
