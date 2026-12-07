@@ -34,7 +34,9 @@ const bound = (flag, fallback) => {
   const hit = flags.find((flagText) => flagText.startsWith(flag + '='));
   return hit === undefined ? fallback : Number(hit.slice(flag.length + 1));
 };
-const selectedMutants = mutants.slice(bound('--from', 0), bound('--to', mutants.length));
+const idsFlag = flags.find((flagText) => flagText.startsWith('--ids='));
+const idSet = idsFlag ? new Set(JSON.parse(readFileSync(idsFlag.slice('--ids='.length), 'utf8'))) : null;
+const selectedMutants = idSet ? mutants.map((mutant, index) => ({ ...mutant, id: index })).filter((mutant) => idSet.has(mutant.id)) : mutants.slice(bound('--from', 0), bound('--to', mutants.length)).map((mutant, index) => ({ ...mutant, id: bound('--from', 0) + index }));
 if (flags.includes('--count')) {
   console.log('mutants', mutants.length);
   process.exit(0);
