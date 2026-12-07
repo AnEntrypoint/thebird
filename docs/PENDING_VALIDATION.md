@@ -7764,3 +7764,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Witness-side race fixed (commit 6993515): the pre-turn seed read now waits up to 60 s for the workspace writes to flush. The earlier 'not seeded' failures were this race (f1 wrote nothing at the read; f2 had the files on disk).
 - Owner-prompt samples after the fix (windows thebird-fix-inplace2, four samples): all four turns return to a prompt with a real model reply (138 s, 238 s and two others); no InvalidToolName stall in them. The in-place check fails 4 of 4: runs created progress_dashboard, work-progress-gui, progress-tracker, and one left _dashboard unchanged with no new folder. The in-place rule (web/fx-capabilities.js line 20) is ignored in these runs.
 - Open: the in-place check is a model-behaviour result under the current prompt, not the InvalidToolName path. Making it deterministic needs a harness guard (refuse creating a second project folder when a matching one exists) or a prompt change; that is a decision, not made here.
+
+## In-place check with the prompt naming /workspace/_dashboard (tree 576caa2, window thebird-inplace-4y, 2026-12-07)
+
+- Check change (commit aac88da): the owner prompt check names /workspace/_dashboard (index.html, app.js, data.json) and says to edit those files in place. Product prompt unchanged.
+- Seed change (commit 576caa2): the seed waits for the shell prompt and retries once.
+- Four samples on 576caa2: S2 PASS (every check). S1 FAIL on the page load ("no terminal", the terminal never appeared; infrastructure, before seeding). S3 FAIL with the turn not returning within 900 s (model stuck; in-place result not reached). S4 FAIL: the seed was not written after two attempts (the files never reached /workspace/_dashboard).
+- Earlier, on aac88da, three of four samples passed the in-place check (r1, r2, r3); r4 failed seeding after a 60 s wait. So the seed failure occurs on both trees and is not fixed by the retry.
+- Result: 4 of 4 not reached. Open. Next: find why a seeded heredoc does not reach the workspace in some runs (the typed lines or the collector state), and the page-load 'no terminal' in S1.
