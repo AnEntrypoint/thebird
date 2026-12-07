@@ -6,10 +6,11 @@ import { endpoint } from './thebird-base.js';
 import { openDecodedCache, readDecoded, writeDecoded, digestHex } from './edge-cache.js';
 
 const BASE = new URL('./vendor/edge/', import.meta.url);
+const nativeFetch = globalThis.fetch.bind(globalThis);
 const BASH_WEBC_SHA256 = '059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1';
 
 const loadRegistryFixturesCached = async (cache) => {
-  const manifestText = await (await fetch(new URL('./edge-registry/manifest.json', import.meta.url), { cache: 'no-cache' })).text();
+  const manifestText = await (await nativeFetch(new URL('./edge-registry/manifest.json', import.meta.url), { cache: 'no-cache' })).text();
   const key = `fixtures:${await digestHex(new TextEncoder().encode(manifestText))}`;
   const warm = await readDecoded(cache, key, await digestHex(new TextEncoder().encode(manifestText)));
   if (warm) return JSON.parse(new TextDecoder().decode(warm));
@@ -39,7 +40,7 @@ const readStoredManifest = () => {
 };
 
 const fetchManifest = async (url) => {
-  const response = await fetch(url, { cache: 'no-cache' });
+  const response = await nativeFetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`edge manifest answered ${response.status}`);
   const text = await response.text();
   try {
@@ -84,7 +85,7 @@ const load = async () => {
   const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
   const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
   mark('engineCached');
-  const response = cachedEngine ?? await fetch(engineUrl);
+  const response = cachedEngine ?? await nativeFetch(engineUrl);
   if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
   if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
   status.cached = Boolean(cachedEngine);
@@ -117,7 +118,7 @@ const load = async () => {
     }
     const url = new URL(entry.file, BASE);
     const cachedPackage = engineCache ? await engineCache.match(url.href) : undefined;
-    const packageResponse = cachedPackage ?? await fetch(url);
+    const packageResponse = cachedPackage ?? await nativeFetch(url);
     if (!packageResponse.ok) throw new Error(`edge package ${entry.file} answered ${packageResponse.status}`);
     if (engineCache && !cachedPackage) await engineCache.put(url.href, packageResponse.clone());
     await ensureBrotli();
