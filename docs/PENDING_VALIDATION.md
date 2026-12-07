@@ -7660,3 +7660,9 @@ Ticket label thebird-owner-rate; each run is a separate fresh profile and result
 - Turn completes with a real reply in all five; no 4xx/5xx; no failed tool text in all five.
 - In-place fix in this batch: 2 of 5. Earlier single runs this session: thebird-owner-live7 PASS; thebird-owner-live5, -live6 and the 240 s run FAIL. Overall: 3 of 8 fresh-profile runs pass the in-place check.
 - Read: the dashboard check is the flaky part; the rest of the owner prompt is stable. The in-place rule is already in web/fx-capabilities.js line 20.
+
+## Edge warm start, stage 3 baseline (2026-12-07)
+
+- Spec: /data/workspace/hyperagent/specs/edge-js.md items 1, 2 and 5 (warm under 10 s, stream the cold load, record sizes and times).
+- Warm live run on the existing profile (window thebird-edge-warm, cold-measure on the Pages build): edge ready, shellMs 18083. Target under 10 s: not met. The spec's last warm figure was 17.7 s on 2026-12-02, so this is the same range.
+- Not started yet: the streaming cold load and the single-instance fx witness. Stage 3 is open.
