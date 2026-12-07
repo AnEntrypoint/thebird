@@ -1,4 +1,5 @@
 import { createFxEngine, supportsJspi } from './vendor/fx/engine.js';
+import { cleanedResponse } from './fx-tool-names.js';
 import { wasmRuntimeFactory } from './vendor/fx/wasm-runtime.js';
 import { requestTakeover } from './takeover.js';
 import { edgeBridge } from './edge-in-page.js';
@@ -65,7 +66,7 @@ const ask = async (argv, signal, exec) => {
     journal('model.request', { method: init?.method ?? 'GET' });
     const response = await transport.fetch(input, init);
     journal('model.response', { status: response.status });
-    if (response.body && /completions|responses/.test(String(input?.url ?? input))) response.clone().text().then((text) => journal('provider.names', { names: JSON.stringify([...text.matchAll(/\"name\":\"([^\"]*)\"/g)].map((m) => m[1])).slice(0, 400) })).catch(() => {});
+    if (response.body && /completions|responses/.test(String(input?.url ?? input))) return cleanedResponse(response, (from, to) => journal('provider.tool_name', { from: from.slice(0, 120), to }));
     return response;
   };
   const engine = await createFxEngine({
