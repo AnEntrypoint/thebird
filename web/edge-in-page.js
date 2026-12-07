@@ -74,6 +74,7 @@ const load = async () => {
   const manifestUrl = new URL('manifest.json', BASE);
   const storedText = readStoredManifest();
   mark('manifestRead');
+  status.bytes.manifestText = storedText ? storedText.length : 0;
   const manifest = storedText ? JSON.parse(storedText) : await fetchManifest(manifestUrl);
   mark('manifestParsed');
   if (storedText) fetchManifest(manifestUrl).catch(() => {});
