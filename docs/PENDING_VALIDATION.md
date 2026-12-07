@@ -7627,3 +7627,8 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - The groups fx-fix-dashboard (146), deployed-settings (150) and owner-prompt (151) use the plain live URL. The edge=1 query did nothing (no code reads it), so it was removed.
 - Owner prompt live on Pages (window thebird-owner-live5): the test key applies (PASS); the page does not ask for a key (PASS); no /__thebird/* 4xx or 5xx (PASS); the turn shows no failed tool call text (PASS). FAIL: the turn did not return to a prompt within 240 s (the page stayed busy), and the seeded broken dashboard still has the task-list lookup (missingIds: task-list), so the fix is not in place.
 - Row 5 is open: the next step is to find which tool step holds the turn busy (the screen shows the model writing app.js), then raise the turn budget only if that step is shown to be progressing.
+
+## Live /__thebird routes on Pages (2026-12-07)
+
+- Witness group live-routes (window thebird-live-routes, 4 of 4 pass): the live page is controlled by its service worker; registry, state (POST), events (text/event-stream), mcp list and progress (POST) each answer 2xx with JSON or event-stream; no route error appears in the console during startup. The owner's paste (state 405, events 404, registry 404 HTML) is not reproduced on the current build.
+- Remaining GPU warnings ("invalid mailbox name", "texture is not a shared image") are not witnessed as blocking; no witness asserts them.
