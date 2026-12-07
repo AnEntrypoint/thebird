@@ -60,7 +60,7 @@ group('owner-prompt', async () => {
         const waitForPrompt = async () => {
           for (let i = 0; i < 60 && !/thebird \/workspace> *$/.test(await evaluate('globalThis.thebird.text()')); i++) await sleep(1000);
         };
-        const trace = async (step) => { const screen = String(await evaluate("globalThis.thebird ? globalThis.thebird.text().slice(-160) : 'no terminal'")); const files = JSON.parse(await evaluate(READ_DIR)); (seen.seedLog ??= []).push({ step, screen, present: Object.keys(files).filter((k) => !k.startsWith('__')) }); };
+        const trace = async (step) => { const screen = String(await evaluate("globalThis.thebird ? globalThis.thebird.text().slice(-160) : 'no terminal'")); const files = JSON.parse(await evaluate(READ_DIR)); (seen.seedLog ??= []).push({ step, screen, present: Object.keys(files).filter((k) => !k.startsWith('__')), error: files.importError ?? null }); };
         const seedOnce = async () => {
           await waitForPrompt();
           await trace('prompt-ready');
