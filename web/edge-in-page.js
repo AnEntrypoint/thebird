@@ -63,63 +63,56 @@ const load = async () => {
   status.manifest = { engine: manifest.engine, package: manifest.package, sharedPin: manifest.sharedPin };
   const engineUrl = new URL(manifest.engine.file, BASE);
   const engineCache = globalThis.caches ? await caches.open('thebird-edge-engine') : null;
+  const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
+  mark('engineCached');
+  const response = cachedEngine ?? await fetch(engineUrl);
+  if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
+  if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
+  status.cached = Boolean(cachedEngine);
+  status.requests += 1;
   const decodedCache = await openDecodedCache();
-  let brotliInit = null;
-  const ensureBrotli = () => {
-    brotliInit ??= init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
-    return brotliInit;
+  const compressed = await readAll(response, manifest.engine.bytes);
+  mark('engineRead');
+  status.bytes.compressed = manifest.engine.bytes;
+  status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
+  mark('fetched');
+  let brotliReady = false;
+  const ensureBrotli = async () => {
+    if (brotliReady) return;
+    await init({ module_or_path: new URL('./vendor/brotli/brotli_dec_wasm_bg.wasm', import.meta.url) });
+    brotliReady = true;
   };
-  const loadEngine = async () => {
-    const cachedEngine = engineCache ? await engineCache.match(engineUrl.href) : undefined;
-    mark('engineCached');
-    const response = cachedEngine ?? await fetch(engineUrl);
-    if (!response.ok) throw new Error(`edge engine answered ${response.status}`);
-    if (engineCache && !cachedEngine) await engineCache.put(engineUrl.href, response.clone());
-    status.cached = Boolean(cachedEngine);
-    status.requests += 1;
-    const compressed = await readAll(response, manifest.engine.bytes);
-    mark('engineRead');
-    status.bytes.compressed = manifest.engine.bytes;
-    status.bytes.transfer = performance.getEntriesByName(engineUrl.href)[0]?.transferSize ?? null;
-    await ensureBrotli();
-    const webc = decompress(compressed);
-    status.bytes.webc = webc.length;
-    mark('decoded');
-    if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
-    mark('verified');
-    return webc;
-  };
-  const loadPackages = async () => {
-    const found = [];
-    for (const entry of manifest.packages ?? []) {
-      const packageKey = `decoded:${entry.webcSha256}`;
-      const warmPackage = await readDecoded(decodedCache, packageKey, entry.webcSha256);
-      if (warmPackage) {
-        found.push(warmPackage);
-        continue;
-      }
-      const url = new URL(entry.file, BASE);
-      const cachedPackage = engineCache ? await engineCache.match(url.href) : undefined;
-      const packageResponse = cachedPackage ?? await fetch(url);
-      if (!packageResponse.ok) throw new Error(`edge package ${entry.file} answered ${packageResponse.status}`);
-      if (engineCache && !cachedPackage) await engineCache.put(url.href, packageResponse.clone());
-      await ensureBrotli();
-      const webcPackage = decompress(await readAll(packageResponse, entry.bytes));
-      if (webcPackage.length !== entry.webcBytes || hex(await crypto.subtle.digest('SHA-256', webcPackage)) !== entry.webcSha256) throw new Error(`edge package ${entry.file} does not match its pinned digest`);
-      await writeDecoded(decodedCache, packageKey, webcPackage);
-      found.push(webcPackage);
+  await ensureBrotli();
+  const webc = decompress(compressed);
+  status.bytes.webc = webc.length;
+  mark('decoded');
+  if (hex(await crypto.subtle.digest('SHA-256', webc)) !== manifest.webc.sha256) throw new Error('edge engine does not match its pinned digest');
+  mark('verified');
+  const dependencies = [];
+  for (const entry of manifest.packages ?? []) {
+    const packageKey = `decoded:${entry.webcSha256}`;
+    const warmPackage = await readDecoded(decodedCache, packageKey, entry.webcSha256);
+    if (warmPackage) {
+      dependencies.push(warmPackage);
+      continue;
     }
-    mark('packages');
-    return found;
-  };
-  const loadSdk = async () => {
-    const module = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
-    mark('sdk');
-    return module;
-  };
-  const [webc, dependencies, fixtureSet, sdk] = await Promise.all([loadEngine(), loadPackages(), loadRegistryFixturesCached(decodedCache), loadSdk()]);
+    const url = new URL(entry.file, BASE);
+    const cachedPackage = engineCache ? await engineCache.match(url.href) : undefined;
+    const packageResponse = cachedPackage ?? await fetch(url);
+    if (!packageResponse.ok) throw new Error(`edge package ${entry.file} answered ${packageResponse.status}`);
+    if (engineCache && !cachedPackage) await engineCache.put(url.href, packageResponse.clone());
+    await ensureBrotli();
+    const webcPackage = decompress(await readAll(packageResponse, entry.bytes));
+    if (webcPackage.length !== entry.webcBytes || hex(await crypto.subtle.digest('SHA-256', webcPackage)) !== entry.webcSha256) throw new Error(`edge package ${entry.file} does not match its pinned digest`);
+    await writeDecoded(decodedCache, packageKey, webcPackage);
+    dependencies.push(webcPackage);
+  }
+  mark('packages');
+  const fixtureSet = await loadRegistryFixturesCached(decodedCache);
   answerRegistryFromFixtures(fixtureSet, Object.fromEntries((manifest.packages ?? []).map((entry, index) => [entry.webcSha256, dependencies[index]])));
   mark('registry');
+  const sdk = await import(new URL(`${manifest.sdk.dir}/dist/index.js`, BASE).href);
+  mark('sdk');
   const wasmer = new sdk.Wasmer();
   const pageNetwork = typeof globalThis.window === 'undefined' ? { mode: 'disabled' } : { mode: 'wisp', url: wispUrl() };
   const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: pageNetwork }), 120000, 'edge sandbox did not start within 120 s');
