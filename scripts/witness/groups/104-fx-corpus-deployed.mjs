@@ -19,6 +19,7 @@ group('fx-corpus-deployed', async () => {
       interact: async ({ type, press, evaluate, settle }) => {
         const started = Date.now();
         seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000);
+        await settle("['ready','failed'].includes(document.body.dataset.edge)", 600000).catch(() => {});
         seen.shellMs = Date.now() - started;
         await type('fx');
         await press('Enter');
