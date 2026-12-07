@@ -7697,3 +7697,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Finding 2 (windows thebird-edge-timeline2 and tl3, manifest in localStorage, commit 623ec4f): manifestRead is instant, but manifestParsed lands 3.9 s to 5.2 s later, with no await between the two marks (readStoredManifest, a length mark, JSON.parse of a 4 KB string). Cache Storage is therefore ruled out; the gap is inside the page's main thread, and a CPU profile of the page during the gap is the next step.
 - Host load at the time: 4.1 on 16 cores; not saturated. Shell times across the session drifted from 18 s to 64-73 s with the code's warm path unchanged in those runs, so the warm numbers are not comparable across runs without a profile.
 - Warm target 10 s: not met (warm tl3: shell 64 s and 73 s). Stage 3 streaming cold load and the single-instance fx witness: not started.
+
+## Warm start CPU profile (window thebird-edge-profile2, 2026-12-07)
+
+- Probe: CDP Profiler on the page session from before navigation to the shell prompt (driver hooks beforeNavigate and cdp, commits 56fa560). Sampling 500 us. Profile and self-time table in the scratch folder: run-20261206/prof-warm/profile.cpuprofile and self-time.txt.
+- Result: the page's main thread is idle 31.5 s of a 42 s run (shellMs 36510). The largest real CPU functions total about 2 s: the brotli WASM decode (about 0.55 s and 0.14 s), the terminal bundle's load (0.16 s), decompress (0.10 s), writeDecoded (0.07 s), readAll (0.03 s).
+- Read: no single CPU function dominates; the warm start waits. The 4 to 5 s gaps the timeline showed between two synchronous statements are idle samples, which the profile cannot attribute to JavaScript. Host cgroup has no CPU quota and no pressure stall.
+- Likely wait: the driver answers every request paused by Fetch interception (needed for the proxy's auth challenge), so each request waits for the node driver. Not yet verified: this needs a run with interception on and off on the same build, which the proxy auth failure blocks.
+- Warm target 10 s: not met. Stage 3 streaming cold load and the single-instance fx witness: not started.
