@@ -205,6 +205,7 @@ let started = null;
 export function startEdge() {
   started ??= load().catch((error) => {
     status.error = String(error?.message ?? error);
+    status.errorStack = String(error?.stack ?? '').slice(0, 900);
     publish('failed');
   });
   status.ready = started;
