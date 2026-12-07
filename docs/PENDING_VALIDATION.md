@@ -7620,3 +7620,10 @@ ids: 1 2 6 162 164 167 168 170 174 176 182 190 191 192 194 205 218 220 238 250 2
 - Witness: corpus group fx-corpus (window thebird-corpus2, with heredoc-forms and heredoc-and): 12 of 12 pass: all four plans show their expected output and answer, and the showcase and progress-gui pages are served at sites/showcase/ and shown in the web-servers panel. The one-line heredoc shape (heredoc-and) passes.
 - Shell regression (window thebird-shell-reg2): cd-path, tab-complete, queue, editing, job-table: 23 of 23 pass.
 - Row 4 on Pages: not yet. The deployed corpus (group fx-corpus-deployed) runs after the push deploys.
+
+## Item 5 row 5 (the owner's exact prompt live on Pages) (2026-12-07)
+
+- Driver fix: the live runs' Fetch interception was narrowed to the edge vendor URLs, which left the proxy's authentication challenge unanswered for the page itself, so the page never loaded through the proxy ("no terminal" on every driver run, including a plain cold start that passed before). The pattern is back to all requests on live https runs only (scripts/browser-driver.mjs); local runs are not intercepted. Witness: cold start through the driver with the edge cache: edge ready 42 s (window thebird-cold-drv2).
+- The groups fx-fix-dashboard (146), deployed-settings (150) and owner-prompt (151) use the plain live URL. The edge=1 query did nothing (no code reads it), so it was removed.
+- Owner prompt live on Pages (window thebird-owner-live5): the test key applies (PASS); the page does not ask for a key (PASS); no /__thebird/* 4xx or 5xx (PASS); the turn shows no failed tool call text (PASS). FAIL: the turn did not return to a prompt within 240 s (the page stayed busy), and the seeded broken dashboard still has the task-list lookup (missingIds: task-list), so the fix is not in place.
+- Row 5 is open: the next step is to find which tool step holds the turn busy (the screen shows the model writing app.js), then raise the turn budget only if that step is shown to be progressing.

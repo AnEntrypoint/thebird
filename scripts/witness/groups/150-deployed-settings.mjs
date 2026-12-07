@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { check, group, runAt , LIVE_BUDGET_MS, LIVE_TURN_STEPS } from '../shared.mjs';
 
-const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/?edge=1';
+const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const ENV = Object.fromEntries(readFileSync('/workspace/fxtest/.env', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')]));
 

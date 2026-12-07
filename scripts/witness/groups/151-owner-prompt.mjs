@@ -4,7 +4,7 @@ import { check, getRelay, group, runAt , LIVE_BUDGET_MS, LIVE_TURN_STEPS } from 
 
 const ENV = Object.fromEntries(readFileSync('/workspace/fxtest/.env', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')]));
 
-const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/?edge=1';
+const LIVE = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const PROMPT = 'use your tooling to make a gui that shows us how your work is progresing';
 const DIR = '/workspace/_dashboard';

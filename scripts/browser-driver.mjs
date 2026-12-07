@@ -240,7 +240,7 @@ export async function startBrowser({ chrome, profile }) {
           send('Runtime.enable', {}, params.sessionId).catch(() => {});
           send('Log.enable', {}, params.sessionId).catch(() => {});
           send('Network.enable', {}, params.sessionId).catch(() => {});
-          if (fetchInterception() && params.targetInfo.type === 'service_worker') send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*/vendor/edge/*' }] }, params.sessionId).catch(() => {});
+          if (fetchInterception() && params.targetInfo.type === 'service_worker') send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, params.sessionId).catch(() => {});
           blockRequests(params.sessionId, owner.blockUrls);
           if (owner.blockUrls.length) send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, params.sessionId).catch(() => {});
         }
@@ -326,7 +326,7 @@ export async function runTerminal({ browser, browserContextId, url, timeoutMs = 
     await send('Page.bringToFront', {}, sessionId).catch(() => {});
     await send('Network.enable', {}, sessionId);
     liveRun = /^https:\/\//.test(url);
-    if (fetchInterception()) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*/vendor/edge/*' }] }, sessionId);
+    if (fetchInterception()) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] }, sessionId);
     if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
     await send('Runtime.enable', {}, sessionId);
     await send('Log.enable', {}, sessionId);

@@ -28,7 +28,7 @@ const ENV = (() => {
 
 group('fx-fix-dashboard', async () => {
   const relay = await getRelay();
-  const url = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/?edge=1';
+  const url = process.env.FX_LIVE_URL ?? 'https://anentrypoint.github.io/thebird/';
   const seen = {};
   const started = Date.now();
   await runAt(url, {
