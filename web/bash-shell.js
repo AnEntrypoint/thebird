@@ -1,8 +1,8 @@
 import { BUILTIN_NAMES, runBuiltin } from './builtins.js';
-import { runSessionLine } from './edge-builtin.js';
+import { runSessionLine, stageCommand } from './edge-builtin.js';
 import { backgroundSplit, lookupAnswer, needsExpansion, splitPipes, splitSegments, takeRedirects } from './shell-split.js';
 import { createHeredocCollector } from './shell-heredoc.js';
-import { tokenize } from './shell-parse.js';
+import { parseScript, tokenize } from './shell-parse.js';
 import { changedSince, currentRevision, listFiles, flushFs, readFileSync, writeFileSync, statSync } from './shims/fs.js';
 import { posix } from './shims/path.js';
 
@@ -92,6 +92,7 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
       await runSessionLine(`mkdir -p /workspace/.thebird/pipe && cat > ${pipe} << 'THEBIRD_PIPE_EOF'\n${output}\nTHEBIRD_PIPE_EOF`, current, last);
       sandboxLine = `cat ${pipe} | ${sourceStages.slice(1).join('|')}`;
     }
+    if (sandboxLine.includes('\n')) sandboxLine = 'sh ' + stageCommand(sandboxLine);
     const result = await runSessionLine(envPrefix() + sandboxLine, current, last, { readBack: !READ_ONLY.has(name) || Boolean(targets.stdout || targets.stderr) });
     current = result.cwd || current;
     return { exitCode: result.exitCode, output: result.stdout + result.stderr };
@@ -155,6 +156,9 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
     async run(command, options = {}) {
       const lines = command.endsWith('\n') ? command.slice(0, -1).split('\n') : command.split('\n');
       if (lines.length === 1) return this.runOne(command, options);
+      let whole = true;
+      try { parseScript(command, 1); } catch { whole = false; }
+      if (whole) return this.runOne(command, { ...options, whole: true });
       let output = '';
       let last = { ok: true, exitCode: 0, signal: null, output: '' };
       for (const line of lines) {
@@ -163,8 +167,8 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
       }
       return { ...last, output };
     },
-    async runOne(command, { onOutput } = {}) {
-      const step = heredocs.feed(command);
+    async runOne(command, { onOutput, whole = false } = {}) {
+      const step = whole ? { status: 'none' } : heredocs.feed(command);
       if (step.status === 'open') return { ok: true, exitCode: 0, signal: null, output: '' };
       let text = command;
       if (step.status === 'complete') {
@@ -172,7 +176,7 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
         quotePending = null;
       } else {
         text = quotePending === null ? command : `${quotePending}${command}\n`;
-        if (heredocOpen(text)) {
+        if (!whole && heredocOpen(text)) {
           quotePending = `${text}\n`;
           return { ok: true, exitCode: 0, signal: null, output: '' };
         }

@@ -50,6 +50,15 @@ export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 
 const synced = new Map();
 
+let stagedCommands = 0;
+export const stageCommand = (text) => {
+  const dir = '/workspace/.thebird/session';
+  disk.mkdir(dir);
+  const path = dir + '/cmd-' + stagedCommands++ + '.sh';
+  writeFileSync(path, text + '\n');
+  return path;
+};
+
 export const runSessionLine = async (command, cwd, status, options = {}) => {
   const known = synced.get(cwd) ?? null;
   const files = walkTree(disk, cwd);
