@@ -7891,3 +7891,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: 14 of 18 (unchanged); 613 s. The staged report.sh runs ('saved' printed), but the repo write (corpus-repo/math.js) and the script's logs (corpus-script/logs) never appear, so the first command's mkdir and printf do not land even after the reset and the retry.
 - Open: whether the retried command itself stalls (the journal shows no completed retry for those writes), or the first command's writes go to the old sandbox. Next: journal the retried command's own hops (edge.hop with the attempt number), to see if the retry reaches exec and what it returns.
 - Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
+
+## Where the retried write goes after the recreate (code reading, 2026-12-08; not yet journaled)
+
+- The command runs in the recreated sandbox at /workspace (sessionScript cds there). Its read-back (npm-edge readBack) returns the files the sandbox reports as changed, and reconcile (web/sync-state.js) writes them to the page disk. So a write lands on the page disk only if the read-back reply lists it.
+- After a reset the synced map is cleared, so the read-back payload carries known=null; the sandbox side decides what counts as changed from that payload. A file written after the recreate may therefore not be in the reply, and the next call (cat) then reads a page disk that never received it. That matches the observed 'No such file' after a successful-looking retry.
+- Not verified: the reply's file list at the read-back step after a reset. Next: journal reply.files and reply.all at reconcile (count and names) on the retried call, and compare with the sandbox's own ls of /workspace in the same call.
+- Rows red: repo, script, showcase-served and progress-served. Item 5 and the efficiency item not started.
