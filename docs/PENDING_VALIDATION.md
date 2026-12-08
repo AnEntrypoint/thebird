@@ -7932,3 +7932,8 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 
 - Group fx-continuation locally: 4 checks, 3 pass (resent request carries the first prompt; carries the cut turn's partial; the screen shows the resend). One fails: the resend's answer (tool-result=seen) does not appear within 300 s, so the resend is not answered in that run (the driver records the un-awaited wait as a missed wait).
 - Open: productive item 1 is not green; the answer step after the resend is the failing one.
+
+## Efficiency item: browser GPU access (queue 2026-12-05), checked 2026-12-08
+
+- scripts/browser-driver.mjs gpuFlags(): on this host (render nodes /dev/dri/renderD128 and renderD129, writable) the driver launches Chromium with --use-angle=vulkan; the software flag (--disable-gpu) is used only when THEBIRD_WITNESS_SOFTWARE=1 or the render node is not writable.
+- Peak memory before and after is not measured here: no before run was kept for comparison. Open for that part of the item.
