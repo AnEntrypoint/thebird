@@ -124,6 +124,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
   const screen = new GhosttyScreen(await loadGhosttyVt(GHOSTTY_URL), term.cols, term.rows);
   term.write("\x1b[?1049h");
   const provider = providerOf(fx);
+  journalSession('tui.start', { args: pageSessions.size > 0 ? ['--continue'] : [], stored: [...pageSessions.keys()].join(',') });
   publishTuiStatus({ model: fx.model ?? (provider ? DEFAULT_MODEL : null), cols: term.cols, rows: term.rows, exitCode: null });
   const app = await createFxTerminal({
     terminal: ghosttyAdapter(term, screen, applyProgramStatus),
