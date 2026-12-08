@@ -7817,3 +7817,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Static-site plan: the first call's run takes 5 s (received 26653, ran 31803), so the same worker path works when the command runs.
 - Stop: inside toolShell.run for the first command of those three plans. Not yet isolated which await in runForeground holds it. Next: stage markers inside runOne/runForeground (start, the first await that resolves, end) on the repo plan's first command.
 - Rows stay red until the stall inside run is fixed.
+
+## First sandbox bash call on the corpus pages (windows thebird-edgebash, thebird-npmscope, thebird-prewarm, 2026-12-08)
+
+- Stages inside run (bash.stage) and the sandbox round trip (bash.edge, commit 8a8441f): the repo, script and showcase plans' first model-issued call (id 3) stops before its sandbox round trip completes, and the next call's sandbox round trip takes about 150 s (bash.edge 153491 ms on prewarm).
+- Cause 1, fixed (commit 302c7c3): every sandbox call installed the npm CLI first (ensureNpmOnce), though plain shell lines and node runs need no npm. The install now runs only for npm, npx, or a shell line that names them (readyEngine too).
+- Cause 2, fixed (commit 05643d0): the boot prewarm installed the npm CLI in the background, and the sandbox's FIFO sync chain (exclusive) queued the first bash call behind it. Prewarm no longer installs npm.
+- Result (thebird-prewarm): the static-site plan answers in 6.1 s (was about 40 s before the fixes). Repo, script and showcase remain red: the first sandbox round trip on those pages still takes about 150 s (153491 ms), and that cost is not the npm install.
+- Not yet isolated: what the page's first sandbox run waits for on those pages (candidates: the first wasm bash run compiling or instantiating, or a package fetch through the proxy). Next step: time the first sandbox run's internals (status.exec and status.run inside runBashLine) on one page.
