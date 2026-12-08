@@ -35,7 +35,7 @@ group('fx-corpus-deployed', async () => {
         await press('Enter');
         await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
         seen.answerMs = Date.now() - asked;
-        seen.edgeState = await evaluate("JSON.stringify({ state: window.THEBIRD_EDGE?.state ?? null, error: window.THEBIRD_EDGE?.error ?? null, stack: window.THEBIRD_EDGE?.errorStack ?? null, fetchSource: String(window.fetch).slice(0, 500), fetchName: window.fetch?.name ?? null })");
+        seen.edgeState = await evaluate("JSON.stringify({ state: window.THEBIRD_EDGE?.state ?? null, error: window.THEBIRD_EDGE?.error ?? null, stack: window.THEBIRD_EDGE?.errorStack ?? null, fetchSource: String(window.fetch).slice(0, 500), fetchName: window.fetch?.name ?? null, bashCalls: (window.THEBIRD_FX_JOURNAL ?? []).filter((e) => e.type === 'bash.call').slice(0, 30) })");
         seen.screen = await evaluate(TUI_SCREEN);
         seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
         if (plan.checkPage) {

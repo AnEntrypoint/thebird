@@ -175,9 +175,12 @@ export function createPageHostTools(host = {}) {
       idempotent: false,
       execute(input) {
         if (typeof host.bash !== 'function') return failure(UNAVAILABLE('bash'));
-        return withDeadline(Promise.resolve(host.bash(String(input?.command ?? ''))), 150000, 'bash').then(
-          (result) => ({ content: typeof result?.output === 'string' ? result.output : '', isError: result?.exitCode !== 0 }),
-          (error) => failure(error?.message ?? String(error)),
+        const command = String(input?.command ?? '');
+        const started = performance.now();
+        const record = (outcome, exitCode) => { (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'bash.call', at: Math.round(started), ms: Math.round(performance.now() - started), outcome, exitCode: exitCode ?? null, command: command.slice(0, 160) }); };
+        return withDeadline(Promise.resolve(host.bash(command)), 150000, 'bash').then(
+          (result) => { record(result?.exitCode === 0 ? 'ok' : 'nonzero', result?.exitCode); return { content: typeof result?.output === 'string' ? result.output : '', isError: result?.exitCode !== 0 }; },
+          (error) => { record(String(error?.message ?? error).slice(0, 60)); return failure(error?.message ?? String(error)); },
         );
       },
     },
