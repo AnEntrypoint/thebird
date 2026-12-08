@@ -8062,3 +8062,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Four fresh-profile live runs of the owner prompt on Pages (results live8/r1 to r4 in the scratch run folder): each passes all seven checks (key applied, real model reply, no key prompt, no 4xx or 5xx, no failed tool text, in-place dashboard fix). Wall 546.8 s, 265.4 s, 172.5 s, 195.7 s.
 - The earlier 3-of-8 was measured on earlier builds; the fixes since (seed wait and seed confirmation, the stub's argument shapes are witness-side, the bash path, sandbox run path) are on this build and the four runs pass. The earlier failures are not reproduced on c033945.
 - Edge webc item: not started.
+
+## Edge webc from the shared pin: state (2026-12-08)
+
+- Pin: gm tools/edgejs/pins.json, edgejs 57af3635598b30ab50fa163328c1ece5d373dc91 (sha256 9921ef14...), napi f33cd8af, quickjs fcf16049, three patches with recorded sha256 (fetch.py applies them).
+- Reachable: github.com/wasmerio/edgejs (git ls-remote answers); the Wasmer archive is reachable (HTTP 200).
+- Toolchain present: wasixcc v0.4.7 under /data/workspace/tools/cache/thebird/wasixcc (binaries listed), cargo 1.99.0 at /data/cache/cargo/bin.
+- Missing: the Wasmer CLI (no wasmer on PATH; WASMER_SOURCE unset; no checkout). It must be built from source before the package step. Not started.
+- Not started: the edge.js build with wasixcc from the pinned source, the webc packaging, the sha check against the pin, and the Pages witness. scripts/edge-pin.json engineMatchesSharedBuild stays unset until those are witnessed.
+- Open: 1 queue item (the edge webc).
