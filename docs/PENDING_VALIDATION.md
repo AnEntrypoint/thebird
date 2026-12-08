@@ -7937,3 +7937,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 
 - scripts/browser-driver.mjs gpuFlags(): on this host (render nodes /dev/dri/renderD128 and renderD129, writable) the driver launches Chromium with --use-angle=vulkan; the software flag (--disable-gpu) is used only when THEBIRD_WITNESS_SOFTWARE=1 or the render node is not writable.
 - Peak memory before and after is not measured here: no before run was kept for comparison. Open for that part of the item.
+
+## Peak memory, GPU path before and after (2026-12-08, tree 23fc3dc)
+
+- Same row: group fx-corpus (local relay), both runs 8 of 8 pass.
+- Before (software, THEBIRD_WITNESS_SOFTWARE=1, --disable-gpu): peak witness tree RSS 4221 MB across 13 descendant processes; wall 48.3 s. Source: run-20261206/mem/before.result.
+- After (default, --use-angle=vulkan on this host): peak witness tree RSS 4753 MB across 12 descendant processes; wall 44.2 s. Source: run-20261206/mem/after.result.
+- Difference: +532 MB peak (+12.6%) on the GPU path; wall 4.1 s shorter. Each figure is one run, so the difference is not a measured distribution; repeat before trusting a small change.
