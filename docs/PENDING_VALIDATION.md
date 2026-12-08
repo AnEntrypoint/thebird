@@ -7985,3 +7985,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Witness (group fx-continuation, cancelctrlc run): the screen shows 'fx exited with status 130' and then the shell prompt ('thebird /workspace>'). Ctrl-C returns the terminal to a prompt: PASS on the defect's own terms.
 - Remaining group-112 failures are the flow, not Ctrl-C: the group types the resend into the TUI after Ctrl-C, but the TUI has exited, so the resend runs as a shell line ('bash: line 6: ...'). Whether a resend should reopen fx is a decision for the owner; the group's expectation (resend into the open TUI) no longer applies.
 - Owner's live prompt (3 of 8) and edge webc not started.
+
+## Panel start from registration (window thebird-autostart, commit beada62, 2026-12-08)
+
+- Change: the service worker's registered broadcast carries the port and files; web/webserver-autostart.js listens on the events stream and starts the background server once the edge is ready; terminal.js imports it.
+- Witness (group panel-autostart, 162): PASS 2 of 2. A server registered by POST alone (no page call to thebird_startBackground) answers 200 on sites/autostart/hello?x=1 with 'autostart GET /hello?x=1', after one poll.
+- The web-servers panel display (appLabel) was already present; this item is the start from registration.
+- Owner's live prompt at 3 of 8 and the edge webc item: not started.
