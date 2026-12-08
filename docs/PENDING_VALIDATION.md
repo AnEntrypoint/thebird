@@ -7898,3 +7898,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - After a reset the synced map is cleared, so the read-back payload carries known=null; the sandbox side decides what counts as changed from that payload. A file written after the recreate may therefore not be in the reply, and the next call (cat) then reads a page disk that never received it. That matches the observed 'No such file' after a successful-looking retry.
 - Not verified: the reply's file list at the read-back step after a reset. Next: journal reply.files and reply.all at reconcile (count and names) on the retried call, and compare with the sandbox's own ls of /workspace in the same call.
 - Rows red: repo, script, showcase-served and progress-served. Item 5 and the efficiency item not started.
+
+## Explicit-path read-back before success (windows thebird-readback, thebird-guard, Pages, 2026-12-08)
+
+- Change (commit b625e66, guard in 9e7ee73): a redirected write is read back from the sandbox (cat of the target) before the call reports success, and the content is written to the page disk; a write that did not land fails with its path named. Heredoc segments and empty or directory targets are skipped.
+- First version (thebird-readback): the static plan regressed (a heredoc target resolved to /workspace: 'cat: /workspace: Is a directory'). Fixed in 9e7ee73.
+- Result (thebird-guard): 14 of 18 (static passes again). Repo and script still fail: the first call's command does not complete in the sandbox (stuck after 60 s), so no file exists to read back; the retried call's cat reports no such file. The read-back is never reached for those writes.
+- So the write does not complete inside the sandbox during the first call, which is earlier than the read-back. Open: why the sandbox does not complete the first command (the same class as the earlier 150 s process), which the explicit read-back cannot fix.
+- Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
