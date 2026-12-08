@@ -70,3 +70,8 @@ export const withGatewayFailure = (error, failures) => {
   if (!failure) return error;
   return new Error(`${error.message}: gateway ${failure.status} ${failure.body}`, { cause: error });
 };
+
+export const repairingFetch = (url, rawInit = {}) => {
+  const init = typeof rawInit?.body === 'string' && /completions|responses/.test(String(url)) ? { ...rawInit, body: repairHistoryBody(rawInit.body) } : rawInit;
+  return fetch(url, init);
+};

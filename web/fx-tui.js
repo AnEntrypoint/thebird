@@ -1,3 +1,4 @@
+import { repairingFetch } from './fx-provider.js';
 import { createFxTerminal } from './vendor/fx/wasm-terminal.js';
 import { edgeBridge } from './edge-in-page.js';
 import { treeSyncedBridge } from './edge-builtin.js';
@@ -106,7 +107,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
     terminal: ghosttyAdapter(term, screen, applyProgramStatus),
     wasm: await fxWasm(WASM_URL),
     env: provider ? providerEnvironment(fx, provider) : gatewayEnvironment(fx),
-    ...(provider ? { fetch: providerFetch(provider, fx.apiKey) } : {}),
+    fetch: provider ? providerFetch(provider, fx.apiKey) : repairingFetch,
     ...(fx.traceWasi ? { traceWasi: true } : {}),
     edge: treeSyncedBridge(edgeBridge),
     oauthSessionStore: memoryOauthSessionStore(),
