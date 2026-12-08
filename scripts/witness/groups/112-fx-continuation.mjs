@@ -41,7 +41,7 @@ group('fx-continuation', async () => {
       }
       await type('[cut:none] build it again');
       await press('Enter');
-      seen.resendAnswered = await settle("(" + TUI_SCREEN + ").split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000);
+      seen.resendAnswered = await settle("(" + TUI_SCREEN + ").split('" + ANSWER + "').length > " + (OK_FLOW ? 2 : 1), 300000);
       seen.screen = await evaluate(TUI_SCREEN);
       seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge|provider|ask|model)/.test(e.type)).map((e) => ({ t: e.type, at: e.at, ms: e.ms, hop: e.hop ?? e.stage ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 70) })).slice(-40))");
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
