@@ -110,10 +110,10 @@ const pageSessionStore = {
     }
     const revision = String(++pageRevision);
     journalSession('session.commit', { id, bytes: bytes.length, revision });
-    pageSessions.set(id, { bytes, revision });
+    pageSessions.set(id, { bytes, revision, updatedAtMs: Date.now() });
     return { revision };
   },
-  list: () => { const records = [...pageSessions].map(([id, record]) => ({ id, revision: record.revision })); journalSession('session.list', { count: records.length }); return records; },
+  list: () => { const records = [...pageSessions].map(([id, record]) => ({ id, updatedAtMs: record.updatedAtMs })); journalSession('session.list', { count: records.length }); return records; },
 };
 let activeApp = null;
 export const interruptFxTui = () => { const app = activeApp; if (!app) return false; activeApp = null; app.abort(); return true; };
