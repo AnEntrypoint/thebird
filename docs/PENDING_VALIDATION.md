@@ -7944,3 +7944,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Before (software, THEBIRD_WITNESS_SOFTWARE=1, --disable-gpu): peak witness tree RSS 4221 MB across 13 descendant processes; wall 48.3 s. Source: run-20261206/mem/before.result.
 - After (default, --use-angle=vulkan on this host): peak witness tree RSS 4753 MB across 12 descendant processes; wall 44.2 s. Source: run-20261206/mem/after.result.
 - Difference: +532 MB peak (+12.6%) on the GPU path; wall 4.1 s shorter. Each figure is one run, so the difference is not a measured distribution; repeat before trusting a small change.
+
+## Queue item: resend after a cut turn (windows thebird-resend, resend2, resend3, 2026-12-08)
+
+- Witness defect found and fixed (commit cdfe9bb): settle never rejects, so 'settle(...).then(() => true, () => false)' reported every timed-out wait as a pass. Ten call sites in nine groups had it; the wrapper is removed from the settle calls (waitFor calls keep theirs, since waitFor does reject). Group 112's resendAnswered was always true.
+- With the honest check, group 112: resend not answered (resendAnswered false). The screen shows 'request failed: incomplete stream' and the resend typed, not answered.
+- Post-Ctrl-C wait (commit 7e746c7): the group waits for the prompt (endsWith 'thebird /workspace>') after Ctrl-C, and it does not return within 120 s (resend3). So the terminal stays busy after the cut: Ctrl-C does not end the fx turn back to the prompt.
+- Product defect, open: the cancelled turn leaves the terminal busy, so the resend cannot be submitted. Next: find where the fx turn's cancel path keeps the shell busy after the stream error (web/fx-in-page.js ask cancellation, and the shell's run for the fx command).
