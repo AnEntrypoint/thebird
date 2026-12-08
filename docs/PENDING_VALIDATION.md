@@ -7999,3 +7999,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: the resend runs as an fx turn ('1 tool call · 1 command · 1 failed' on screen); the answer marker (tool-result=seen) does not appear. 1 of 5 checks pass; the resend's tool call fails, so the turn does not complete.
 - Open: the resent turn's tool call fails. Next: read the failing tool call's error from the screen and the journal, then fix it.
 - Owner's live prompt at 3 of 8 and the edge webc item: not started.
+
+## Resent tool call (windows thebird-resume, thebird-resume2, 2026-12-08)
+
+- Witness fix (commit 735e09a): the answer wait in group fx-continuation reads the fx TUI screen (TUI_SCREEN), not the shell buffer, where the marker is never drawn.
+- Result (thebird-resume2): 1 of 5 checks pass. The answer marker is on the TUI screen only after the 300 s wait has expired: the resent turn's tool call runs for minutes before it fails ('1 command · 1 failed'), so the resend is slow, not absent.
+- Open: why the resent tool call takes minutes and fails. Next: capture the failing call's input and error (journal the fx tool events for the resent turn), then fix at source.
+- Owner's live prompt at 3 of 8 and the edge webc item: not started.
