@@ -155,7 +155,7 @@ export const runNpmOnEdge = async ({ id, name, argv, cwd, files, keep, known, de
   await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
-  await ensureNpmOnce(status);
+  if (name === 'npm' || name === 'npx' || argv.some((arg) => /\b(npm|npx)\b/.test(String(arg)))) await ensureNpmOnce(status);
   const changed = Object.keys(files ?? {}).length > 0 || (deleted ?? []).length > 0;
   const written = !changed ? { exitCode: 0 } : await exclusive(async () => {
     await status.fs.mkdir(SYNC, { recursive: true });
@@ -181,7 +181,7 @@ const readyEngine = async (name) => {
   await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
-  await ensureNpmOnce(status);
+  if (name === 'npm' || name === 'npx') await ensureNpmOnce(status);
   return status;
 };
 
