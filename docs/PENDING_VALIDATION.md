@@ -7825,3 +7825,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Cause 2, fixed (commit 05643d0): the boot prewarm installed the npm CLI in the background, and the sandbox's FIFO sync chain (exclusive) queued the first bash call behind it. Prewarm no longer installs npm.
 - Result (thebird-prewarm): the static-site plan answers in 6.1 s (was about 40 s before the fixes). Repo, script and showcase remain red: the first sandbox round trip on those pages still takes about 150 s (153491 ms), and that cost is not the npm install.
 - Not yet isolated: what the page's first sandbox run waits for on those pages (candidates: the first wasm bash run compiling or instantiating, or a package fetch through the proxy). Next step: time the first sandbox run's internals (status.exec and status.run inside runBashLine) on one page.
+
+## The 150 s hop of the first sandbox call: the bash package load (window thebird-hops, Pages, 2026-12-08)
+
+- Hops (edge.hop, commit d42aed6) for the repo plan's first call: call 0 ms, edge ready 0, npm check 0, sync lock 0, sync write 1 ms, sync run 2071 ms, then exec starts only at 160215 ms, and the read-back lock waits 151293 ms before the read runs. The exec itself takes 2805 ms.
+- Stop: between the sync run and the exec. status.exec (web/edge-in-page.js) awaits selectorFor('bash') (line 155), which for the bash command loads the bash package with wasmer.packages.load(dependencies[index]) the first time per page (bashPackage is per page). The first call waits for that load (about 150 s on Pages); the boot prewarm starts the same load, so the user's call queues behind the prewarm's load instead of finding it done.
+- The static plan's first call does not show the wait in this run (its exec is fast), so the load time varies between pages; the same package load is the only long hop.
+- Fix not yet made: the load itself must get faster (compiled module cache, or a cheaper bash path) — that is the spec's cold-load work (item 4). Rows stay red until the load finishes sooner.
