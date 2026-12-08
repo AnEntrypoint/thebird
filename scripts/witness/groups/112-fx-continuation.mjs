@@ -43,6 +43,7 @@ group('fx-continuation', async () => {
       await press('Enter');
       seen.resendAnswered = await settle("(" + TUI_SCREEN + ").split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000);
       seen.screen = await evaluate(TUI_SCREEN);
+      seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge|provider|ask|model)/.test(e.type)).map((e) => ({ t: e.type, at: e.at, ms: e.ms, hop: e.hop ?? e.stage ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 70) })).slice(-40))");
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
     },
   });
@@ -55,5 +56,5 @@ group('fx-continuation', async () => {
   const summary = JSON.stringify({ shell: seen.shell, welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, requests: records.length, roles: messages.map((message) => message.role + (message.toolCalls ? '+tools' : '') + ':' + message.text.slice(0, 40)) });
   check('the resent request includes the first prompt: the model sees the earlier turn', seen.welcome === true && firstIndex >= 0 && resendIndex > firstIndex, summary);
   check('the resent request includes the cancelled turn\'s partial: the assistant output from the cut turn', partial.length > 0, JSON.stringify({ partial, summary }));
-  check('the resend is answered after the Ctrl-C', seen.resendAnswered === true, JSON.stringify({ tail: (seen.screen ?? '').split('\n').filter((line) => line.trim()).slice(-6) }));
+  check('the resend is answered after the Ctrl-C', seen.resendAnswered === true, JSON.stringify({ tail: (seen.screen ?? '').split('\n').filter((line) => line.trim()).slice(-6), journal: seen.journal ?? null }));
 });
