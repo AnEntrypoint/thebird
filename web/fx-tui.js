@@ -97,9 +97,10 @@ const providerEnvironment = (fx, provider) => ({
 });
 
 const pageSessions = new Map();
+const journalSession = (type, detail) => { (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type, at: Math.round(performance.now()), ...detail }); };
 let pageRevision = 0;
 const pageSessionStore = {
-  load: (id) => pageSessions.get(id) ?? null,
+  load: (id) => { const record = pageSessions.get(id) ?? null; journalSession('session.load', { id, found: record !== null }); return record; },
   commit: (id, bytes, expectedRevision) => {
     const current = pageSessions.get(id);
     if (expectedRevision !== undefined && current && current.revision !== expectedRevision) {
@@ -108,10 +109,11 @@ const pageSessionStore = {
       throw conflict;
     }
     const revision = String(++pageRevision);
+    journalSession('session.commit', { id, bytes: bytes.length, revision });
     pageSessions.set(id, { bytes, revision });
     return { revision };
   },
-  list: () => [...pageSessions].map(([id, record]) => ({ id, revision: record.revision })),
+  list: () => { const records = [...pageSessions].map(([id, record]) => ({ id, revision: record.revision })); journalSession('session.list', { count: records.length }); return records; },
 };
 let activeApp = null;
 export const interruptFxTui = () => { const app = activeApp; if (!app) return false; activeApp = null; app.abort(); return true; };
