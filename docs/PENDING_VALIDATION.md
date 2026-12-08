@@ -7876,3 +7876,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - The kill did not clear the sandbox: after the first call's 60 s expiry and the kill, the next call (cat corpus-repo/math.js) also stalls for 60 s. So the sandbox instance itself stays wedged after the first stuck command; killing its registered processes does not free it.
 - Next (the fallback that does not need a verified group kill): when a bash call expires, recreate the sandbox (a new wasmer.sandboxes.create in the edge page, replacing the wedged one) and sync the workspace again; the edge page holds the sandbox in a closure, so this needs a reset path in web/edge-in-page.js.
 - Risk: the 60 s window still applies to legitimately slow commands; it is the value the owner asked for.
+
+## Sandbox reset and retry on an expired call (window thebird-reset, Pages, 2026-12-08)
+
+- Change (commit 190a564): an expired model bash call kills its live processes, recreates the sandbox (status.resetSandbox), forgets the synced tree, and retries the same command once on the new sandbox.
+- Result: 14 of 18 checks (unchanged); the group takes 593 s. The repo's 'cat corpus-repo/math.js' reports no such file, so the first command's write did not land on the retried sandbox. Outcomes: 4 stuck-after-60 s entries, 3 ok and 1 nonzero.
+- Not yet shown: that the reset ran. The corpus group did not report the edge.reset journal entries; the 104 group now reports them (witness change in this commit) so the next run shows whether the reset happened and what the retry returned.
+- Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
