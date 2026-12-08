@@ -165,14 +165,18 @@ const load = async () => {
     (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'bash-command-select', at: Math.round(performance.now()), ms: Math.round(performance.now() - commandBegan) });
     return selected;
   };
+  const liveProcs = new Set();
+  globalThis.THEBIRD_KILL_LIVE = () => { for (const live of liveProcs) live.kill().catch(() => {}); liveProcs.clear(); };
   status.exec = async (command, args, options = {}) => {
     const selectorBegan = performance.now();
     const selector = await selectorFor(command);
     (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'selector', at: Math.round(performance.now()), ms: Math.round(performance.now() - selectorBegan) });
     const spawnBegan = performance.now();
     const proc = await sandbox.command(selector, args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+    liveProcs.add(proc);
     (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'spawn', at: Math.round(performance.now()), ms: Math.round(performance.now() - spawnBegan) });
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
+    liveProcs.delete(proc);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
   status.runWithHttp = async (args, { onSpawn, ...options } = {}) => {

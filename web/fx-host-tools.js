@@ -178,10 +178,10 @@ export function createPageHostTools(host = {}) {
         const command = String(input?.command ?? '');
         const started = performance.now();
         const record = (outcome, exitCode) => { (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'bash.call', at: Math.round(started), ms: Math.round(performance.now() - started), outcome, exitCode: exitCode ?? null, command: command.slice(0, 160) }); };
-        const label = 'bash (stuck after 20 s: ' + command.replace(/\s+/g, ' ').slice(0, 160) + ')';
-        return withDeadline(Promise.resolve(host.bash(command)), 20000, label).then(
+        const label = 'bash (stuck after 60 s: ' + command.replace(/\s+/g, ' ').slice(0, 160) + ')';
+        return withDeadline(Promise.resolve(host.bash(command)), 60000, label).then(
           (result) => { record(result?.exitCode === 0 ? 'ok' : 'nonzero', result?.exitCode); return { content: typeof result?.output === 'string' ? result.output : '', isError: result?.exitCode !== 0 }; },
-          (error) => { record(String(error?.message ?? error).slice(0, 60)); return failure(error?.message ?? String(error)); },
+          (error) => { record(String(error?.message ?? error).slice(0, 60)); globalThis.THEBIRD_KILL_LIVE?.(); return failure(error?.message ?? String(error)); },
         );
       },
     },
