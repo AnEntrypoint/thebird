@@ -7914,3 +7914,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - The model's tool call takes a different route: the worker's toolRun went to a separate toolShell instance outside the serial queue, and that is the path that stalls (stage logs: received, shell ready, then no 'ran').
 - Fix (commit 9d12b0b): a toolRun is queued on the terminal's own shell, like a typed command, and reports its stages ('received', 'ran').
 - docs/sandbox-hang.md not written: the sandbox run finished, so the cause is the page path, not the sandbox.
+
+## Tool calls on the main shell's queue: deadlock, reverted (window thebird-tomain, 2026-12-08)
+
+- Change (9d12b0b): tool calls queued on the terminal's own shell. Result: worse (13 of 18; the static plan's first call also stalls, and every call stalls for 60 s).
+- Cause: fx ask is itself a command in the terminal's shell, and it issues its tool calls while it runs. Queuing the tool calls behind that command deadlocks. That is why the tool path had a separate toolShell.
+- Reverted (commit made by git revert of 9d12b0b). The stall of the tool path's separate shell remains, and the next step is to find what in that shell's run waits for the page, since the same command finishes on the terminal and in a fresh sandbox.
