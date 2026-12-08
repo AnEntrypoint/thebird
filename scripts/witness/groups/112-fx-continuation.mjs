@@ -53,7 +53,8 @@ group('fx-continuation', async () => {
   const firstIndex = messages.findIndex((message) => message.role === 'user' && message.text.includes(FIRST));
   const resendIndex = messages.findIndex((message) => message.role === 'user' && message.text.includes(RESEND));
   const partial = firstIndex >= 0 ? messages.slice(firstIndex + 1, resendIndex < 0 ? undefined : resendIndex).filter((message) => message.role !== 'user') : [];
-  const summary = JSON.stringify({ shell: seen.shell, welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, requests: records.length, roles: messages.map((message) => message.role + (message.toolCalls ? '+tools' : '') + ':' + message.text.slice(0, 40)) });
+  const rawCalls = messages.filter((message) => message.role === 'assistant' || message.role === 'tool').map((message) => JSON.stringify(message).slice(0, 700));
+  const summary = JSON.stringify({ rawCalls,  shell: seen.shell, welcome: seen.welcome ?? null, resendAnswered: seen.resendAnswered ?? null, requests: records.length, roles: messages.map((message) => message.role + (message.toolCalls ? '+tools' : '') + ':' + message.text.slice(0, 40)) });
   check('the resent request includes the first prompt: the model sees the earlier turn', seen.welcome === true && firstIndex >= 0 && resendIndex > firstIndex, summary);
   check('the resent request includes the cancelled turn\'s partial: the assistant output from the cut turn', partial.length > 0, JSON.stringify({ partial, summary }));
   check('the resend is answered after the Ctrl-C', seen.resendAnswered === true, JSON.stringify({ tail: (seen.screen ?? '').split('\n').filter((line) => line.trim()).slice(-6), journal: seen.journal ?? null }));
