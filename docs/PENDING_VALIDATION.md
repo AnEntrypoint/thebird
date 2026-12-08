@@ -8056,3 +8056,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Group fix (commit 87df0e2): after reopening fx, the group waits for the banner or the TUI input box (a continued session shows its own screen).
 - Result (window banneror): resume check 4 of 4 (first prompt and partial present in the resent request; resend answered).
 - Owner's live prompt at 3 of 8 and edge webc: not started.
+
+## Owner's live prompt on the current build: 4 of 4 (window live8, tree c033945, 2026-12-08)
+
+- Four fresh-profile live runs of the owner prompt on Pages (results live8/r1 to r4 in the scratch run folder): each passes all seven checks (key applied, real model reply, no key prompt, no 4xx or 5xx, no failed tool text, in-place dashboard fix). Wall 546.8 s, 265.4 s, 172.5 s, 195.7 s.
+- The earlier 3-of-8 was measured on earlier builds; the fixes since (seed wait and seed confirmation, the stub's argument shapes are witness-side, the bash path, sandbox run path) are on this build and the four runs pass. The earlier failures are not reproduced on c033945.
+- Edge webc item: not started.
