@@ -95,7 +95,7 @@ const ask = async (argv, signal, exec) => {
     throw error;
   } finally {
     signal.removeEventListener('abort', onAbort);
-    await engine.close().catch(() => {});
+    await Promise.race([engine.close().catch(() => {}), new Promise((done) => setTimeout(done, 2000))]);
   }
 };
 
