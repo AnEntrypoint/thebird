@@ -7883,3 +7883,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: 14 of 18 checks (unchanged); the group takes 593 s. The repo's 'cat corpus-repo/math.js' reports no such file, so the first command's write did not land on the retried sandbox. Outcomes: 4 stuck-after-60 s entries, 3 ok and 1 nonzero.
 - Not yet shown: that the reset ran. The corpus group did not report the edge.reset journal entries; the 104 group now reports them (witness change in this commit) so the next run shows whether the reset happened and what the retry returned.
 - Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
+
+## Sandbox reset: entries confirmed, retried write still does not land (window thebird-syncreset, Pages, 2026-12-08)
+
+- Reset entries: edge.reset is journaled (at 70894 and 72247 ms) and reported by the corpus group, so the reset runs.
+- Change (commit b3033a0): a reset also resets the shared sync chain (npm-edge exclusive), so the retried call does not queue behind the expired call's read-back.
+- Result: 14 of 18 (unchanged); 613 s. The staged report.sh runs ('saved' printed), but the repo write (corpus-repo/math.js) and the script's logs (corpus-script/logs) never appear, so the first command's mkdir and printf do not land even after the reset and the retry.
+- Open: whether the retried command itself stalls (the journal shows no completed retry for those writes), or the first command's writes go to the old sandbox. Next: journal the retried command's own hops (edge.hop with the attempt number), to see if the retry reaches exec and what it returns.
+- Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
