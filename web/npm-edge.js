@@ -253,7 +253,6 @@ export const prewarmEdge = async () => {
   const status = globalThis.THEBIRD_EDGE;
   if (status.state !== 'ready') throw new Error(`the edge engine is not ready: ${status.error ?? status.state}`);
   await status.exec('bash', ['-c', ':'], { env: ENV });
-  await ensureNpmOnce(status);
   const marks = { started: Math.round(started), bash: Math.round(performance.now() - started) };
   status.prewarm = marks;
   return marks;
