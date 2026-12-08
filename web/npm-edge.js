@@ -152,25 +152,36 @@ export const cancelEdgeRun = (id) => {
 
 export const runNpmOnEdge = async ({ id, name, argv, cwd, files, keep, known, deleted, readBack = true }) => {
   if (cwd !== '/workspace' && !cwd.startsWith('/workspace/')) throw new Error(`${name} runs in /workspace, and ${cwd} is outside it`);
+  let mark = performance.now();
+  const hop = (hopName) => { const now = performance.now(); (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: hopName, name, at: Math.round(now), ms: Math.round(now - mark) }); mark = now; };
+  hop('call');
   await withDeadline(startEdge(), 600000, 'the edge engine (it is still loading)');
   const status = globalThis.THEBIRD_EDGE;
+  hop('edge-ready');
   if (status.state !== 'ready') throw new Error(`${name} needs the edge engine, which is not ready: ${status.error ?? status.state}`);
   if (name === 'npm' || name === 'npx' || argv.some((arg) => /\b(npm|npx)\b/.test(String(arg)))) await ensureNpmOnce(status);
+  hop('npm-check');
   const changed = Object.keys(files ?? {}).length > 0 || (deleted ?? []).length > 0;
   const written = !changed ? { exitCode: 0 } : await exclusive(async () => {
+    hop('sync-lock');
     await status.fs.mkdir(SYNC, { recursive: true });
     await status.fs.writeText(IN, JSON.stringify({ root: cwd, files, keep, known, deleted }));
     await status.fs.writeText(WRITE_SCRIPT, WRITE_SOURCE);
     await status.fs.writeText(READ_SCRIPT, READ_SOURCE);
-    return status.run([WRITE_SCRIPT], { env: ENV });
+    hop('sync-write');
+    const ran = await status.run([WRITE_SCRIPT], { env: ENV });
+    hop('sync-run');
+    return ran;
   });
   if (written.exitCode !== 0) throw new Error(`syncing ${cwd} into the sandbox failed: ${written.stderr.slice(0, 300)}`);
   const cli = name === 'npx' ? NPX_CLI : NPM_CLI;
-  const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV, onSpawn: (proc) => { if (id !== undefined) inflight.set(id, proc); } });
+  const run = name === 'sqlite3' || name === 'bash' ? await status.exec(name, argv, { cwd, env: ENV }).then((result) => { hop('exec'); return result; }) : await status.runWithHttp(commandFor(name, argv, cli), { cwd, env: ENV, onSpawn: (proc) => { if (id !== undefined) inflight.set(id, proc); } });
   inflight.delete(id);
   if (!readBack) return { exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr, files: {} };
   const out = await exclusive(async () => {
+    hop('read-lock');
     const read = await status.run([READ_SCRIPT], { env: ENV });
+    hop('read-run');
     if (read.exitCode !== 0) throw new Error(`reading ${cwd} back from the sandbox failed: ${read.stderr.slice(0, 300)}`);
     return JSON.parse(await status.fs.readText(OUT));
   });
