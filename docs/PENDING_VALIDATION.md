@@ -8031,3 +8031,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result (window waitfix): the resend is answered (PASS). Still failing: the resent request carries only the resend ('user: [cut:none] build it again'), not the first prompt or the cut turn's partial, because the TUI restart starts a new session (the TUI's stores are in memory: promptHistoryStore, oauthSessionStore). So the resume check is 2 of 4 in this run, not 5 of 5.
 - Open: persist the fx session/checkpoint across TUI runs (the engine's checkpoint is the conversation state; the terminal's stores would need a persistent checkpoint store). Not built.
 - Owner's live prompt at 3 of 8 and the edge webc item: not started.
+
+## Session persistence across TUI runs (windows session, continue, 2026-12-08)
+
+- fx's CLI continues a session with --continue (src/builtins/commands.zig, alias of --resume last), and the runtime takes launch arguments from options.args (web/vendor/fx/wasm-runtime.js line 171).
+- Changes: a page-lifetime session store (pageSessionStore, commit 'session store' in web/fx-tui.js) is passed to the terminal; a second TUI run on the page passes args ['--continue'] (commit 486b266).
+- Result (window continue): 2 of 4 checks. The resend is answered; the resent request still has no first prompt. The group finished in 8.8 s, so the first turn's session commit was not observed; the store may not receive a commit for the first run, or the first turn did not run as the group expects. Not yet established which.
+- Open: find whether the first run commits to the session store (journal the sessionStore calls in the page), then fix the commit or the id. Resume check is not 4 of 4.
+- Owner's live prompt at 3 of 8 and edge webc: not started.
