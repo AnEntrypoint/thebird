@@ -88,7 +88,7 @@ const register = async (body) => {
   if (typeof body.id !== 'string' || !ID_PATTERN.test(body.id)) return json({ error: 'invalid webserver id' }, 400);
   const entry = { id: body.id, title: body.title ?? body.id, description: body.description ?? '', registeredAt: new Date().toISOString(), files: body.files ?? null, port: Number.isInteger(body.port) && body.port > 0 ? body.port : null };
   await save(entry);
-  broadcast('registered', { id: entry.id });
+  broadcast('registered', { id: entry.id, port: entry.port, files: entry.files });
   return json({ ok: true, entry: describe(entry) });
 };
 

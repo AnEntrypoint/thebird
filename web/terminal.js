@@ -23,6 +23,7 @@ import { shellClient } from './shell-client.js';
 import { createPtyAdapter } from './pty-adapter.js';
 import { createSplash } from './splash.js';
 import { interruptFxTui, runFxTui } from './fx-tui.js';
+import './webserver-autostart.js';
 import { createPageHostTools, hostToolExecutor, pageWorkspace } from './fx-host-tools.js';
 import { createPageAsk } from './fx-ask.js';
 import { THEBIRD_FX_CAPABILITIES, THEBIRD_FX_SYSTEM_PROMPT, assertNoHostRefusal } from './fx-capabilities.js';

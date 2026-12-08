@@ -165,6 +165,7 @@ import './witness/groups/158-heredoc-and.mjs';
 import './witness/groups/159-live-routes.mjs';
 import './witness/groups/160-warm-start-local.mjs';
 import './witness/groups/161-fx-single-instance.mjs';
+import './witness/groups/162-panel-autostart.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, '').split('=');
