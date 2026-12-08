@@ -35,6 +35,9 @@ group('fx-continuation', async () => {
         await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 300000);
         await press('c', { ctrl: true });
         await settle("globalThis.thebird.text().trimEnd().endsWith('thebird /workspace>')", 120000);
+        await type('fx');
+        await press('Enter');
+        await settle(banner, 300000);
       }
       await type('[cut:none] build it again');
       await press('Enter');
