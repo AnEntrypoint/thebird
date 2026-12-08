@@ -1,3 +1,4 @@
+import { repairHistoryBody } from './fx-tool-names.js';
 export const DEFAULT_MODEL = 'anthropic/claude-haiku-5.5';
 const GATEWAY_PATHS = ['/v4/ai/language-model', '/v3/ai/language-model'];
 const CLI_MODEL_METADATA = {
@@ -27,7 +28,8 @@ export const providerRegistry = (provider) => JSON.stringify({
   },
 });
 
-export const providerFetch = (provider, apiKey) => (url, init = {}) => {
+export const providerFetch = (provider, apiKey) => (url, rawInit = {}) => {
+  const init = typeof rawInit?.body === 'string' && /completions|responses/.test(String(url)) ? { ...rawInit, body: repairHistoryBody(rawInit.body) } : rawInit;
   if (apiKey === undefined || !String(url).startsWith(`${provider.baseUrl}/`)) return fetch(url, init);
   const headers = new Headers(init.headers);
   headers.set('authorization', `Bearer ${apiKey}`);
