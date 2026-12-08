@@ -57,10 +57,15 @@ try {
   postMessage({ ready: true });
   let queue = Promise.resolve();
   let toolShell = null;
+  const stage = (id, name) => postMessage({ id, stage: name, at: Math.round(performance.now()) });
   const toolAnswer = async (data) => {
+    stage(data.id, 'received');
     toolShell ??= await createShell({ cwd: WORKSPACE, commandTimeoutMs: windowFromUrl(self.location.search) });
+    stage(data.id, 'shell-ready');
     const result = await toolShell.run(data.toolRun);
+    stage(data.id, 'ran');
     await flushFs();
+    stage(data.id, 'flushed');
     postMessage({ id: data.id, ok: true, result });
   };
   const publishAnswer = async (data) => {

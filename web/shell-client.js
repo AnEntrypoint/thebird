@@ -46,6 +46,10 @@ export function shellClient({ url = new URL('./shell-worker.js', import.meta.url
       if (list.length > 500) list.splice(0, list.length - 500);
       return;
     }
+    if (data.stage !== undefined) {
+      (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'bash.stage', stage: data.stage, id: data.id, at: data.at });
+      return;
+    }
     if (data.output !== undefined) {
       outputSink(data.output);
       return;
