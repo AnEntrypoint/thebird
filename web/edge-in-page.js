@@ -135,7 +135,15 @@ const load = async () => {
   mark('sdk');
   const wasmer = new sdk.Wasmer();
   const pageNetwork = typeof globalThis.window === 'undefined' ? { mode: 'disabled' } : { mode: 'wisp', url: wispUrl() };
-  const sandbox = await withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: pageNetwork }), 120000, 'edge sandbox did not start within 120 s');
+  const createSandbox = () => withDeadline(wasmer.sandboxes.create({ packages: [webc, ...dependencies], network: pageNetwork }), 120000, 'edge sandbox did not start within 120 s');
+  let sandbox = await createSandbox();
+  status.resetSandbox = async () => {
+    sandbox = await createSandbox();
+    status.fs = sandbox.fs;
+    globalThis.THEBIRD_FORGET_SYNCED?.();
+    (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.reset', at: Math.round(performance.now()) });
+    return true;
+  };
   mark('ready');
   status.fs = sandbox.fs;
   status.wasmer = wasmer;

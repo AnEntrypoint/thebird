@@ -49,6 +49,7 @@ export const nodeBuiltin = (argv, cwd, { signal } = {}) => runOnEdge('node', arg
 export const sqliteBuiltin = (argv, cwd) => runOnEdge('sqlite3', argv, cwd);
 
 const synced = new Map();
+globalThis.THEBIRD_FORGET_SYNCED = () => synced.clear();
 
 let stagedCommands = 0;
 export const stageCommand = (text) => {
