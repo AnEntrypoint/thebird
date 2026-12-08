@@ -24,6 +24,7 @@ const DRIVER_BODY = String.raw`function fxEdgeDriver(frames) {
   const childProcess = require('child_process');
   globalThis.require = require;
   globalThis.fs = fs;
+  fs.mkdirSync('/workspace', { recursive: true });
   globalThis.util = util;
   const request = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const logs = [];
