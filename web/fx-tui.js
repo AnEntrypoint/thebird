@@ -5,6 +5,7 @@ import { treeSyncedBridge } from './edge-builtin.js';
 import { fxWasm } from './fx-wasm.js';
 import { GhosttyScreen, ghosttyAdapter, loadGhosttyVt } from './ghostty-screen.js';
 import { applyProgramStatus } from './fx-program-status.js';
+import { hydrate, mkdirSync } from './shims/fs.js';
 import { DEFAULT_MODEL, providerFetch, providerOf, providerRegistry } from './fx-provider.js';
 
 const WASM_URL = new URL('./vendor/fx/fx-term.wasm', import.meta.url).href;
@@ -99,6 +100,8 @@ let activeApp = null;
 export const interruptFxTui = () => { const app = activeApp; if (!app) return false; activeApp = null; app.abort(); return true; };
 
 export async function runFxTui(term, fx = {}, host = {}) {
+  await hydrate();
+  mkdirSync('/workspace', { recursive: true });
   const screen = new GhosttyScreen(await loadGhosttyVt(GHOSTTY_URL), term.cols, term.rows);
   term.write("\x1b[?1049h");
   const provider = providerOf(fx);
