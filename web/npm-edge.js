@@ -132,6 +132,7 @@ const commandFor = (name, argv, cli) => {
 };
 
 let syncChain = Promise.resolve();
+globalThis.THEBIRD_RESET_SYNC = () => { syncChain = Promise.resolve(); };
 let npmReady = null;
 
 const exclusive = (work) => {

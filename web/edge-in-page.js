@@ -141,6 +141,7 @@ const load = async () => {
     sandbox = await createSandbox();
     status.fs = sandbox.fs;
     globalThis.THEBIRD_FORGET_SYNCED?.();
+    globalThis.THEBIRD_RESET_SYNC?.();
     (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.reset', at: Math.round(performance.now()) });
     return true;
   };
