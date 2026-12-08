@@ -7951,3 +7951,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - With the honest check, group 112: resend not answered (resendAnswered false). The screen shows 'request failed: incomplete stream' and the resend typed, not answered.
 - Post-Ctrl-C wait (commit 7e746c7): the group waits for the prompt (endsWith 'thebird /workspace>') after Ctrl-C, and it does not return within 120 s (resend3). So the terminal stays busy after the cut: Ctrl-C does not end the fx turn back to the prompt.
 - Product defect, open: the cancelled turn leaves the terminal busy, so the resend cannot be submitted. Next: find where the fx turn's cancel path keeps the shell busy after the stream error (web/fx-in-page.js ask cancellation, and the shell's run for the fx command).
+
+## Background-server panel (queue item, 2026-12-08)
+
+- Serving: group site-background (157) passes 2 of 2 on tree 8106749 (window thebird-panel): a background node server in the edge sandbox answers a request that crossed the service worker, the page and the sandbox.
+- Panel: not done. The web-servers panel does not yet show the background server's state, and the server is not yet started from its registration (the stage-3 items). Not witnessed.
+- Owner's live prompt at 3 of 8 and the edge webc from the shared pin: not started.
