@@ -8006,3 +8006,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result (thebird-resume2): 1 of 5 checks pass. The answer marker is on the TUI screen only after the 300 s wait has expired: the resent turn's tool call runs for minutes before it fails ('1 command · 1 failed'), so the resend is slow, not absent.
 - Open: why the resent tool call takes minutes and fails. Next: capture the failing call's input and error (journal the fx tool events for the resent turn), then fix at source.
 - Owner's live prompt at 3 of 8 and the edge webc item: not started.
+
+## Resent tool call: the cut turn's partial call is replayed (windows resume4, repair, repair2, repair3, 2026-12-08)
+
+- Found: the resent request's history carries the cut turn's tool call (assistant with tool_calls) and its result 'run_code does not take argument \' (tool result from the replay). The cut left the call's arguments incomplete, and the replay makes run_code reject them. The journal showed no bash or edge entries for the resent turn, so the call is not a shell call.
+- Repairs in place (commits 717f783, 848f9eda, de59e342): repairHistoryBody (web/fx-tool-names.js, node tests 9 of 9) drops assistant tool calls whose arguments do not parse, with their results, in the ask fetch, the TUI provider fetch, and the TUI gateway fetch (repairingFetch).
+- Result: no effect on the resumed turn (repair3: the same tool-result line is replayed; no provider.history_drop journaled), so the replayed call's arguments are valid JSON with a name run_code does not accept. The JSON check does not catch it.
+- Open: drop replayed partial calls by the cut rule (a call with no result before the cut) or validate arguments against run_code's schema. Witness: group fx-continuation, 1 of 5.
+- Owner's live prompt at 3 of 8 and edge webc: not started.
