@@ -159,10 +159,19 @@ const load = async () => {
       const loadBegan = performance.now();
       bashPackage = wasmer.packages.load(dependencies[index]).then((loaded) => { (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'bash-package-load', at: Math.round(performance.now()), ms: Math.round(performance.now() - loadBegan), bytes: dependencies[index]?.length ?? null }); return loaded; });
     }
-    return (await bashPackage).command('bash');
+    const pkg = await bashPackage;
+    const commandBegan = performance.now();
+    const selected = pkg.command('bash');
+    (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'bash-command-select', at: Math.round(performance.now()), ms: Math.round(performance.now() - commandBegan) });
+    return selected;
   };
   status.exec = async (command, args, options = {}) => {
-    const proc = await sandbox.command(await selectorFor(command), args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+    const selectorBegan = performance.now();
+    const selector = await selectorFor(command);
+    (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'selector', at: Math.round(performance.now()), ms: Math.round(performance.now() - selectorBegan) });
+    const spawnBegan = performance.now();
+    const proc = await sandbox.command(selector, args, options).spawn({ stdin: 'closed', stdout: 'pipe', stderr: 'pipe' });
+    (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'spawn', at: Math.round(performance.now()), ms: Math.round(performance.now() - spawnBegan) });
     const [stdout, stderr, finished] = await Promise.all([collect(proc.stdout), collect(proc.stderr), proc.wait({ check: false })]);
     return { exitCode: finished.exitCode, stdout, stderr };
   };
