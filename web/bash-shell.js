@@ -95,6 +95,12 @@ export const createShell = async ({ cwd = '/workspace', commandTimeoutMs = COMMA
     if (sandboxLine.includes('\n')) sandboxLine = 'sh ' + stageCommand(sandboxLine);
     const result = await runSessionLine(envPrefix() + sandboxLine, current, last, { readBack: !READ_ONLY.has(name) || Boolean(targets.stdout || targets.stderr) });
     current = result.cwd || current;
+    if (result.exitCode === 0 && targets.stdout && targets.stdout.target !== '/dev/null') {
+      const path = posix.resolve(current, targets.stdout.target);
+      const back = await runSessionLine("cat '" + path.replace(/'/g, "'\\''") + "'", current, 0, { readBack: false });
+      if (back.exitCode !== 0) return { exitCode: 1, output: 'the write to ' + path + ' did not land in the sandbox: ' + back.stderr };
+      writeFileSync(path, back.stdout);
+    }
     return { exitCode: result.exitCode, output: result.stdout + result.stderr };
   };
 
