@@ -54,3 +54,27 @@ export const cleanedResponse = (response, onRewrite = () => {}) => {
   });
   return new Response(response.body.pipeThrough(transform), { status: response.status, statusText: response.statusText, headers: response.headers });
 };
+
+export const repairHistoryBody = (text, onDrop = () => {}) => {
+  let body;
+  try { body = JSON.parse(text); } catch { return text; }
+  if (!body || !Array.isArray(body.messages)) return text;
+  const dropped = new Set();
+  const kept = [];
+  for (const message of body.messages) {
+    if (message?.role === 'tool' && dropped.has(message.tool_call_id)) continue;
+    if (message?.role === 'assistant' && Array.isArray(message.tool_calls)) {
+      const broken = message.tool_calls.filter((call) => { try { JSON.parse(call?.function?.arguments ?? '{}'); return false; } catch { return true; } });
+      if (broken.length > 0) {
+        for (const call of broken) { dropped.add(call.id); onDrop(call.function?.name ?? '', call.id); }
+        const rest = message.tool_calls.filter((call) => !broken.includes(call));
+        if (rest.length === 0 && !message.content) continue;
+        kept.push({ ...message, tool_calls: rest.length ? rest : undefined });
+        continue;
+      }
+    }
+    kept.push(message);
+  }
+  body.messages = kept;
+  return JSON.stringify(body);
+};

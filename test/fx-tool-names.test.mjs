@@ -51,3 +51,26 @@ test('a stream whose tool name is split across chunks is cleaned line by line', 
   assert.match(text, /data: \[DONE\]/);
   assert.deepEqual(rewrites, ['read_file']);
 });
+
+test('a tool call whose arguments are cut off is dropped with its result before the history is sent', async () => {
+  const { repairHistoryBody } = await import('../web/fx-tool-names.js');
+  const dropped = [];
+  const body = JSON.stringify({ model: 'm', messages: [
+    { role: 'user', content: 'build it' },
+    { role: 'assistant', content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'run_code', arguments: '{"body":"\\' } }] },
+    { role: 'tool', tool_call_id: 'c1', content: 'partial' },
+    { role: 'user', content: 'build it again' },
+  ] });
+  const out = JSON.parse(repairHistoryBody(body, (name, id) => dropped.push([name, id])));
+  assert.deepEqual(out.messages.map((m) => m.role), ['user', 'user']);
+  assert.deepEqual(dropped, [['run_code', 'c1']]);
+});
+
+test('a complete tool call is kept with its result', async () => {
+  const { repairHistoryBody } = await import('../web/fx-tool-names.js');
+  const body = JSON.stringify({ messages: [
+    { role: 'assistant', tool_calls: [{ id: 'c2', function: { name: 'run_code', arguments: '{"body":"x"}' } }] },
+    { role: 'tool', tool_call_id: 'c2', content: 'ok' },
+  ] });
+  assert.equal(repairHistoryBody(body), body);
+});
