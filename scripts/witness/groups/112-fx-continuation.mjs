@@ -43,7 +43,7 @@ group('fx-continuation', async () => {
       await press('Enter');
       seen.resendAnswered = await settle("(" + TUI_SCREEN + ").split('" + ANSWER + "').length > " + (OK_FLOW ? 2 : 1), 300000);
       seen.screen = await evaluate(TUI_SCREEN);
-      seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge|provider|ask|model|session)/.test(e.type)).map((e) => ({ t: e.type, at: e.at, ms: e.ms, hop: e.hop ?? e.stage ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 70), id: e.id, revision: e.revision, found: e.found, args: e.args, stored: e.stored })).slice(-40))");
+      seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge|provider|ask|model|session|tui)/.test(e.type)).map((e) => ({ t: e.type, at: e.at, ms: e.ms, hop: e.hop ?? e.stage ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 70), id: e.id, revision: e.revision, found: e.found, args: e.args, stored: e.stored, count: e.count })).slice(-40))");
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
     },
   });
