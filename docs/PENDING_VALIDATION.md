@@ -7847,3 +7847,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - The repo plan's command is multi-line in the model's output, and run() in web/bash-shell.js splits multi-line commands into lines (commit 53e6f95) before they reach the sandbox. A double quote that spans lines is therefore cut at the line break: the first line goes to the sandbox with an open quote.
 - Not confirmed: running the exact command in the sandbox bash and timing it. Not fixed: the builder has two options, (a) run the command as one unit when it parses as a whole (this needs run() to stop line-splitting a command that parses, while keeping the terminal's heredoc collector), or (b) reject a command with an unclosed quote before it is spawned. Option (b) fails the repo plan's command (it is legal bash across lines), so option (a) is the fix for the repo row.
 - Rows red: repo, script, showcase. Item 5 and the efficiency item not started.
+
+## Staged multi-line commands and the sandbox process (window thebird-stage, 2026-12-08)
+
+- Change (commit 5aa2b59): a command that parses as a whole runs as one unit (run() no longer splits it), and a multi-line sandbox command is staged as a file under /workspace/.thebird/session and run with sh. node tests: parser, splitter and tool-name suites 965 of 965 pass.
+- Result on Pages (window thebird-stage): the repo, script, showcase and progress plans' first calls still time out at 150 s; the static plan passes. Their sync (2.7 s), command select and spawn (52 ms) finish, and the sandbox process runs until about 161 s.
+- So the quote was not the sole cause: a staged file also hangs in the sandbox. The four failing first calls share no quote-only feature (showcase and progress use a one-line mkdir and heredoc; repo and script use printf). Not yet isolated. Next: run the same staged file in the sandbox alone and time it (sh on the file, with and without the trailing newline), and compare with the static plan's first command, which does run.
+- Rows red: repo, script, showcase, progress-gui. Item 5 and the efficiency item not started.
