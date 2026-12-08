@@ -7808,3 +7808,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - So the stall is the first bash calls on those plans, and it persists for the next call; once the stuck call's window passes the shell answers again. The commands themselves are fast when they run (the direct probe shows 0.2 s to 4 s).
 - Not established: why a call issued about 10 s into a page hangs. Candidates to test: a bash call issued in the window where the edge becomes ready while the shell's first edge-using path is pending; the heredoc collector left open by a call that never returned (the script plan's first call contains a heredoc header in a later line); the fx tool dispatch waiting on the first answer.
 - Open: the corpus rows repo, script and showcase stay red until the hang is fixed.
+
+## Where the first model-issued bash call stops (window thebird-stages, Pages, 2026-12-08)
+
+- Stages logged by the worker (bash.stage: received, shell-ready, ran, flushed), with the page journal's bash.call (commit 98b030e).
+- Handshake is fine: the call is received and the toolShell is created at once (received and shell-ready within the same millisecond), so the message path and createShell are not the stop.
+- Repo, script and showcase plans: the first call (id 3) is received at about 600 to 830 ms (worker clock) and is stuck in toolShell.run; its 'ran' mark comes only about 158 to 161 s later, after the page's 150 s window has already reported it did not answer. The fx host then sends the next call (id 4) only after that, which is why the next call appears to hang too.
+- Static-site plan: the first call's run takes 5 s (received 26653, ran 31803), so the same worker path works when the command runs.
+- Stop: inside toolShell.run for the first command of those three plans. Not yet isolated which await in runForeground holds it. Next: stage markers inside runOne/runForeground (start, the first await that resolves, end) on the repo plan's first command.
+- Rows stay red until the stall inside run is fixed.
