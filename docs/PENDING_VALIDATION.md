@@ -7971,3 +7971,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: unchanged. After Ctrl-C the prompt does not return within 120 s; resend not answered (group fx-continuation, 3 of 6 checks pass; the two missed waits are the prompt and the answer).
 - So the busy state is not the engine close. Next: check whether the Ctrl-C cancel reaches the running fx command (shell cancel -> abort signal -> fxBuiltin ask), and what the terminal's run is waiting on after the stream error.
 - Owner's live prompt (3 of 8) and edge webc not started.
+
+## Ctrl-C: where the busy state is (code reading and screen, 2026-12-08)
+
+- The browser terminal has no OS process group. Ctrl-C reaches the shell: pty-adapter interrupt calls client.cancel(), which posts cancel to the worker, and after 1.5 s replaces the worker if the run is still going. The shell's cancel aborts the signal that fx ask listens to, so the cancel does reach the command.
+- The busy state is the fx TUI takeover (web/takeover.js: requestTakeover hands the terminal to the page until settleTakeover). After the cut the captured screen shows the TUI input box holding the resend text ('┃ [cut:none] build it again') and the request-failed line, not the shell prompt. So the keys go to the TUI: the resend is typed into its input and Enter does not submit it, and Ctrl-C is handled by the TUI, not the shell.
+- So the fix is in the TUI's key handling (Enter submit after a failed turn, and Ctrl-C ending the TUI), or in ending the takeover when the turn fails. Not built in this step.
+- Witness: group fx-continuation with the bounded close (cancelfix) still fails the prompt and the answer checks.
