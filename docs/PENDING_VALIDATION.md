@@ -7799,3 +7799,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Probe (warm profile, Pages, edge ready): a shell echo takes about 0.2 s (T2 to T3, 181 ms); `ls /workspace` about 1.8 s (includes typing); `node -e` through the edge 4.2 s and 3.7 s on repeat. So a direct bash round trip is seconds, not 150 s, and the edge is not the slow path for direct commands.
 - The corpus's 'bash did not answer within 150 s' is therefore on the fx-issued bash calls (the plans' own tool calls), not on a typed command. Not reproduced by the probe. Next: record each fx-issued bash call's start and answer time in the corpus (the journal), then find which call waits.
 - Page-load flake: 'no terminal' (the page never creates its terminal) occurred on 2 of 3 probe runs on this build (thebird-bashtime, thebird-bashtime2 ran; one reached the terminal). Not fixed; it is a separate page-load failure.
+
+## Model-issued bash calls on the corpus rows (window thebird-bashcalls, Pages, 2026-12-08)
+
+- Journal (web/fx-host-tools.js, bash.call with start, duration, outcome, command), reported per plan by the deployed corpus group.
+- Static-site plan: first call at 49369 ms, 7176 ms, ok; later calls 1.6 to 3 s, ok.
+- Repo, script and showcase plans: the first model-issued bash call starts at about 10 to 11 s into a fresh page and does not answer within 150 s (150000 ms, 'did not answer'). The next call also times out at 150 s (repo: 'cat corpus-repo/math.js'; script: the report.sh heredoc). The calls after that complete (repo sed 3.3 s, node test 2.4 s; script sh report.sh nonzero 79 in 1.6 s).
+- So the stall is the first bash calls on those plans, and it persists for the next call; once the stuck call's window passes the shell answers again. The commands themselves are fast when they run (the direct probe shows 0.2 s to 4 s).
+- Not established: why a call issued about 10 s into a page hangs. Candidates to test: a bash call issued in the window where the edge becomes ready while the shell's first edge-using path is pending; the heredoc collector left open by a call that never returned (the script plan's first call contains a heredoc header in a later line); the fx tool dispatch waiting on the first answer.
+- Open: the corpus rows repo, script and showcase stay red until the hang is fixed.
