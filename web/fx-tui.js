@@ -94,6 +94,9 @@ const providerEnvironment = (fx, provider) => ({
   ...(fx.env ?? {}),
 });
 
+let activeApp = null;
+export const interruptFxTui = () => { const app = activeApp; if (!app) return false; activeApp = null; app.abort(); return true; };
+
 export async function runFxTui(term, fx = {}, host = {}) {
   const screen = new GhosttyScreen(await loadGhosttyVt(GHOSTTY_URL), term.cols, term.rows);
   term.write("\x1b[?1049h");
@@ -113,10 +116,12 @@ export async function runFxTui(term, fx = {}, host = {}) {
     ...(host.workspace === undefined ? {} : { workspace: host.workspace }),
     onEvent: onTuiEvent,
   });
+  activeApp = app;
   app.interactive.catch(() => {});
   try {
     return await app.exited;
   } finally {
+    activeApp = null;
     app.abort();
     screen.free();
     term.write("\x1b[?1049l");

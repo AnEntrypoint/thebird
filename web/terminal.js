@@ -22,7 +22,7 @@ import { Unicode11Addon } from './vendor/xterm/addon-unicode11.mjs';
 import { shellClient } from './shell-client.js';
 import { createPtyAdapter } from './pty-adapter.js';
 import { createSplash } from './splash.js';
-import { runFxTui } from './fx-tui.js';
+import { interruptFxTui, runFxTui } from './fx-tui.js';
 import { createPageHostTools, hostToolExecutor, pageWorkspace } from './fx-host-tools.js';
 import { createPageAsk } from './fx-ask.js';
 import { THEBIRD_FX_CAPABILITIES, THEBIRD_FX_SYSTEM_PROMPT, assertNoHostRefusal } from './fx-capabilities.js';
@@ -163,6 +163,7 @@ client.onTakeover(async ({ id, fx }) => {
 });
 term.onData((data) => {
   if (!takingOver) pty.onData(data);
+  else if (data === '\x03') interruptFxTui();
 });
 term.onResize(({ cols }) => pty.resize(cols));
 const terminalBox = document.getElementById('terminal');
