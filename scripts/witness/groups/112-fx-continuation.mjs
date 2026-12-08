@@ -37,7 +37,7 @@ group('fx-continuation', async () => {
         await settle("globalThis.thebird.text().trimEnd().endsWith('thebird /workspace>')", 120000);
         await type('fx');
         await press('Enter');
-        await settle(banner, 300000);
+        await settle('(' + banner + ') || (' + TUI_SCREEN + ').includes(\'┃\')', 300000);
       }
       await type('[cut:none] build it again');
       await press('Enter');
