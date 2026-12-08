@@ -7992,3 +7992,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Witness (group panel-autostart, 162): PASS 2 of 2. A server registered by POST alone (no page call to thebird_startBackground) answers 200 on sites/autostart/hello?x=1 with 'autostart GET /hello?x=1', after one poll.
 - The web-servers panel display (appLabel) was already present; this item is the start from registration.
 - Owner's live prompt at 3 of 8 and the edge webc item: not started.
+
+## Resend reopens the fx turn (window thebird-resume, commit c91543c, 2026-12-08)
+
+- Change: group fx-continuation types 'fx' after the prompt returns after Ctrl-C and waits for its banner, then sends the resend.
+- Result: the resend runs as an fx turn ('1 tool call · 1 command · 1 failed' on screen); the answer marker (tool-result=seen) does not appear. 1 of 5 checks pass; the resend's tool call fails, so the turn does not complete.
+- Open: the resent turn's tool call fails. Next: read the failing tool call's error from the screen and the journal, then fix it.
+- Owner's live prompt at 3 of 8 and the edge webc item: not started.
