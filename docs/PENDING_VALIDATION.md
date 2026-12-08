@@ -7868,3 +7868,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: the deployed corpus group finishes in 234 s (was about 1000 s) and passes 14 of 18 checks (was 12 of 18). Showcase's first answer now passes; the stuck calls report 'bash (stuck after 20 s: ...) did not answer'.
 - Still red: repo (test.mjs missing, and the expected a - b after the sed), script (the report.sh heredoc call is stuck, so 'saved' is missing), showcase served and progress-gui served (the page is not served after the stuck write). These follow the abandoned first calls; the sandbox process outlives its command (see the previous entry), so later calls queue behind it.
 - Risk recorded: a 20 s limit cuts off legitimately slow model commands (npm install, cold node). Not measured here; any such command now fails at 20 s with its name in the error.
+
+## 60 s window and killing the live sandbox processes (window thebird-killlive, Pages, 2026-12-08)
+
+- Changes (commit 7e929f8): the model-issued bash window is 60 s; a call that expires kills the sandbox processes it registered (status.exec keeps the live set; THEBIRD_KILL_LIVE).
+- Result: 14 of 18 checks pass (same as the 20 s window), the group takes 727 s. Repo, script, showcase-served and progress-served stay red.
+- The kill did not clear the sandbox: after the first call's 60 s expiry and the kill, the next call (cat corpus-repo/math.js) also stalls for 60 s. So the sandbox instance itself stays wedged after the first stuck command; killing its registered processes does not free it.
+- Next (the fallback that does not need a verified group kill): when a bash call expires, recreate the sandbox (a new wasmer.sandboxes.create in the edge page, replacing the wedged one) and sync the workspace again; the edge page holds the sandbox in a closure, so this needs a reset path in web/edge-in-page.js.
+- Risk: the 60 s window still applies to legitimately slow commands; it is the value the owner asked for.
