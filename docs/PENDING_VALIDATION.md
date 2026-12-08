@@ -8039,3 +8039,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result (window continue): 2 of 4 checks. The resend is answered; the resent request still has no first prompt. The group finished in 8.8 s, so the first turn's session commit was not observed; the store may not receive a commit for the first run, or the first turn did not run as the group expects. Not yet established which.
 - Open: find whether the first run commits to the session store (journal the sessionStore calls in the page), then fix the commit or the id. Resume check is not 4 of 4.
 - Owner's live prompt at 3 of 8 and edge webc: not started.
+
+## Session store calls, first and continued run (window sesslog, 2026-12-08)
+
+- The page session store journals load, list and commit (commit 9b3d19e).
+- Result (window sesslog, group 112): one session.commit (at 2442 ms, the first run) and no session.load or session.list in the page. So the first run stores its session, and the continued run never asks the store for it.
+- So --continue does not reach the core's session lookup in this build (the args are passed through options.args; the core did not call fx_session_list). The continued run starts without the stored session.
+- Open: find where the core turns --continue into a session lookup (the fx_session_list import in web/vendor/fx/wasm-runtime.js and the CLI resume path in the fx source), and the id the commit used. Resume check 2 of 4; not 4 of 4.
+- Owner's live prompt at 3 of 8 and edge webc: not started.
