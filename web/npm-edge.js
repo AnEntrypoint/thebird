@@ -260,7 +260,9 @@ export const prewarmEdge = async () => {
 };
 
 export const runBashLine = async ({ command, cwd, files, keep, known, deleted, status, readBack }) => {
+  const began = performance.now();
   const result = await runNpmOnEdge({ name: 'bash', argv: ['-c', sessionScript(command, status, cwd)], cwd, files, keep, known, deleted, readBack });
+  (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'bash.edge', ms: Math.round(performance.now() - began), exitCode: result.exitCode, command: command.slice(0, 100), timing: result.stats ?? null });
   const marker = result.stderr.match(/\x1e([^\x1e]*)\x1e/);
   return { ...result, stderr: result.stderr.replace(/\x1e[^\x1e]*\x1e/, ''), cwd: marker ? marker[1] : cwd };
 };
