@@ -8014,3 +8014,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result: no effect on the resumed turn (repair3: the same tool-result line is replayed; no provider.history_drop journaled), so the replayed call's arguments are valid JSON with a name run_code does not accept. The JSON check does not catch it.
 - Open: drop replayed partial calls by the cut rule (a call with no result before the cut) or validate arguments against run_code's schema. Witness: group fx-continuation, 1 of 5.
 - Owner's live prompt at 3 of 8 and edge webc: not started.
+
+## Resumed tool call: raw payload diff and the fixes (windows raw-fail, stubargs, bridgews, 2026-12-08)
+
+- Raw failing payload (window raw-fail, group 112 raw messages): the cut turn's assistant call is run_code with arguments streamed as {"lines" then :3} (web/vendor-independent stub: scripts/fx-stub-plan.mjs). The tool reply: 'run_code does not take argument "lines"; accepted fields: body, format, deadline_ms'.
+- Working call (the stub's answer path for run_code): the same stub emitted the same lines argument for any tool, so the diff is the argument field: lines (rejected) against body (accepted).
+- Fix 1 (commit b7ddb4f, stub): run_code calls stream {"body" and :"return 3;"}; the other tools keep {"lines":3}.
+- After fix 1 (window stubargs): the reply is ENOENT: no such file or directory, scandir '/workspace' from the run_code call. Fix 2 (commit 20013af, bridge creates /workspace in the sandbox driver): the same ENOENT (window bridgews), so the failing listing is not in the sandbox driver's fs; it is the page-side fs, not hydrated on the TUI path (the shell worker hydrates its fs, the TUI does not). Not yet fixed.
+- Resume check: 1 of 5 (window bridgews).
+- Owner's live prompt at 3 of 8 and edge webc: not started.
