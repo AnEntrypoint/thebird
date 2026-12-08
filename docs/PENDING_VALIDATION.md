@@ -7957,3 +7957,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Serving: group site-background (157) passes 2 of 2 on tree 8106749 (window thebird-panel): a background node server in the edge sandbox answers a request that crossed the service worker, the page and the sandbox.
 - Panel: not done. The web-servers panel does not yet show the background server's state, and the server is not yet started from its registration (the stage-3 items). Not witnessed.
 - Owner's live prompt at 3 of 8 and the edge webc from the shared pin: not started.
+
+## Background-server panel: what exists and what is missing (2026-12-08)
+
+- Panel display: web/webserver-shell.js appLabel already renders app.state and the port (state 'background' with its port, from the registry's describe in web/thebird-sw-routes.js). A witness showing the panel with a background entry is not written.
+- Start from registration: not built. The service worker's register (web/thebird-sw-routes.js) stores {files, port} and broadcasts 'registered', but nothing on the page starts the background server from that entry; the only start is the page call thebird_startBackground (web/terminal.js).
+- Needed: a page listener for the 'registered' broadcast that reads the entry's files and port and calls startBackground(port, files), plus a witness that registers a server by POST alone and gets an answer on sites/<id>/ without the page call.
+- Next items (owner's live prompt at 3 of 8, edge webc from the shared pin) and the resend defect not started in this step.
