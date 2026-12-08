@@ -156,7 +156,8 @@ const load = async () => {
     if (command !== 'bash') return command;
     if (!bashPackage) {
       const index = (manifest.packages ?? []).findIndex((entry) => entry.webcSha256 === BASH_WEBC_SHA256);
-      bashPackage = wasmer.packages.load(dependencies[index]);
+      const loadBegan = performance.now();
+      bashPackage = wasmer.packages.load(dependencies[index]).then((loaded) => { (globalThis.THEBIRD_FX_JOURNAL ??= []).push({ type: 'edge.hop', hop: 'bash-package-load', at: Math.round(performance.now()), ms: Math.round(performance.now() - loadBegan), bytes: dependencies[index]?.length ?? null }); return loaded; });
     }
     return (await bashPackage).command('bash');
   };
