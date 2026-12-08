@@ -91,6 +91,13 @@ try {
     await flushFs();
     postMessage(reply);
   };
+  const toolOnMain = async (data) => {
+    postMessage({ id: data.id, stage: 'received', at: Math.round(performance.now()) });
+    const result = await shell.run(data.toolRun);
+    postMessage({ id: data.id, stage: 'ran', at: Math.round(performance.now()) });
+    await flushFs();
+    postMessage({ id: data.id, ok: true, result });
+  };
   self.onmessage = ({ data }) => {
     if (data.init) return;
     if (data.serve !== undefined) {
@@ -127,7 +134,7 @@ try {
       return;
     }
     if (data.toolRun !== undefined) {
-      toolAnswer(data).catch((err) => postMessage({ id: data.id, ok: false, error: err.message }));
+      queue = queue.then(() => toolOnMain(data)).catch((err) => postMessage({ id: data.id, ok: false, error: err.message }));
       return;
     }
     if (data.publish !== undefined) {
