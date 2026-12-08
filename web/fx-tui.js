@@ -136,6 +136,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
     ...(host.hostToolExecutor === undefined ? {} : { hostToolExecutor: host.hostToolExecutor }),
     ...(host.workspace === undefined ? {} : { workspace: host.workspace }),
     sessionStore: pageSessionStore,
+    args: pageSessions.size > 0 ? ['--continue'] : [],
     onEvent: onTuiEvent,
   });
   activeApp = app;
