@@ -30,7 +30,7 @@ group('fx-continuation', async () => {
       await type(FIRST);
       await press('Enter');
       if (OK_FLOW) {
-        await settle("globalThis.thebird.text().includes('" + ANSWER + "')", 300000);
+        await settle("(" + TUI_SCREEN + ").includes('" + ANSWER + "')", 300000);
       } else {
         await settle("['" + FAILED.join("', '") + "'].some((text) => globalThis.thebird.text().includes(text))", 300000);
         await press('c', { ctrl: true });
@@ -41,7 +41,7 @@ group('fx-continuation', async () => {
       }
       await type('[cut:none] build it again');
       await press('Enter');
-      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000);
+      seen.resendAnswered = await settle("(" + TUI_SCREEN + ").split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000);
       seen.screen = await evaluate(TUI_SCREEN);
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
     },
