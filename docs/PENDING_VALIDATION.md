@@ -7978,3 +7978,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - The busy state is the fx TUI takeover (web/takeover.js: requestTakeover hands the terminal to the page until settleTakeover). After the cut the captured screen shows the TUI input box holding the resend text ('┃ [cut:none] build it again') and the request-failed line, not the shell prompt. So the keys go to the TUI: the resend is typed into its input and Enter does not submit it, and Ctrl-C is handled by the TUI, not the shell.
 - So the fix is in the TUI's key handling (Enter submit after a failed turn, and Ctrl-C ending the TUI), or in ending the takeover when the turn fails. Not built in this step.
 - Witness: group fx-continuation with the bounded close (cancelfix) still fails the prompt and the answer checks.
+
+## Ctrl-C returns the terminal to a prompt (window thebird-ctrlc, 2026-12-08, commit 30e42c4)
+
+- Change: Ctrl-C while the fx TUI holds the terminal ends the TUI (fx-tui interruptFxTui; terminal.js calls it on \x03 during the takeover). The browser has no OS process group; the fx TUI takeover is the process that holds the terminal, and ending it is the equivalent.
+- Witness (group fx-continuation, cancelctrlc run): the screen shows 'fx exited with status 130' and then the shell prompt ('thebird /workspace>'). Ctrl-C returns the terminal to a prompt: PASS on the defect's own terms.
+- Remaining group-112 failures are the flow, not Ctrl-C: the group types the resend into the TUI after Ctrl-C, but the TUI has exited, so the resend runs as a shell line ('bash: line 6: ...'). Whether a resend should reopen fx is a decision for the owner; the group's expectation (resend into the open TUI) no longer applies.
+- Owner's live prompt (3 of 8) and edge webc not started.
