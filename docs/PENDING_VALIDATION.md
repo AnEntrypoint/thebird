@@ -7906,3 +7906,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Result (thebird-guard): 14 of 18 (static passes again). Repo and script still fail: the first call's command does not complete in the sandbox (stuck after 60 s), so no file exists to read back; the retried call's cat reports no such file. The read-back is never reached for those writes.
 - So the write does not complete inside the sandbox during the first call, which is earlier than the read-back. Open: why the sandbox does not complete the first command (the same class as the earlier 150 s process), which the explicit read-back cannot fix.
 - Repo, script, showcase-served and progress-served stay red. Item 5 and the efficiency item not started.
+
+## Is the first command a sandbox fault or a page fault? (windows thebird-sandboxprobe2, thebird-typedrepo, 2026-12-08)
+
+- Fresh sandbox, run directly (resetSandbox, then exec of the repo plan's first command): finishes in 326 ms with exit 0 and output 'math.js test.mjs'. The baseline echo takes 1.2 s. So the sandbox does not hang on this command: the fault is on the page.
+- Typed into the terminal on a fresh page (main shell): finishes in 5552 ms wall, with the right output.
+- The model's tool call takes a different route: the worker's toolRun went to a separate toolShell instance outside the serial queue, and that is the path that stalls (stage logs: received, shell ready, then no 'ran').
+- Fix (commit 9d12b0b): a toolRun is queued on the terminal's own shell, like a typed command, and reports its stages ('received', 'ran').
+- docs/sandbox-hang.md not written: the sandbox run finished, so the cause is the page path, not the sandbox.
