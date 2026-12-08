@@ -34,11 +34,12 @@ export function plan({ messages, tools }) {
     return { frames: [chunk({ role: 'assistant', content: 'tool-result=seen' }), chunk({}, 'stop')], mode: 'answer' };
   }
   const name = tools[0]?.function?.name ?? tools[0]?.name ?? 'thebird_ports';
+  const argumentFragments = name === 'run_code' ? ['{"body"', ':"return 3;"}'] : ['{"lines"', ':3}'];
   return {
     frames: [
       chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call_stub_1', type: 'function', function: { name, arguments: '' } }] }),
-      chunk({ tool_calls: [{ index: 0, function: { arguments: '{"lines"' } }] }),
-      chunk({ tool_calls: [{ index: 0, function: { arguments: ':3}' } }] }),
+      chunk({ tool_calls: [{ index: 0, function: { arguments: argumentFragments[0] } }] }),
+      chunk({ tool_calls: [{ index: 0, function: { arguments: argumentFragments[1] } }] }),
       chunk({}, 'tool_calls'),
     ],
     mode: cutMode(lastUserText(messages)),
