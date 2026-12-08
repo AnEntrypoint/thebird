@@ -96,6 +96,23 @@ const providerEnvironment = (fx, provider) => ({
   ...(fx.env ?? {}),
 });
 
+const pageSessions = new Map();
+let pageRevision = 0;
+const pageSessionStore = {
+  load: (id) => pageSessions.get(id) ?? null,
+  commit: (id, bytes, expectedRevision) => {
+    const current = pageSessions.get(id);
+    if (expectedRevision !== undefined && current && current.revision !== expectedRevision) {
+      const conflict = new Error('session revision conflict');
+      conflict.code = 'FX_SESSION_REVISION_CONFLICT';
+      throw conflict;
+    }
+    const revision = String(++pageRevision);
+    pageSessions.set(id, { bytes, revision });
+    return { revision };
+  },
+  list: () => [...pageSessions].map(([id, record]) => ({ id, revision: record.revision })),
+};
 let activeApp = null;
 export const interruptFxTui = () => { const app = activeApp; if (!app) return false; activeApp = null; app.abort(); return true; };
 
@@ -118,6 +135,7 @@ export async function runFxTui(term, fx = {}, host = {}) {
     ...(host.tools === undefined ? {} : { tools: host.tools }),
     ...(host.hostToolExecutor === undefined ? {} : { hostToolExecutor: host.hostToolExecutor }),
     ...(host.workspace === undefined ? {} : { workspace: host.workspace }),
+    sessionStore: pageSessionStore,
     onEvent: onTuiEvent,
   });
   activeApp = app;
