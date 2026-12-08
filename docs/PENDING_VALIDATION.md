@@ -7832,3 +7832,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Stop: between the sync run and the exec. status.exec (web/edge-in-page.js) awaits selectorFor('bash') (line 155), which for the bash command loads the bash package with wasmer.packages.load(dependencies[index]) the first time per page (bashPackage is per page). The first call waits for that load (about 150 s on Pages); the boot prewarm starts the same load, so the user's call queues behind the prewarm's load instead of finding it done.
 - The static plan's first call does not show the wait in this run (its exec is fast), so the load time varies between pages; the same package load is the only long hop.
 - Fix not yet made: the load itself must get faster (compiled module cache, or a cheaper bash path) — that is the spec's cold-load work (item 4). Rows stay red until the load finishes sooner.
+
+## Bash package load is not the cost; the sandbox process is (windows thebird-bashload, thebird-spawn, 2026-12-08)
+
+- The bash package load (wasmer.packages.load) takes 28 to 54 ms (bash-package-load, 1870786 bytes). It is not the 150 s.
+- The selector (31 ms) and the spawn (39 to 65 ms) of the stuck call are fast (thebird-spawn; the spawn hop for the stuck call completes at 12844 ms, 662 ms after its sync run).
+- The stuck part is the sandbox process itself: the stuck call's exec completes only at about 166 s, so the bash process that the call spawned runs for about 150 s before its output and exit are collected (exec hop 149973 ms). The fast static-plan execs run in 0.2 to 2.6 s.
+- The stuck command is the repo plan's multi-line command with an unclosed double quote across lines (printf '%s\n' "import { add } from './math.js';" "if (add(2 ..."). The sandbox bash waits for more input on that quote; stdin is closed, so the wait is not an input wait. Not yet confirmed as the cause: the next check is to run that exact quoted multi-line command in the sandbox bash directly and time it.
+- Rows red: repo, script, showcase. Items 5 and the efficiency item not started.
