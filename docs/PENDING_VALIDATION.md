@@ -8047,3 +8047,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - So --continue does not reach the core's session lookup in this build (the args are passed through options.args; the core did not call fx_session_list). The continued run starts without the stored session.
 - Open: find where the core turns --continue into a session lookup (the fx_session_list import in web/vendor/fx/wasm-runtime.js and the CLI resume path in the fx source), and the id the commit used. Resume check 2 of 4; not 4 of 4.
 - Owner's live prompt at 3 of 8 and edge webc: not started.
+
+## Resume check 4 of 4 (window banneror, 2026-12-08)
+
+- Lookup, first run vs continued run (window lookup2): first run tui.start args [] stored none, then session.commit session_8aaee9da… revision 1. Continued run tui.start args ['--continue'] stored that id, then session.list count 1 and no session.load: the core rejected the list.
+- Cause, from the fx source (src/core/session/js_host_session_store.zig list parser): each entry must be {id, updatedAtMs (integer)}. The page store returned {id, revision}, so the whole list failed with InvalidSessionList and --continue started a new session.
+- Fix (commit 2ca5a13): the page store records updatedAtMs on commit and lists {id, updatedAtMs}.
+- Group fix (commit 87df0e2): after reopening fx, the group waits for the banner or the TUI input box (a continued session shows its own screen).
+- Result (window banneror): resume check 4 of 4 (first prompt and partial present in the resent request; resend answered).
+- Owner's live prompt at 3 of 8 and edge webc: not started.
