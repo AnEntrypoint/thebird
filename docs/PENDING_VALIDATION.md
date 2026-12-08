@@ -7964,3 +7964,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Start from registration: not built. The service worker's register (web/thebird-sw-routes.js) stores {files, port} and broadcasts 'registered', but nothing on the page starts the background server from that entry; the only start is the page call thebird_startBackground (web/terminal.js).
 - Needed: a page listener for the 'registered' broadcast that reads the entry's files and port and calls startBackground(port, files), plus a witness that registers a server by POST alone and gets an answer on sites/<id>/ without the page call.
 - Next items (owner's live prompt at 3 of 8, edge webc from the shared pin) and the resend defect not started in this step.
+
+## Ctrl-C leaves the terminal busy: bounded engine close does not clear it (window thebird-cancelfix, 2026-12-08)
+
+- Change (commit 2bb4788): fx ask's finally bounds engine.close() at 2 s, so a cut turn does not wait on the engine's close.
+- Result: unchanged. After Ctrl-C the prompt does not return within 120 s; resend not answered (group fx-continuation, 3 of 6 checks pass; the two missed waits are the prompt and the answer).
+- So the busy state is not the engine close. Next: check whether the Ctrl-C cancel reaches the running fx command (shell cancel -> abort signal -> fxBuiltin ask), and what the terminal's run is waiting on after the stream error.
+- Owner's live prompt (3 of 8) and edge webc not started.
