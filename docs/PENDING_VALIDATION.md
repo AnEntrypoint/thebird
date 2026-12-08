@@ -8023,3 +8023,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - After fix 1 (window stubargs): the reply is ENOENT: no such file or directory, scandir '/workspace' from the run_code call. Fix 2 (commit 20013af, bridge creates /workspace in the sandbox driver): the same ENOENT (window bridgews), so the failing listing is not in the sandbox driver's fs; it is the page-side fs, not hydrated on the TUI path (the shell worker hydrates its fs, the TUI does not). Not yet fixed.
 - Resume check: 1 of 5 (window bridgews).
 - Owner's live prompt at 3 of 8 and edge webc: not started.
+
+## Resumed tool call: the bridge path and the wait (windows tuihyd, waitfix, 2026-12-08)
+
+- Trace and fixes: the TUI starts fx-term before the page's workspace is hydrated, so fx-term's /workspace scan was an ENOENT (fixed: runFxTui hydrates and creates /workspace, commit 41a052a). The resumed run_code call then returns {"ok":true,"value":3} and the screen shows tool-result=seen.
+- Witness defect fixed (commit 29105e4): the answer wait's expression had OK_FLOW as an undefined name in the browser, so it could never succeed; the flow count is now substituted in node.
+- Result (window waitfix): the resend is answered (PASS). Still failing: the resent request carries only the resend ('user: [cut:none] build it again'), not the first prompt or the cut turn's partial, because the TUI restart starts a new session (the TUI's stores are in memory: promptHistoryStore, oauthSessionStore). So the resume check is 2 of 4 in this run, not 5 of 5.
+- Open: persist the fx session/checkpoint across TUI runs (the engine's checkpoint is the conversation state; the terminal's stores would need a persistent checkpoint store). Not built.
+- Owner's live prompt at 3 of 8 and the edge webc item: not started.
