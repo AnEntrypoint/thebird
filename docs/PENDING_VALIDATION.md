@@ -7861,3 +7861,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Why the page cannot end it yet: status.exec waits on proc.wait() and on the collected stdout and stderr. The command's end marker (the trailer's \x1e...\x1e on stderr) is printed without a newline, and the page reads the streams line by line, so the end is not visible until the next newline. A fix needs the raw stream read, a detection of the end marker, and a kill of the process handle when the marker is seen (or when the call's window expires). None of that is verified yet.
 - Next: read the stderr as raw chunks in status.exec for bash, resolve on the end marker, read the exit code from the session status file, and kill the process handle; then witness the repo, script and showcase rows on Pages.
 - Rows red: repo, script, showcase, progress-gui. Item 5 and the efficiency item not started.
+
+## 20 s page-side window for model-issued bash calls (window thebird-window20, Pages, 2026-12-08)
+
+- Change (commit 56f09f8): a model-issued bash call that does not answer within 20 s fails then, and its error names the stuck command (not 150 s).
+- Result: the deployed corpus group finishes in 234 s (was about 1000 s) and passes 14 of 18 checks (was 12 of 18). Showcase's first answer now passes; the stuck calls report 'bash (stuck after 20 s: ...) did not answer'.
+- Still red: repo (test.mjs missing, and the expected a - b after the sed), script (the report.sh heredoc call is stuck, so 'saved' is missing), showcase served and progress-gui served (the page is not served after the stuck write). These follow the abandoned first calls; the sandbox process outlives its command (see the previous entry), so later calls queue behind it.
+- Risk recorded: a 20 s limit cuts off legitimately slow model commands (npm install, cold node). Not measured here; any such command now fails at 20 s with its name in the error.
