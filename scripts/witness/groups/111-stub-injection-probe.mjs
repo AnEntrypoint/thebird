@@ -12,7 +12,7 @@ group('stub-injection-probe', async () => {
     timeoutMs: 300000,
     initScript: stubScript + '\n' + providerInit(),
     interact: async ({ evaluate, settle }) => {
-      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000).then(() => true, () => false);
+      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000);
       seen.text = (await evaluate("(globalThis.thebird ? globalThis.thebird.text() : 'no thebird').slice(-300)"));
       seen.installed = await evaluate('window.__stubInstalled === true');
     },

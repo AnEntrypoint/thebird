@@ -34,7 +34,7 @@ group('fx-resend-after-failure', async () => {
       seen.afterCancel = await evaluate(TUI_SCREEN);
       await type('[cut:none] build it again');
       await press('Enter');
-      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 1", 240000).then(() => true, () => false);
+      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > 1", 240000);
       seen.resendScreen = await evaluate(TUI_SCREEN);
     },
   });

@@ -23,7 +23,7 @@ group('edge-registry-capture', async () => {
     timeoutMs: 420000,
     initScript: CAPTURE,
     interact: async ({ evaluate, settle }) => {
-      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000).then(() => true, () => false);
+      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
       seen.captured = JSON.parse(await evaluate('JSON.stringify(window.__wasmerCaptured ?? [])'));
     },
   });

@@ -21,7 +21,7 @@ group('shell-stage2', async () => {
     label: 'shell-stage2',
     timeoutMs: 1500000,
     interact: async ({ type, press, evaluate, settle }) => {
-      seen.shell = await settle('!!document.body.dataset.shellMs', 240000).then(() => true, () => false);
+      seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 600000).catch(() => {});
       for (const step of STEPS) {
         const lines = step.lines ?? [step.command];

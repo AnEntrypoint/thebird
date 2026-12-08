@@ -5,7 +5,7 @@ group('node-smoke', async () => {
   const PROMPT_COUNT = "(() => { const b = globalThis.thebird.term.buffer.active; let n = 0; for (let i = 0; i < b.length; i++) if (b.getLine(i).translateToString(true).startsWith('thebird /workspace>')) n++; return n; })()";
   await terminal([], {
     interact: async ({ type, press, evaluate, waitFor, settle }) => {
-      seen.shell = await settle('!!document.body.dataset.shellMs', 240000).then(() => true, () => false);
+      seen.shell = await settle('!!document.body.dataset.shellMs', 240000);
       for (const command of ['node -v', 'node -e "console.log(1+1)"']) {
         const before = await evaluate(PROMPT_COUNT);
         await type(command);

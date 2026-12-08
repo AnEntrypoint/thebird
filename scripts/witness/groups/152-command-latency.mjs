@@ -19,7 +19,7 @@ group('command-latency', async () => {
       seen.edgeAtCd = await evaluate('window.THEBIRD_EDGE?.state ?? null');
       seen.cdTiming = await timingFor('cd /workspace');
       seen.promptAfterCd = await evaluate('globalThis.thebird.pty.state().prompt');
-      seen.edgeReady = await settle("['ready', 'failed'].includes(window.THEBIRD_EDGE?.state)", 180000).then(() => true, () => false);
+      seen.edgeReady = await settle("['ready', 'failed'].includes(window.THEBIRD_EDGE?.state)", 180000);
       seen.edgeState = await evaluate('window.THEBIRD_EDGE?.state ?? null');
       await submit('pwd');
       seen.pwdDone = await waitFor(completed('pwd'), 60000).then(() => true, () => false);

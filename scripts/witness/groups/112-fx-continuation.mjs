@@ -19,7 +19,7 @@ group('fx-continuation', async () => {
     timeoutMs: 1500000,
     initScript: stubScript + '\n' + providerInit(),
     interact: async ({ type, press, evaluate, settle }) => {
-      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000).then(() => true, () => false);
+      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 240000);
       await type('fx');
       await press('Enter');
       await settle(banner, 300000).catch(async () => {
@@ -38,7 +38,7 @@ group('fx-continuation', async () => {
       }
       await type('[cut:none] build it again');
       await press('Enter');
-      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000).then(() => true, () => false);
+      seen.resendAnswered = await settle("globalThis.thebird.text().split('" + ANSWER + "').length > (OK_FLOW ? 2 : 1)", 300000);
       seen.screen = await evaluate(TUI_SCREEN);
       seen.records = await evaluate('JSON.stringify(window.__stubRecords ?? [])');
     },

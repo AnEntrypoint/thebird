@@ -11,7 +11,7 @@ group('cold-load', async () => {
     interact: async ({ evaluate, settle }) => {
       const started = Date.now();
       seen.controlled = await evaluate("navigator.serviceWorker ? navigator.serviceWorker.controller !== null : null");
-      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 1000000).then(() => true, () => false);
+      seen.shell = await settle("globalThis.thebird && globalThis.thebird.text().includes('/workspace>')", 1000000);
       seen.shellMs = Date.now() - started;
       seen.shellMark = await evaluate("document.body.dataset.shellMs ?? null");
       seen.edge = await evaluate("document.body.dataset.edge ?? null");

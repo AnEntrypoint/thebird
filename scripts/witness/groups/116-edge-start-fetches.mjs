@@ -7,7 +7,7 @@ group('edge-start-fetches', async () => {
     label: 'edge-start-fetches',
     timeoutMs: 420000,
     interact: async ({ evaluate, settle }) => {
-      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000).then(() => true, () => false);
+      seen.ready = await settle("document.body.dataset.edge === 'ready' || document.body.dataset.edge === 'failed'", 300000);
       seen.state = await evaluate('THEBIRD_EDGE.state');
       seen.error = await evaluate('String(THEBIRD_EDGE.error ?? "")');
       seen.fetches = JSON.parse(await evaluate("JSON.stringify(performance.getEntriesByType('resource').filter((entry) => !entry.name.startsWith(location.origin)).map((entry) => [entry.name.slice(0, 160), Math.round(entry.startTime), Math.round(entry.duration), entry.initiatorType]))"));
