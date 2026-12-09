@@ -74,3 +74,14 @@ test('a complete tool call is kept with its result', async () => {
   ] });
   assert.equal(repairHistoryBody(body), body);
 });
+
+test('a completions request without max_tokens gets the minimum, and a larger one is kept', async () => {
+  const { ensureMaxTokens } = await import('../web/fx-tool-names.js');
+  const bare = JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(JSON.parse(ensureMaxTokens(bare)).max_tokens, 1024);
+  const small = JSON.stringify({ model: 'm', max_tokens: 64, messages: [] });
+  assert.equal(JSON.parse(ensureMaxTokens(small)).max_tokens, 1024);
+  const large = JSON.stringify({ model: 'm', max_tokens: 4096, messages: [] });
+  assert.equal(ensureMaxTokens(large), large);
+  assert.equal(ensureMaxTokens('not json'), 'not json');
+});

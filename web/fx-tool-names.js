@@ -78,3 +78,14 @@ export const repairHistoryBody = (text, onDrop = () => {}) => {
   body.messages = kept;
   return JSON.stringify(body);
 };
+
+export const ensureMaxTokens = (text, minimum = 1024) => {
+  let body;
+  try { body = JSON.parse(text); } catch { return text; }
+  if (!body || typeof body !== 'object' || !Array.isArray(body.messages)) return text;
+  const current = Number(body.max_tokens ?? body.max_completion_tokens ?? 0);
+  if (current >= minimum) return text;
+  body.max_tokens = minimum;
+  if ('max_completion_tokens' in body) body.max_completion_tokens = Math.max(minimum, Number(body.max_completion_tokens) || 0);
+  return JSON.stringify(body);
+};

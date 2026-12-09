@@ -1,5 +1,5 @@
 import { createFxEngine, supportsJspi } from './vendor/fx/engine.js';
-import { cleanedResponse, repairHistoryBody } from './fx-tool-names.js';
+import { cleanedResponse, ensureMaxTokens, repairHistoryBody } from './fx-tool-names.js';
 import { wasmRuntimeFactory } from './vendor/fx/wasm-runtime.js';
 import { requestTakeover } from './takeover.js';
 import { edgeBridge } from './edge-in-page.js';
@@ -64,7 +64,7 @@ const ask = async (argv, signal, exec) => {
   const transport = recordingFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), options.apiKey);
   const journaledFetch = async (input, init) => {
     journal('model.request', { method: init?.method ?? 'GET' });
-    const repaired = typeof init?.body === 'string' && /completions|responses/.test(String(input?.url ?? input)) ? { ...init, body: repairHistoryBody(init.body, (name, id) => journal('provider.history_drop', { name, id })) } : init;
+    const repaired = typeof init?.body === 'string' && /completions|responses/.test(String(input?.url ?? input)) ? { ...init, body: ensureMaxTokens(repairHistoryBody(init.body, (name, id) => journal('provider.history_drop', { name, id }))) } : init;
     const response = await transport.fetch(input, repaired);
     journal('model.response', { status: response.status });
     if (response.body && /completions|responses/.test(String(input?.url ?? input))) return cleanedResponse(response, (from, to) => journal('provider.tool_name', { from: from.slice(0, 120), to }));
