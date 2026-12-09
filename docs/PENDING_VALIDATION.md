@@ -8080,3 +8080,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Where the packaging needs the edge.js browser build: gm tools/edgejs/populate.sh expects a pre-built native tree (build/libedge_cli.a) and only copies it; scripts/edge-pin.json says the browser webc is a plan (build from the pinned source with wasixcc, not yet done). No recipe for the browser webc exists in the repo or the gm tools. So the packaging step has no input yet.
 - Witness on Pages: none for the edge webc. scripts/edge-pin.json engineMatchesSharedBuild stays unset.
 - Open: 1 queue item (the edge webc): needs the browser build recipe for edge.js (wasixcc) from the edgejs owner, then the wasmer package step and the Pages witness.
+
+## Queue item 6 (txiki removal stage 3): job-table, loops and nested rows on the current tree (2026-12-09)
+
+- job-table (window thebird-txiki-rows3): PASS 15 of 15.
+- loops (same window): PASS 3 of 3.
+- nested (window thebird-txiki-rows2): PASS 4 of 4 in that group run.
+- The grep rule is met (git grep -i txiki, excluding the ledger's historical records, is empty).
+- Still open in item 6: checks for the nine surviving parser and splitter mutants; they are not identifiable in scripts/reds.json (all 34 parser and splitter reds are caught).
+- Edge webc (queue item last): waiting on the gm recipe and key for the browser build.
