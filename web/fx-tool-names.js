@@ -79,7 +79,7 @@ export const repairHistoryBody = (text, onDrop = () => {}) => {
   return JSON.stringify(body);
 };
 
-export const ensureMaxTokens = (text, minimum = 1024) => {
+export const ensureMaxTokens = (text, minimum = 524288) => {
   let body;
   try { body = JSON.parse(text); } catch { return text; }
   if (!body || typeof body !== 'object' || !Array.isArray(body.messages)) return text;
