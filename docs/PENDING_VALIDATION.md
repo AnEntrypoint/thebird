@@ -8089,3 +8089,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - The grep rule is met (git grep -i txiki, excluding the ledger's historical records, is empty).
 - Still open in item 6: checks for the nine surviving parser and splitter mutants; they are not identifiable in scripts/reds.json (all 34 parser and splitter reds are caught).
 - Edge webc (queue item last): waiting on the gm recipe and key for the browser build.
+
+## Queue item 6, the nine surviving parser and splitter mutants (2026-12-09): not mapped
+
+- Searched: scripts/reds.json (34 parser and splitter entries, all caught), docs/shell-parse-survivors.md (1,150 survivors of the first sweep), the ledger's 96 still-surviving reached mutants (by rule: 58 string literals, 11 arithmetic, 9 other comparisons, 8 logical, 4 equalities, 6 loop bounds) and the txiki spec (no mutant ids).
+- None of these names a set of nine. The ids are needed from the queue owner; mapping by guess would not be a witness. Until then no check is added and nothing is run through the gate for this part.
+- Open: item 6's nine checks; the edge webc (gm recipe pending).
