@@ -8133,3 +8133,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Served check: the Pages URL returns 200; complete downloads (three, retried; some fetches through the sandbox proxy were truncated) are 26166718 bytes with sha256 a79c79e3... = the pin.
 - Live render (window thebird-live-render, fresh profile on Pages): edge state ready, error empty, shell prompt reached at 42225 ms; edge ready at 239 s wall.
 - The verification regression for background servers (site-background, panel-autostart) is still open; this change does not address it.
+
+## Background-server regression: cause and fix (2026-12-09)
+
+- Drive: the live site with a fresh profile through the gate (window thebird-probe-node4, CDP driver with the same Chromium; playwriter's headless browser cannot reach the site: net::ERR_INVALID_AUTH_CREDENTIALS, no proxy credentials). Terminal: EDGE ready; the first 'node --version' never answered within 120 s ('the sandbox sync did not answer within 120 s'); then every later command failed with 'unable to spawn the command: Initialization function failed - the thread pool is shut down: Scheduler is dead'.
+- Cause: the wasixcc-built engine's runtime cannot start its thread pool, so node cannot run; background servers depend on node, so they regressed with it.
+- Fix: scripts/edge-pin.json restored to the interim package (cdn.wasmer.io webc 6ce2b9be..., engineMatchesSharedBuild false), the engine regenerated from its cached webc (engine.ad928f35f300.webc.br, 15176706 bytes). The wasixcc webc stays in web/vendor/edge-package and is not the pinned engine until its runtime init works.
+- Witness (window interim-site, local site rebuilt): site-background exit 0 (a background node server answers through the service worker, the page and the sandbox); panel-autostart exit 0.
+- Not done: edge stage 3 (warm under 10 s on Pages and streaming cold load), which is a separate product change.
