@@ -8071,3 +8071,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Missing: the Wasmer CLI (no wasmer on PATH; WASMER_SOURCE unset; no checkout). It must be built from source before the package step. Not started.
 - Not started: the edge.js build with wasixcc from the pinned source, the webc packaging, the sha check against the pin, and the Pages witness. scripts/edge-pin.json engineMatchesSharedBuild stays unset until those are witnessed.
 - Open: 1 queue item (the edge webc).
+
+## Edge webc: Wasmer source resolved and CLI built; webc build recipe missing (2026-12-09)
+
+- Wasmer source (not in the repo): tag v7.2.0 of wasmerio/wasmer resolves to commit 93bd021012baafda53df2030db3ce1758dc1e336 (git ls-remote, annotated tag peeled); a shallow clone at that tag checks out exactly 93bd021 (verified). Location: /data/workspace/tools/cache/thebird/wasmer/src (scratch cache, outside the repo). WASMER_SOURCE for this host: that path.
+- Submodule lib/napi initialised at its pinned commit f1e51d35 (the .gitmodules pin).
+- Build: cargo build --release -p wasmer-cli, RUSTUP_TOOLCHAIN=stable (1.99). Deviation: the source pins rust 1.94 (rust-toolchain.toml), which rustup cannot download here. Log: run-20261206/wasmer-build3.log (exit 0). Binary: target/release/wasmer, reports 'wasmer 7.2.0'.
+- Where the packaging needs the edge.js browser build: gm tools/edgejs/populate.sh expects a pre-built native tree (build/libedge_cli.a) and only copies it; scripts/edge-pin.json says the browser webc is a plan (build from the pinned source with wasixcc, not yet done). No recipe for the browser webc exists in the repo or the gm tools. So the packaging step has no input yet.
+- Witness on Pages: none for the edge webc. scripts/edge-pin.json engineMatchesSharedBuild stays unset.
+- Open: 1 queue item (the edge webc): needs the browser build recipe for edge.js (wasixcc) from the edgejs owner, then the wasmer package step and the Pages witness.
