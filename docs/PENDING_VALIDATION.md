@@ -8095,3 +8095,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Searched: scripts/reds.json (34 parser and splitter entries, all caught), docs/shell-parse-survivors.md (1,150 survivors of the first sweep), the ledger's 96 still-surviving reached mutants (by rule: 58 string literals, 11 arithmetic, 9 other comparisons, 8 logical, 4 equalities, 6 loop bounds) and the txiki spec (no mutant ids).
 - None of these names a set of nine. The ids are needed from the queue owner; mapping by guess would not be a witness. Until then no check is added and nothing is run through the gate for this part.
 - Open: item 6's nine checks; the edge webc (gm recipe pending).
+
+## Edge webc: wasixcc browser build of the shared pin (2026-12-09)
+
+- Recipe: gm tools/edgejs/wasixcc-build.sh at gm commit 2d05e50a (in gm origin/main). Key verified from that commit's files: c76863c4642a001dd80452c6c4035d63.
+- Run through the gate from a scratch export of the commit (window thebird-edge-wasix, exit 0). Output: /workspace/tmp/edge/c76863c4642a001dd80452c6c4035d63/src/build-wasix/edgejs.wasm, 12939766 bytes, sha256 88caf1929b8ef01ce3207d55a4ef77c602a8e28bf35f5e51add12ecb4136300a (matches the message).
+- Not done: packaging the wasm into the edge webc (a package manifest is needed; no packaging recipe came with the build), the engine swap in web/vendor/edge, the scripts/edge-pin.json update, and the Pages witness. engineMatchesSharedBuild stays unset.
