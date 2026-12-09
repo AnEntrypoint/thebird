@@ -8125,3 +8125,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Cause, not yet isolated: the background server's listen signal (the shim's HTTPLISTEN line, written by web/edge-http-shim.js under node --require) does not arrive from the new engine. Not checked: whether the engine runs --require and the shim's require('http') override at all.
 - Options: fix the engine's node --require/http path, or restore the interim package (scripts/edge-pin.json before bd8f12e) until it is fixed. Not decided here.
 - The implementation run's other items: CI cache for the Pages build is already in place (pages.yml restores .thebird/pages-cache keyed on web, sdk and scripts). Open: edge stage 3 (warm under 10 s on Pages and the streaming cold load), the three known-gap corpus rows, and the efficiency item's longest-window cut.
+
+## Edge webc at the pin's Pages path: live terminal renders (2026-12-09)
+
+- Cause of the blank terminal: scripts/edge-pin.json names vendor/edge-package/<sha256>.webc, but the Pages build served the file only under web/, so that path returned 404.
+- Fix (commit 02b8bdc): scripts/build-pages.mjs also copies web/vendor/edge-package to the site root as vendor/edge-package. The site copy's sha256 equals the pin (a79c79e374d4db4317a128fbcee38fb45c07d00a05a63b6e86e64d89c5572027).
+- Served check: the Pages URL returns 200; complete downloads (three, retried; some fetches through the sandbox proxy were truncated) are 26166718 bytes with sha256 a79c79e3... = the pin.
+- Live render (window thebird-live-render, fresh profile on Pages): edge state ready, error empty, shell prompt reached at 42225 ms; edge ready at 239 s wall.
+- The verification regression for background servers (site-background, panel-autostart) is still open; this change does not address it.
