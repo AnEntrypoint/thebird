@@ -61,13 +61,17 @@ const vendorWispClient = () => {
   }
 };
 
+const fetchPackage = async (url) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`engine package download answered ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+};
+
 const download = async () => {
   mkdirSync(cache, { recursive: true });
   const file = join(cache, `${pin.package.sha256}.webc`);
   if (fileMatches(file, pin.package.bytes, pin.package.sha256)) return readFileSync(file);
-  const res = await fetch(pin.package.url);
-  if (!res.ok) throw new Error(`engine package download answered ${res.status}`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = /^https?:/.test(pin.package.url) ? await fetchPackage(pin.package.url) : readFileSync(join(root, 'web', pin.package.url));
   if (bytes.length !== pin.package.bytes || sha256(bytes) !== pin.package.sha256) throw new Error(`engine package is not the pinned ${pin.package.sha256}`);
   writeFileSync(file, bytes);
   return bytes;

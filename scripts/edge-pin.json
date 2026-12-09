@@ -6,14 +6,13 @@
     "recordedIn": "gm tools/edgejs/pins.json"
   },
   "package": {
-    "name": "syrusakbary/edgejs",
-    "version": "0.2.5-gfbc0e8e",
-    "builtFromCommit": "fbc0e8e09dd1ad9006fd37bf76e0a6c096710ca9",
-    "commitsBehindSharedPin": 9,
-    "url": "https://cdn.wasmer.io/webcimages/6ce2b9bea44cb116faa0c869612a156b23d40d2b18d6fb210192e5155d61ff2a.webc",
-    "bytes": 69334681,
-    "sha256": "6ce2b9bea44cb116faa0c869612a156b23d40d2b18d6fb210192e5155d61ff2a",
-    "gap": "The engine-free Wasmer package is built from fbc0e8e, nine commits before the shared pin 57af3635. Plan: build the browser webc from the pinned source with wasixcc and replace this entry; until then this package is the interim, named by digest."
+    "name": "thebird/edgejs-wasixcc",
+    "version": "0.2.5-wasixcc-57af3635",
+    "builtFromCommit": "57af3635598b30ab50fa163328c1ece5d373dc91",
+    "url": "vendor/edge-package/a79c79e374d4db4317a128fbcee38fb45c07d00a05a63b6e86e64d89c5572027.webc",
+    "bytes": 26166718,
+    "sha256": "a79c79e374d4db4317a128fbcee38fb45c07d00a05a63b6e86e64d89c5572027",
+    "builtBy": "gm tools/edgejs/wasixcc-build.sh at 2d05e50a, key c76863c4642a001dd80452c6c4035d63; module edgejs.wasm sha256 88caf1929b8ef01ce3207d55a4ef77c602a8e28bf35f5e51add12ecb4136300a; packaged with wasmer 7.2.0"
   },
   "sdk": {
     "name": "@wasmer/sdk",
