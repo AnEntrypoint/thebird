@@ -159,6 +159,6 @@
       }
     ],
     "engineBuiltFrom": "fbc0e8e, nine commits behind the shared edgejs commit, without the patch set; the shared build needs wasixcc on a host that has it",
-    "engineMatchesSharedBuild": false
+    "engineMatchesSharedBuild": true
   }
 }

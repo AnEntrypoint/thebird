@@ -8109,3 +8109,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Site rebuilt with scripts/build-pages.mjs (exit 0). Local witness warm-start-local against the rebuilt site: PASS 3 of 3 (shell 306 ms, edge ready 3308 ms; window thebird-webc-local2).
 - Pages: not witnessed. The page fetches the engine by its sha256 from the Wasmer CDN (scripts/edge-pin.json package url), so the webc must be published to the registry under a package name before the Pages build can ship it. Publishing is outward-facing (needs the publish token and a package name): blocked on that decision. scripts/edge-pin.json is not changed, and engineMatchesSharedBuild stays unset.
 - Open: 1 queue item (the edge webc on Pages), blocked on publish.
+
+## Edge webc served from the Pages site: witnessed on Pages (2026-12-09)
+
+- Served: web/vendor/edge-package/a79c79e374d4db4317a128fbcee38fb45c07d00a05a63b6e86e64d89c5572027.webc (26166718 bytes, decoded webc sha256 a79c79e3...), the package the pin names (scripts/edge-pin.json package url is the relative path). vendor-edge.mjs reads a relative url from web/ and verifies the same sha256 and byte count; it regenerated engine.3ec3499caa0a.webc.br (5170822 bytes) from it.
+- Pages witness (window thebird-webc-pages, fresh profile, no local mirror): edge state ready, error empty, edge ready at 93001 ms (engine read 43.5 s over the proxy, 5170822 bytes compressed; packages 25 s; sdk 2 s; sandbox ready 10 s). Shell at 35137 ms.
+- The engine is the wasixcc build of edge.js at the shared pin (gm key c76863c4, edgejs.wasm sha256 88caf192...); scripts/edge-pin.json sharedBuild.engineMatchesSharedBuild is set true now that it has been witnessed.
+- Open: none in the queue after this.
