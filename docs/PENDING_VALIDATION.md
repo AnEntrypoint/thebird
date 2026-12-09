@@ -8146,3 +8146,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 
 - Guard: group owner-prompt (scripts/witness/groups/151-owner-prompt.mjs). It sends the owner's prompt on the live Pages site against a seeded broken dashboard and checks the test key, a real model reply, no key prompt, no 4xx/5xx from /__thebird, no failed tool text, and that the seeded dashboard is fixed in place (every file present and changed, every id app.js looks up present in index.html).
 - Run on Pages through the gate (window item0-guard): 7 of 7 PASS, reply in 314332 ms, all checks green.
+
+## Edge stage 3: the SDK's compiled-module surface, checked (2026-12-10)
+
+- Checked in web/vendor/edge/sdk-624318b597cc (installed SDK): dist/index.d.ts and pkg/wasmer_sdk_js.d.ts declare no compile, serialize, deserialize or preload. Only the cache option exists: false | "memory" | {namespace, readOnly}; unset, browserCacheOptions (dist/index.js line 300) returns mode "browser", so the compiled-module cache is already on by default. Wasmer.create(options, node_network, node_cache) is the only construction path.
+- Warm Pages timelines from earlier windows (thebird-edge-warm4): shell 18523 ms, manifest 3.9 s, engine body 3.9 s, packages 4.2 s, sandbox ready 5.2 s. A serialize-and-reload path cannot be built from the page, so no change is made here.
+- Status: blocked on an SDK API that exposes module serialization. Witness for the check: the SDK files above; the queue entry in hyperagent specs/queue/thebird.md.
