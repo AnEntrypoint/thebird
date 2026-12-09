@@ -8101,3 +8101,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Recipe: gm tools/edgejs/wasixcc-build.sh at gm commit 2d05e50a (in gm origin/main). Key verified from that commit's files: c76863c4642a001dd80452c6c4035d63.
 - Run through the gate from a scratch export of the commit (window thebird-edge-wasix, exit 0). Output: /workspace/tmp/edge/c76863c4642a001dd80452c6c4035d63/src/build-wasix/edgejs.wasm, 12939766 bytes, sha256 88caf1929b8ef01ce3207d55a4ef77c602a8e28bf35f5e51add12ecb4136300a (matches the message).
 - Not done: packaging the wasm into the edge webc (a package manifest is needed; no packaging recipe came with the build), the engine swap in web/vendor/edge, the scripts/edge-pin.json update, and the Pages witness. engineMatchesSharedBuild stays unset.
+
+## Edge webc: packaged from the wasixcc build; local witness passes; Pages blocked on publishing (2026-12-09)
+
+- Package: the current engine package layout (modules/edge, /etc, /npm, /pnpm, /ssl-certs, wasmer.toml) with modules/edge replaced by the wasixcc edgejs.wasm (sha256 88caf192..., 12939766 bytes). Built with the Wasmer CLI 7.2.0 (wasmer package build): edge-new.webc, 26166718 bytes, sha256 a79c79e3...; unpacks with the same module digest.
+- Page engine (web/vendor/edge, gitignored and generated): engine.3ec3499caa0a.webc.br (5170822 bytes, brotli q11), manifest webc.sha256 a79c79e3..., engine.sha256 3ec3499c...; the old engine file was removed from the vendor tree.
+- Site rebuilt with scripts/build-pages.mjs (exit 0). Local witness warm-start-local against the rebuilt site: PASS 3 of 3 (shell 306 ms, edge ready 3308 ms; window thebird-webc-local2).
+- Pages: not witnessed. The page fetches the engine by its sha256 from the Wasmer CDN (scripts/edge-pin.json package url), so the webc must be published to the registry under a package name before the Pages build can ship it. Publishing is outward-facing (needs the publish token and a package name): blocked on that decision. scripts/edge-pin.json is not changed, and engineMatchesSharedBuild stays unset.
+- Open: 1 queue item (the edge webc on Pages), blocked on publish.
