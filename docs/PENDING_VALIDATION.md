@@ -8116,3 +8116,12 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Pages witness (window thebird-webc-pages, fresh profile, no local mirror): edge state ready, error empty, edge ready at 93001 ms (engine read 43.5 s over the proxy, 5170822 bytes compressed; packages 25 s; sdk 2 s; sandbox ready 10 s). Shell at 35137 ms.
 - The engine is the wasixcc build of edge.js at the shared pin (gm key c76863c4, edgejs.wasm sha256 88caf192...); scripts/edge-pin.json sharedBuild.engineMatchesSharedBuild is set true now that it has been witnessed.
 - Open: none in the queue after this.
+
+## Verification pass after the webc change (2026-12-09): regression in background servers
+
+- Pass over fx-continuation, panel-autostart, site-background, warm-start-local and job-table (windows thebird-verify1 and its per-group runs under the scratch folder).
+- Green: fx-continuation (exit 0), warm-start-local (exit 0).
+- Red: site-background: "the background server did not listen on port 8123 within 120 s". panel-autostart: "the registered server answers 200 ... status timeout". Both passed before the wasixcc engine (engine.3ec3499caa0a.webc.br) was served; the page's engine is the only change since.
+- Cause, not yet isolated: the background server's listen signal (the shim's HTTPLISTEN line, written by web/edge-http-shim.js under node --require) does not arrive from the new engine. Not checked: whether the engine runs --require and the shim's require('http') override at all.
+- Options: fix the engine's node --require/http path, or restore the interim package (scripts/edge-pin.json before bd8f12e) until it is fixed. Not decided here.
+- The implementation run's other items: CI cache for the Pages build is already in place (pages.yml restores .thebird/pages-cache keyed on web, sdk and scripts). Open: edge stage 3 (warm under 10 s on Pages and the streaming cold load), the three known-gap corpus rows, and the efficiency item's longest-window cut.
