@@ -47,6 +47,7 @@ export async function buildPages(out = join(root, '_site')) {
   cpSync(join(root, 'web'), join(out, 'web'), { recursive: true, filter: (source) => !source.startsWith(join(root, 'web', 'vendor', 'floosie')) && !staleNpmCli(source) });
 for (const name of ['fx-term.wasm', 'fx-core.wasm']) writeFileSync(join(out, 'web', 'vendor', 'fx', name + '.br'), brotliCached(readFileSync(join(root, 'web', 'vendor', 'fx', name))));
   cpSync(join(root, 'sdk'), join(out, 'sdk'), { recursive: true });
+  cpSync(join(root, 'web', 'vendor', 'edge-package'), join(out, 'vendor', 'edge-package'), { recursive: true });
   copyFileSync(join(root, 'web', 'terminal.html'), join(out, 'index.html'));
   writeFileSync(join(out, 'package.json'), '{"sideEffects": true}\n');
   await build({
