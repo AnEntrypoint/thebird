@@ -8141,3 +8141,8 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Fix: scripts/edge-pin.json restored to the interim package (cdn.wasmer.io webc 6ce2b9be..., engineMatchesSharedBuild false), the engine regenerated from its cached webc (engine.ad928f35f300.webc.br, 15176706 bytes). The wasixcc webc stays in web/vendor/edge-package and is not the pinned engine until its runtime init works.
 - Witness (window interim-site, local site rebuilt): site-background exit 0 (a background node server answers through the service worker, the page and the sandbox); panel-autostart exit 0.
 - Not done: edge stage 3 (warm under 10 s on Pages and streaming cold load), which is a separate product change.
+
+## Queue item 0: the live dashboard regression guard (window item0-guard, 2026-12-09)
+
+- Guard: group owner-prompt (scripts/witness/groups/151-owner-prompt.mjs). It sends the owner's prompt on the live Pages site against a seeded broken dashboard and checks the test key, a real model reply, no key prompt, no 4xx/5xx from /__thebird, no failed tool text, and that the seeded dashboard is fixed in place (every file present and changed, every id app.js looks up present in index.html).
+- Run on Pages through the gate (window item0-guard): 7 of 7 PASS, reply in 314332 ms, all checks green.
