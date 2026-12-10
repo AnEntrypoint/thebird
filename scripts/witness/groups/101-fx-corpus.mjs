@@ -30,6 +30,7 @@ group('fx-corpus', async () => {
         seen.screen = await evaluate(TUI_SCREEN);
         seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^bash/.test(e.type)).slice(-40).map((e) => ({ t: e.type, at: e.at, ms: e.ms ?? null, stage: e.stage ?? null, hop: e.hop ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 60) })))");
         console.log('PLAN_JOURNAL ' + id + ' ' + seen.journal);
+        console.log('PLAN_SCREEN ' + id + ' ' + JSON.stringify(seen.screen.split('\n').filter((line) => line.trim()).slice(-12)));
         if (plan.checkPage) {
           await evaluate('globalThis.__pageCheck = null; ' + plan.checkPage + '; 0');
           await settle('globalThis.__pageCheck !== null', 60000);
