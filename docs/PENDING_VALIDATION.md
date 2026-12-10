@@ -8152,3 +8152,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Checked in web/vendor/edge/sdk-624318b597cc (installed SDK): dist/index.d.ts and pkg/wasmer_sdk_js.d.ts declare no compile, serialize, deserialize or preload. Only the cache option exists: false | "memory" | {namespace, readOnly}; unset, browserCacheOptions (dist/index.js line 300) returns mode "browser", so the compiled-module cache is already on by default. Wasmer.create(options, node_network, node_cache) is the only construction path.
 - Warm Pages timelines from earlier windows (thebird-edge-warm4): shell 18523 ms, manifest 3.9 s, engine body 3.9 s, packages 4.2 s, sandbox ready 5.2 s. A serialize-and-reload path cannot be built from the page, so no change is made here.
 - Status: blocked on an SDK API that exposes module serialization. Witness for the check: the SDK files above; the queue entry in hyperagent specs/queue/thebird.md.
+
+## Live agent turn against meta/muse-ember-1.1:free at max_tokens 524288 (window thebird-muse-live, 2026-12-10)
+
+- Change (commit c058fe7): every provider completions request runs at max_tokens 524288 (ensureMaxTokens, minimum 524288; node tests 10 of 10).
+- Live (Pages, fresh profile, CDP driver with the same Chromium; playwriter cannot reach the site from this host): settings saved from the repo's OpenRouter key (not printed), model meta/muse-ember-1.1:free, gateway https://openrouter.ai/api/v1/chat/completions. `fx ask "Reply with the single word PONG."` ran model.request, model.response status 200, ask.done; the screen shows PONG and the prompt returns.
+- Not covered by this turn: the shell, the background server and panel, and the edge sandbox on the same fresh profile (earlier witnesses cover them, see the background-server regression entry above).
