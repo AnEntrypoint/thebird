@@ -8188,3 +8188,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Repro (window journal-bash, group fx-corpus, fresh profile): the static and repo plans' bash journals are both empty ([]), and every plan wait runs to its 600 s limit; the group ends at its 2700 s budget.
 - Rules out the max_tokens change: the resume group (window maxtok-check, fx-continuation, local) passes 4 of 4 with the 524288 floor in place, and its stubbed turns call run_code.
 - So the corpus plans stall before any bash call reaches the page's journal. Next step: print the terminal screen at each plan wait (the TUI_SCREEN tail) to see what the turn shows when the plan starts.
+
+## Deployed corpus run, live Pages (window deployed-corpus3, 2026-12-10)
+
+- Terminal walls: static-site 22.2 s, repo 134.6 s, script 140.5 s, showcase 143.0 s, progress-gui 137.7 s. No plan reached the 600 s stall limit; the earlier stall did not recur on live.
+- Result: PASS 13, FAIL 5 (578.1 s).
+- Failing: (1) a 404 from network on /__thebird/events during the static-site plan. The page opened its events stream before the service worker controlled it, so the worker did not answer. Fixed in web/webserver-autostart.js: the stream opens after the worker controls the page. (2) repo and script: the first bash call (a chained mkdir and printf > file command) hit the 60 s bash window ("did not answer"), so the later steps found no files. Not fixed in this change; next step is to isolate that chained command. (3) showcase and progress-gui: the page is not shown at sites/showcase/ in the web servers panel after its plan (served false). Not fixed.
