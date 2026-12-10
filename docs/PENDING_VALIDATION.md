@@ -8235,3 +8235,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Fix: serverReady() rejects with a clear message when no worker registered; the boot's feature and web-servers panel errors go to the page's dataset instead of console.error (web/terminal.js, web/webserver-shell.js).
 - Local witness (probe-live-requests, THEBIRD_PROBE_LOCAL=1): with no worker, ERRS [] (no console errors), the prompt shows, zero __thebird requests. With the worker, ERRS [] and the prompt shows (regression).
 - Live witness (Pages run 48526548429 success for aadf175; probe-live-requests with THEBIRD_PROBE_NO_SW=1 on https://anentrypoint.github.io/thebird/, window live-nosw-fix): boot ready, edge ready, terminal shows "thebird /workspace>", ERRS [] (no console errors), zero __thebird requests.
+
+## Queue item 6: the removal name check outside the ledger (2026-12-10)
+
+- Change: docs/gateway-known-gaps.md closure line no longer names the removed runtime (the window labels are written as wildcards).
+- Witness (no browser): git grep -i -c txiki -- ':!docs/PENDING_VALIDATION.md' prints nothing (exit 1, no match). npm run lint:comments: 0 comments. npm run lint:architecture: 273 of 274 claims pass, 0 fail, 1 unverified (as before).
+- The unit test run (npm test) was stopped and not completed: it launched browser witnesses that opened blank Chrome tabs, so it is not a witness for this change.

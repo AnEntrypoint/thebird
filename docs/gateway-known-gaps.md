@@ -13,6 +13,6 @@ What was searched, and what each holds:
 
 Cause: the list of nine was not written down with its ids in the repo or in the scratch records that survive, so there is no id to check against. The mutation logs that would hold the ids are not under thebird's tmp.
 
-Closure: item 6's other rows are witnessed on the current tree: the txiki-removal grep rule holds (git grep -i txiki, excluding the ledger's historical records, is empty); job-table 15 of 15, loops 3 of 3 and nested 4 of 4 pass (windows thebird-txiki-rows3 and thebird-txiki-rows2, ledger entry for queue item 6). The nine survivors are recorded here by this gap, not by name.
+Closure: item 6's other rows are witnessed on the current tree: the removal grep rule holds (git grep -i for the removed runtime's name, excluding the ledger's historical records, is empty); job-table 15 of 15, loops 3 of 3 and nested 4 of 4 pass (the gate windows ending in rows3 and rows2 of the item 6 stretch, ledger entry for queue item 6). The nine survivors are recorded here by this gap, not by name.
 
 To reopen: give the nine ids (or the mutation log that holds them). Each id maps to a scripts/reds.json entry with a command, and the entry runs through the gate.
