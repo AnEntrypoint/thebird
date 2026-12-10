@@ -8200,3 +8200,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Fix deployed by Pages run 48503858783 (success) for commit 4c2dcd9.
 - Live static-site plan (CORPUS_ONLY=static-site, deployed group): PASS 4, FAIL 0 in 22.3 s; the 4xx check reports [] (earlier run deployed-corpus3 reported a 404 on /__thebird/events from the network).
 - Open rows after this: repo and script (first chained bash command hits the 60 s window), showcase and progress-gui (page not served at sites/showcase/), edge stage 3 (blocked on an SDK serialization API).
+
+## Repo/script stall: where the 60 s goes on live Pages (2026-12-10)
+
+- From the deployed-corpus3 record, the repo plan's first bash call: bash.call at 9040 ms timed out at 60001 ms. Its sync (sync-write, sync-run 2253 ms) and spawn (45 ms) finished, but no exec hop was logged, so the bash process did not return within the window. The reset then ran; the retry's exec took 59771 ms (its exec hop ended at the window edge) and the file never landed ("No such file"). Every later exec in that plan took 0.2 to 1.4 s.
+- Direct live probe (probe-chain, window probe-chain, 2026-12-10, no model turn): the same first commands run from the shell, in order: mkdir 2431 ms, one printf write 1064 ms, the test-file printf 3144 ms, the full mkdir-and-printf chain 4320 ms, each with a normal exec hop (165 to 665 ms). The stall does not reproduce from the shell alone.
+- So the stall needs the fx tool turn: the call starts while the sandbox tree sync is still in progress (bash.call at 9040 ms precedes sync-run ending at 11310 ms). Next step: capture the journal of a repo-plan run with the bash call's start, the sync lock state and the exec start, and find which of the two overlaps the exec.
