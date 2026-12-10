@@ -8221,3 +8221,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Viewports (probe-vp): 1920x1080 desktop renders (canvas 1848x1056); 390x844 phone renders (canvas 376x832) with the prompt flush against the left edge (no 16 px gutter). The phone text is clipped at x=0; a layout gap to fix separately, not the blank.
 - Firefox: /usr/bin/firefox is a snap launcher and the snap is not installed, so Firefox cannot be tested on this host.
 - Conclusion: no test here shows a blank terminal. The owner's blank needs the owner's browser and its console output (the first red line in the console, and the first failed request in the Network tab), plus whether the page is in a private window.
+
+## Private-window check: fresh profile, no shared state (2026-12-10)
+
+- playwriter cannot run here: the default session needs the Playwriter Chrome extension connected to a user's Chrome (extension_not_connected), and --direct needs Chrome started with a remote-debugging port (none running). So the check used the repo's CDP driver, which is the fallback recorded in the queue.
+- Fresh browser context (Target.createBrowserContext, no cookies, storage or service worker from any earlier load): probe-blank, probe-early, probe-shot and probe-vp each recorded ERRORS [] (console.error, uncaught errors and unhandled rejections), every resource 200, and the terminal showing "thebird /workspace>" from 2 s after load.
+- Decision: a fresh context shows the same terminal as a warm profile, so private-window state is not the cause. No product fix is made for this item. The owner's blank remains unexplained by any test here; the owner's console output is needed.
