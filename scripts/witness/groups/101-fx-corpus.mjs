@@ -29,6 +29,7 @@ group('fx-corpus', async () => {
         await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
         seen.screen = await evaluate(TUI_SCREEN);
         seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge)/.test(e.type)).slice(0, 40).map((e) => ({ t: e.type, at: e.at, ms: e.ms ?? null, stage: e.stage ?? null, hop: e.hop ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 60) })))");
+        console.log('PLAN_JOURNAL ' + id + ' ' + seen.journal);
         if (plan.checkPage) {
           await evaluate('globalThis.__pageCheck = null; ' + plan.checkPage + '; 0');
           await settle('globalThis.__pageCheck !== null', 60000);
