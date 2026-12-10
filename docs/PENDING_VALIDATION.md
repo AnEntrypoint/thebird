@@ -8182,3 +8182,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Start and length: the repo plan's first command is typed when the plan starts (after the welcome banner); its completion marker does not print within 600 s, so the stall is at least 600 s on this relay.
 - Journal not captured: the group records the page's bash journal only after a plan's wait succeeds, so this run has no bash.stage or bash.call timings for the stalled command. Next step: capture the journal on the failure path too, so the stall's stage is named.
 - Window repro-corpus (first attempt) failed to start Chromium with 'did not expose a DevTools port' and produced no repro; the retry used a fresh witness profile.
+
+## Corpus stall, step 2: the bash journal is empty on the local relay (2026-12-10)
+
+- Repro (window journal-bash, group fx-corpus, fresh profile): the static and repo plans' bash journals are both empty ([]), and every plan wait runs to its 600 s limit; the group ends at its 2700 s budget.
+- Rules out the max_tokens change: the resume group (window maxtok-check, fx-continuation, local) passes 4 of 4 with the 524288 floor in place, and its stubbed turns call run_code.
+- So the corpus plans stall before any bash call reaches the page's journal. Next step: print the terminal screen at each plan wait (the TUI_SCREEN tail) to see what the turn shows when the plan starts.
