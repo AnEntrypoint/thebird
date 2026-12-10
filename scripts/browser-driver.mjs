@@ -189,6 +189,7 @@ export async function startBrowser({ chrome, profile }) {
     '--no-sandbox',
     ...(proxyFromEnvironment() ? [`--proxy-server=${proxyFromEnvironment().server}`] : []),
     ...gpuFlags(),
+    ...(process.env.THEBIRD_DRIVER_CHROME_ARGS ?? '').split(' ').filter(Boolean),
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     'about:blank',

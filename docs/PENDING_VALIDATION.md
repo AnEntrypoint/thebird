@@ -8206,3 +8206,11 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - From the deployed-corpus3 record, the repo plan's first bash call: bash.call at 9040 ms timed out at 60001 ms. Its sync (sync-write, sync-run 2253 ms) and spawn (45 ms) finished, but no exec hop was logged, so the bash process did not return within the window. The reset then ran; the retry's exec took 59771 ms (its exec hop ended at the window edge) and the file never landed ("No such file"). Every later exec in that plan took 0.2 to 1.4 s.
 - Direct live probe (probe-chain, window probe-chain, 2026-12-10, no model turn): the same first commands run from the shell, in order: mkdir 2431 ms, one printf write 1064 ms, the test-file printf 3144 ms, the full mkdir-and-printf chain 4320 ms, each with a normal exec hop (165 to 665 ms). The stall does not reproduce from the shell alone.
 - So the stall needs the fx tool turn: the call starts while the sandbox tree sync is still in progress (bash.call at 9040 ms precedes sync-run ending at 11310 ms). Next step: capture the journal of a repo-plan run with the bash call's start, the sync lock state and the exec start, and find which of the two overlaps the exec.
+
+## Blank live terminal: owner report, not reproduced in Chromium (2026-12-10)
+
+- Live https://anentrypoint.github.io/thebird/ in headless Chromium, fresh profile (probe-blank): boot ready, edge ready, prompt "thebird /workspace>", ERRORS [], every listed resource 200 including web/terminal.bundle.js and xterm.css.
+- Same profile, two loads (probe-warm, service worker controlling on the second load): both show the prompt, no errors.
+- Screenshots (probe-shot): WebGL renderer draws the prompt and settings panel (live-terminal.png); with --disable-webgl --disable-3d-apis the DOM renderer draws the same (live-terminal-nowebgl.png). Renderer is set in body[data-renderer].
+- Driver change: THEBIRD_DRIVER_CHROME_ARGS passes extra Chromium flags (scripts/browser-driver.mjs), used for the no-WebGL run.
+- Open: the owner's browser differs. Needed from the owner: browser name and version, OS, the console output and the Network tab's first failed request (not a 200 resource), and whether the page is in a private window or has an older service worker registered for anentrypoint.github.io.
