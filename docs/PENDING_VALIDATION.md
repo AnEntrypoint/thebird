@@ -8227,3 +8227,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - playwriter cannot run here: the default session needs the Playwriter Chrome extension connected to a user's Chrome (extension_not_connected), and --direct needs Chrome started with a remote-debugging port (none running). So the check used the repo's CDP driver, which is the fallback recorded in the queue.
 - Fresh browser context (Target.createBrowserContext, no cookies, storage or service worker from any earlier load): probe-blank, probe-early, probe-shot and probe-vp each recorded ERRORS [] (console.error, uncaught errors and unhandled rejections), every resource 200, and the terminal showing "thebird /workspace>" from 2 s after load.
 - Decision: a fresh context shows the same terminal as a warm profile, so private-window state is not the cause. No product fix is made for this item. The owner's blank remains unexplained by any test here; the owner's console output is needed.
+
+## Item 0: the blank live terminal, reproduced and fixed (2026-12-10)
+
+- Reproduction: a browser with no service-worker API (private window or service workers disabled; probe-live-requests with THEBIRD_PROBE_NO_SW=1, which removes Navigator.prototype.serviceWorker). Live Pages: POST __thebird/state 405, GET __thebird/events 404 (twice), GET __thebird/registry 404, all from-network; a JSON parse error of the Pages HTML 404; the terminal still boots and shows its prompt.
+- Cause: web/thebird-base.js serverReady() resolved with undefined when no worker registered, so the state push (POST __thebird/state), publish and the fx host tools sent their request anyway, and Pages answered 405/404.
+- Fix: serverReady() rejects with a clear message when no worker registered; the boot's feature and web-servers panel errors go to the page's dataset instead of console.error (web/terminal.js, web/webserver-shell.js).
+- Local witness (probe-live-requests, THEBIRD_PROBE_LOCAL=1): with no worker, ERRS [] (no console errors), the prompt shows, zero __thebird requests. With the worker, ERRS [] and the prompt shows (regression).

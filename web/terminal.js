@@ -197,7 +197,7 @@ terminalBox.addEventListener('touchend', () => {
 
 const featureBoot = (async () => {
   const requestCount = await globalThis.THEBIRD_FEATURE_READY.catch((error) => {
-    console.error(error);
+    document.body.dataset.featureError = String(error?.message ?? error).slice(0, 200);
     return 0;
   });
   let totalFeatures = requestCount;

@@ -26,5 +26,8 @@ const within = (work, ms) => new Promise((resolve, reject) => {
 const controllerOf = (worker) => worker.controller ?? new Promise((resolve) => worker.addEventListener('controllerchange', () => resolve(worker.controller), { once: true }));
 
 export const serverReady = () => {
-  return within(workerRegistration.then((registered) => (registered ? controllerOf(navigator.serviceWorker) : undefined)), READY_CAP_MS);
+  return within(workerRegistration.then((registered) => {
+    if (!registered) throw new Error('this browser runs no thebird service worker (a private window or service workers disabled), so the thebird server routes are not available');
+    return controllerOf(navigator.serviceWorker);
+  }), READY_CAP_MS);
 };

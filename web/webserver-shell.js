@@ -57,5 +57,5 @@ toggle.addEventListener('click', toggleShell);
 const refresh = async () => render(await sdk.registry());
 globalThis.THEBIRD_WEBSERVER_SHELL = { refresh, render, toggle: toggleShell };
 sdk.events(async () => refresh());
-refresh().catch((error) => { shell.dataset.hmr = 'failed'; console.error(error); });
+refresh().catch((error) => { shell.dataset.hmr = 'failed'; shell.dataset.error = String(error?.message ?? error).slice(0, 200); });
 export default { refresh, render, toggle: toggleShell };
