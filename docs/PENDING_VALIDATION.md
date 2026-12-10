@@ -8257,3 +8257,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Found, not fixed (a separate robustness hazard): web/edge-in-page.js stores the engine response in thebird-edge-engine before its bytes are checked, and reuses a cached copy without checking it against manifest.engine.sha256 and manifest.engine.bytes. A truncated download (seen through the proxy earlier) would stay cached and fail every later boot of the edge engine (the decoded digest check then throws).
 - Best fit for a black area with no prompt: the WebGL canvas painting black under Chrome's Vulkan path (this host's Chrome flags include --use-vulkan and --enable-features=Vulkan, and the GPUs are now present). Not confirmed.
 - Next check once browsers are unblocked (D21): in Chrome, read document.body.dataset.renderer, sample the xterm canvas for non-black pixels; then retry with the WebGL addon disabled (the DOM renderer) and with --use-angle=swiftshader, and compare with and without --enable-unsafe-webgpu.
+
+## Chrome renderer path: no Chrome-only branch in the page (2026-12-10)
+
+- Searched web/ (excluding vendor): no userAgent check, no browser-name branch, no navigator.gpu or WebGPU call. The only renderer choice is web/terminal.js:71-76: it always constructs WebglAddon and loads it; the DOM renderer is used only if that constructor throws (body.dataset.renderer is 'webgl' or 'dom').
+- So Chrome and Firefox run the same page code. The difference is how Chrome's WebGL context behaves under this build's flags (--use-vulkan, --enable-features=Vulkan, --enable-unsafe-webgpu), not a Chrome branch in the page.
+- Fix not made: switching all browsers to the DOM renderer would change Firefox's working path without a browser to check it. The check to run first (D21): Chrome with the WebGL addon disabled, and with and without --enable-unsafe-webgpu, comparing the prompt and body.dataset.renderer.
