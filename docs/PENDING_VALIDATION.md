@@ -8194,3 +8194,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Terminal walls: static-site 22.2 s, repo 134.6 s, script 140.5 s, showcase 143.0 s, progress-gui 137.7 s. No plan reached the 600 s stall limit; the earlier stall did not recur on live.
 - Result: PASS 13, FAIL 5 (578.1 s).
 - Failing: (1) a 404 from network on /__thebird/events during the static-site plan. The page opened its events stream before the service worker controlled it, so the worker did not answer. Fixed in web/webserver-autostart.js: the stream opens after the worker controls the page. (2) repo and script: the first bash call (a chained mkdir and printf > file command) hit the 60 s bash window ("did not answer"), so the later steps found no files. Not fixed in this change; next step is to isolate that chained command. (3) showcase and progress-gui: the page is not shown at sites/showcase/ in the web servers panel after its plan (served false). Not fixed.
+
+## Witness: the events 404 is gone on live Pages (window deployed-fix, 2026-12-10)
+
+- Fix deployed by Pages run 48503858783 (success) for commit 4c2dcd9.
+- Live static-site plan (CORPUS_ONLY=static-site, deployed group): PASS 4, FAIL 0 in 22.3 s; the 4xx check reports [] (earlier run deployed-corpus3 reported a 404 on /__thebird/events from the network).
+- Open rows after this: repo and script (first chained bash command hits the 60 s window), showcase and progress-gui (page not served at sites/showcase/), edge stage 3 (blocked on an SDK serialization API).
