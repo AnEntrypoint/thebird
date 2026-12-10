@@ -8164,3 +8164,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Source: hyperagent gate history (tmp/gate/history.jsonl), thebird windows: 604, run time 166974 s total, longest 3183 s.
 - Longest ten: thebird-flake-tools3 3183 s (four owner-prompt samples in one window), thebird-inplace-4y 3030 s (four samples), thebird-verify1 2632 s (five groups in sequence), thebird-npm-delta3 2405 s, thebird-names2 2128 s (four samples), thebird-fullwitness4 2034 s, thebird-modebisect 1989 s, thebird-fix-inplace 1966 s, thebird-parse2-a 1913 s, thebird-w161-warm 1831 s.
 - The top windows are sample loops that run one live group several times inside one window. The cut is to run each sample as its own gate window, concurrent up to the gate's slot cap; that changes the gate workflow, not the product, and is not yet made.
+
+## Efficiency: sample loops as separate gate windows (scripts/witness-samples.mjs, 2026-12-10)
+
+- Change: scripts/witness-samples.mjs --group=<name> --samples=<n> starts one gate window per sample, collects each exit code and totals line, writes summary.json, and exits non-zero if any sample fails. The samples run concurrently, and the gate schedules them.
+- Witness (window samples-helper, two samples of warm-start-local, each its own gate window): both windows ran and reported (shell 2455 ms PASS in both; edge ready 18212 ms in sample 1 and the same check in sample 2). The helper aggregated both; exit codes 1 and 1, as the failing check is the 10 s edge-ready target on a fresh profile per sample (a cold Cache Storage, not the warm path the group measures).
+- Caveat: a warm-path group needs a populated profile; the helper gives each sample its own profile, so use it for groups that start cold, or add a shared-profile mode before using it on warm groups.
