@@ -8175,3 +8175,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 
 - Window stall-local (group fx-corpus on the local relay, interim engine): all four terminal interactions reached their 600 s budget (606.0, 602.5, 602.5, 605.3 s). Earlier local runs of the same group passed in about 40 s, so the stall reproduces off Pages.
 - The window was stopped by PID after the reproduction. Next step: find the bash tool call that does not return, using the bash.stage, edge.hop and bash.edge journal on the local relay (the group must report them; group 101 does not yet).
+
+## Measured repro of the first corpus stall, local relay (2026-12-10)
+
+- Group fx-corpus (window repro-corpus2, fresh witness profile): the repo plan's wait for REPO-DONE never returned. The terminal interaction reached its 600 s limit (602.2, 602.3, 602.4 s), and the group ended at its 2700 s budget. The missed waits name REPO-DONE, SCRIPT-DONE, SITE-DONE and SHOW-DONE.
+- Start and length: the repo plan's first command is typed when the plan starts (after the welcome banner); its completion marker does not print within 600 s, so the stall is at least 600 s on this relay.
+- Journal not captured: the group records the page's bash journal only after a plan's wait succeeds, so this run has no bash.stage or bash.call timings for the stalled command. Next step: capture the journal on the failure path too, so the stall's stage is named.
+- Window repro-corpus (first attempt) failed to start Chromium with 'did not expose a DevTools port' and produced no repro; the retry used a fresh witness profile.

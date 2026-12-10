@@ -28,6 +28,7 @@ group('fx-corpus', async () => {
         await press('Enter');
         await settle("globalThis.thebird.text().includes('" + plan.answer + "') || globalThis.thebird.text().includes('fx exited with status')", 600000);
         seen.screen = await evaluate(TUI_SCREEN);
+        seen.journal = await evaluate("JSON.stringify((globalThis.THEBIRD_FX_JOURNAL ?? []).filter((e) => /^(bash|edge)/.test(e.type)).slice(0, 40).map((e) => ({ t: e.type, at: e.at, ms: e.ms ?? null, stage: e.stage ?? null, hop: e.hop ?? null, outcome: e.outcome ?? null, command: (e.command ?? '').slice(0, 60) })))");
         if (plan.checkPage) {
           await evaluate('globalThis.__pageCheck = null; ' + plan.checkPage + '; 0');
           await settle('globalThis.__pageCheck !== null', 60000);
@@ -44,7 +45,7 @@ group('fx-corpus', async () => {
     const result = results[id];
     const missing = plan.steps.map((step, index) => ({ index, missing: step.expect.filter((text) => !(result.tools[index] ?? '').includes(text)) })).filter((entry) => entry.missing.length > 0);
     const answered = result.screen.includes(plan.answer);
-    check('fx runs the ' + id + ' plan in the page: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 240)), tail: result.screen.split('\n').filter((line) => line.trim()).slice(-6) }));
+    check('fx runs the ' + id + ' plan in the page: every step shows its expected output, and the answer prints', result.welcome && answered && missing.length === 0 && result.tools.length === plan.steps.length, JSON.stringify({ welcome: result.welcome, answered, requests: result.requests, missing, tools: result.tools.map((text) => text.slice(0, 240)), tail: result.screen.split('\n').filter((line) => line.trim()).slice(-6), journal: result.journal ?? null }));
     if (plan.checkPage) {
       const page = JSON.parse(result.page ?? 'null') ?? {};
       check('the ' + id + ' page is served at sites/showcase/ and shown in the web servers panel', page.served === true && page.shell === true, JSON.stringify(page));
