@@ -8214,3 +8214,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Screenshots (probe-shot): WebGL renderer draws the prompt and settings panel (live-terminal.png); with --disable-webgl --disable-3d-apis the DOM renderer draws the same (live-terminal-nowebgl.png). Renderer is set in body[data-renderer].
 - Driver change: THEBIRD_DRIVER_CHROME_ARGS passes extra Chromium flags (scripts/browser-driver.mjs), used for the no-WebGL run.
 - Open: the owner's browser differs. Needed from the owner: browser name and version, OS, the console output and the Network tab's first failed request (not a 200 resource), and whether the page is in a private window or has an older service worker registered for anentrypoint.github.io.
+
+## Blank live terminal: more browser tests, still not reproduced (2026-12-10)
+
+- Timed screenshots from first load (probe-early, 2, 5, 10, 20, 40 s): the prompt and the settings panel are visible at 2 s, renderer webgl, no errors; edge goes loading to ready by 20 s.
+- Viewports (probe-vp): 1920x1080 desktop renders (canvas 1848x1056); 390x844 phone renders (canvas 376x832) with the prompt flush against the left edge (no 16 px gutter). The phone text is clipped at x=0; a layout gap to fix separately, not the blank.
+- Firefox: /usr/bin/firefox is a snap launcher and the snap is not installed, so Firefox cannot be tested on this host.
+- Conclusion: no test here shows a blank terminal. The owner's blank needs the owner's browser and its console output (the first red line in the console, and the first failed request in the Network tab), plus whether the page is in a private window.
