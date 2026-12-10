@@ -8158,3 +8158,9 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Change (commit c058fe7): every provider completions request runs at max_tokens 524288 (ensureMaxTokens, minimum 524288; node tests 10 of 10).
 - Live (Pages, fresh profile, CDP driver with the same Chromium; playwriter cannot reach the site from this host): settings saved from the repo's OpenRouter key (not printed), model meta/muse-ember-1.1:free, gateway https://openrouter.ai/api/v1/chat/completions. `fx ask "Reply with the single word PONG."` ran model.request, model.response status 200, ask.done; the screen shows PONG and the prompt returns.
 - Not covered by this turn: the shell, the background server and panel, and the edge sandbox on the same fresh profile (earlier witnesses cover them, see the background-server regression entry above).
+
+## Efficiency: the longest thebird gate windows, measured (2026-12-10)
+
+- Source: hyperagent gate history (tmp/gate/history.jsonl), thebird windows: 604, run time 166974 s total, longest 3183 s.
+- Longest ten: thebird-flake-tools3 3183 s (four owner-prompt samples in one window), thebird-inplace-4y 3030 s (four samples), thebird-verify1 2632 s (five groups in sequence), thebird-npm-delta3 2405 s, thebird-names2 2128 s (four samples), thebird-fullwitness4 2034 s, thebird-modebisect 1989 s, thebird-fix-inplace 1966 s, thebird-parse2-a 1913 s, thebird-w161-warm 1831 s.
+- The top windows are sample loops that run one live group several times inside one window. The cut is to run each sample as its own gate window, concurrent up to the gate's slot cap; that changes the gate workflow, not the product, and is not yet made.
