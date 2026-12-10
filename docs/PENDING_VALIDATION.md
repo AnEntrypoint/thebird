@@ -8170,3 +8170,8 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Change: scripts/witness-samples.mjs --group=<name> --samples=<n> starts one gate window per sample, collects each exit code and totals line, writes summary.json, and exits non-zero if any sample fails. The samples run concurrently, and the gate schedules them.
 - Witness (window samples-helper, two samples of warm-start-local, each its own gate window): both windows ran and reported (shell 2455 ms PASS in both; edge ready 18212 ms in sample 1 and the same check in sample 2). The helper aggregated both; exit codes 1 and 1, as the failing check is the 10 s edge-ready target on a fresh profile per sample (a cold Cache Storage, not the warm path the group measures).
 - Caveat: a warm-path group needs a populated profile; the helper gives each sample its own profile, so use it for groups that start cold, or add a shared-profile mode before using it on warm groups.
+
+## Investigation step 1: the fx tool path's first-command stall reproduces locally (2026-12-10)
+
+- Window stall-local (group fx-corpus on the local relay, interim engine): all four terminal interactions reached their 600 s budget (606.0, 602.5, 602.5, 605.3 s). Earlier local runs of the same group passed in about 40 s, so the stall reproduces off Pages.
+- The window was stopped by PID after the reproduction. Next step: find the bash tool call that does not return, using the bash.stage, edge.hop and bash.edge journal on the local relay (the group must report them; group 101 does not yet).
