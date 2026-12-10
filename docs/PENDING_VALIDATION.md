@@ -8263,3 +8263,10 @@ Window thebird-edge-warm4 (cold-measure on the existing profile), marks in ms fr
 - Searched web/ (excluding vendor): no userAgent check, no browser-name branch, no navigator.gpu or WebGPU call. The only renderer choice is web/terminal.js:71-76: it always constructs WebglAddon and loads it; the DOM renderer is used only if that constructor throws (body.dataset.renderer is 'webgl' or 'dom').
 - So Chrome and Firefox run the same page code. The difference is how Chrome's WebGL context behaves under this build's flags (--use-vulkan, --enable-features=Vulkan, --enable-unsafe-webgpu), not a Chrome branch in the page.
 - Fix not made: switching all browsers to the DOM renderer would change Firefox's working path without a browser to check it. The check to run first (D21): Chrome with the WebGL addon disabled, and with and without --enable-unsafe-webgpu, comparing the prompt and body.dataset.renderer.
+
+## Agent's first tool call: "Failed import { shell } from just-bash" (2026-12-10)
+
+- Cause: the fx environment block names shell_path: just-bash (fx's default, compiled into web/vendor/fx/fx-term.wasm). The page supplies no shell field (web/fx-host-tools.js pageWorkspace info), and the prompt (web/fx-capabilities.js) named no just-bash package. The agent therefore wrote import { shell } from "just-bash" in run_code, where no such package or shell export exists and bash is not available.
+- Fix: THEBIRD_FX_SYSTEM_PROMPT now states that there is no package named just-bash on this page and no shell export, that the shell_path value names the bash tool and not a package, and that a command is run with the bash tool.
+- Witness (no browser): node imports web/fx-capabilities.js, and fxPromptFor('probe') contains the rule (hasRule true) and the bash-tool pointer (hasBashTool true); npm run lint:comments: 0 comments.
+- Not witnessed live: the agent's first tool call on Pages needs a browser run (blocked, D21) and a deploy of this commit.
