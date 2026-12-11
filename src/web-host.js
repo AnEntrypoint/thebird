@@ -149,7 +149,7 @@ export async function createThebirdHandler({ projectRoot, isolated = true } = {}
     proxyUpgrade(req, socket, head, { port: info.port, basePath: siteBase(site.id) });
   };
   const upgrade = async (req, socket, head) => {
-    if (requestPath(req.url ?? '/') === WISP_PATH) return handleWispUpgrade(req, socket, head);
+    if (requestPath(req.url ?? '/').replace(/\/+$/, '') === WISP_PATH) return handleWispUpgrade(req, socket, head);
     const match = PORT_PATH.exec(requestPath(req.url ?? '/') ?? '');
     if (!match) return upgradeApp(req, socket, head);
     const port = Number(match[1]);

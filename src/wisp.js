@@ -32,9 +32,22 @@ export function classify(address) {
   return 'public';
 }
 
-export const defaultPolicy = (env = process.env) => ({ loopback: env.THEBIRD_WISP_ALLOW_LOOPBACK === '1', private: env.THEBIRD_WISP_ALLOW_PRIVATE === '1' });
+const parsePortRanges = (text = '') => text.split(',').map((part) => part.trim()).filter(Boolean).map((part) => {
+  const [low, high = low] = part.split('-').map(Number);
+  return [low, high];
+}).filter(([low, high]) => Number.isInteger(low) && Number.isInteger(high) && low >= 1 && high <= 65535 && low <= high);
 
-const permitted = (kind, policy) => kind === 'public' || (kind === 'loopback' && policy.loopback) || (kind === 'private' && policy.private);
+export const defaultPolicy = (env = process.env) => ({
+  loopback: env.THEBIRD_WISP_ALLOW_LOOPBACK === '1',
+  localPorts: parsePortRanges(env.THEBIRD_WISP_ALLOW_LOCAL_PORTS),
+  private: env.THEBIRD_WISP_ALLOW_PRIVATE === '1',
+});
+
+const onLocalPort = (policy, port) => policy.localPorts.some(([low, high]) => port >= low && port <= high);
+
+export const permitted = (kind, policy, port) => kind === 'public'
+  || (kind === 'loopback' && (policy.loopback || onLocalPort(policy, port)))
+  || (kind === 'private' && (policy.private || onLocalPort(policy, port)));
 
 const frame = (opcode, payload) => {
   const length = payload.length;
@@ -92,7 +105,7 @@ export function handleWispUpgrade(req, socket, head, { policy = defaultPolicy(),
       return closeStream(id, REASON.unreachable);
     }
     if (!streams.has(id)) return;
-    if (port === 0 || !permitted(classify(address), policy)) return closeStream(id, REASON.blocked);
+    if (port === 0 || !permitted(classify(address), policy, port)) return closeStream(id, REASON.blocked);
     entry.target = connect({ host: address, port });
     entry.target.on('data', (chunk) => sendPacket(PACKET.data, id, chunk));
     entry.target.on('end', () => closeStream(id, REASON.voluntary));
