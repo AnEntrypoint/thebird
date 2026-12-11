@@ -38,6 +38,130 @@ export const providerFetch = (provider, apiKey) => (url, rawInit = {}) => {
 
 const redact = (text, apiKey) => (apiKey ? text.split(apiKey).join('[key]') : text);
 
+const STREAM_RETRIES = 2;
+
+const isStreamRequest = (response) => (response.headers.get('content-type') ?? '').includes('text/event-stream');
+
+const streamComplete = (text) => /data:\s*\[DONE\]/.test(text) && /"finish_reason"\s*:\s*"[a-z_]+"/.test(text);
+
+const escapeRawControls = (text) => {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (const char of text) {
+    if (inString) {
+      if (escaped) { out += char; escaped = false; continue; }
+      if (char === '\\') { out += char; escaped = true; continue; }
+      if (char === '"') { inString = false; out += char; continue; }
+      if (char === '\n') { out += '\\n'; continue; }
+      if (char === '\r') { out += '\\r'; continue; }
+      if (char === '\t') { out += '\\t'; continue; }
+      out += char;
+      continue;
+    }
+    if (char === '"') inString = true;
+    out += char;
+  }
+  return out;
+};
+
+export const completeArguments = (text) => {
+  try {
+    JSON.parse(text);
+    return text;
+  } catch {}
+  const source = escapeRawControls(text.replace(/\s+$/, ''));
+  const stack = [];
+  let inString = false;
+  let escaped = false;
+  for (const char of source) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === '{') stack.push('}');
+    else if (char === '[') stack.push(']');
+    else if (char === '}' || char === ']') stack.pop();
+  }
+  let candidate = source;
+  if (inString) candidate += escaped ? '' : '"';
+  candidate = candidate.replace(/,\s*$/, '');
+  if (/:\s*$/.test(candidate)) candidate += 'null';
+  candidate += stack.reverse().join('');
+  try {
+    JSON.parse(candidate);
+    return candidate;
+  } catch {
+    return null;
+  }
+};
+
+const payloadOf = (line) => {
+  if (!line.startsWith('data:')) return null;
+  const body = line.slice(5).trim();
+  if (!body || body === '[DONE]') return null;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+};
+
+const isFinishChunk = (json) => (json?.choices ?? []).some((choice) => choice?.finish_reason);
+
+export const repairStreamText = (text) => {
+  const lines = text.split('\n');
+  const pieces = new Map();
+  for (const line of lines) {
+    const json = payloadOf(line);
+    for (const choice of json?.choices ?? []) {
+      for (const call of choice?.delta?.tool_calls ?? []) {
+        const index = call?.index ?? 0;
+        if (typeof call?.function?.arguments === 'string') pieces.set(index, (pieces.get(index) ?? '') + call.function.arguments);
+      }
+    }
+  }
+  const repaired = new Map();
+  for (const [index, value] of pieces) {
+    if (!value.trim()) continue;
+    const fixed = completeArguments(value);
+    if (fixed === null) return text;
+    if (fixed !== value) repaired.set(index, fixed);
+  }
+  if (repaired.size === 0) return text;
+  const out = [];
+  let inserted = false;
+  const insertion = () => 'data: ' + JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [...repaired].map(([index, args]) => ({ index, function: { arguments: args } })) } }] });
+  for (const line of lines) {
+    const json = payloadOf(line);
+    if (!inserted && json && isFinishChunk(json)) {
+      out.push(insertion());
+      inserted = true;
+    }
+    if (json?.choices) {
+      for (const choice of json.choices) {
+        for (const call of choice?.delta?.tool_calls ?? []) {
+          if (call && call.function && typeof call.function.arguments === 'string') delete call.function.arguments;
+        }
+      }
+      out.push('data: ' + JSON.stringify(json));
+      continue;
+    }
+    out.push(line);
+  }
+  if (!inserted) {
+    const done = out.lastIndexOf('data: [DONE]');
+    if (done >= 0) out.splice(done, 0, insertion());
+    else out.push(insertion());
+  }
+  return out.join('\n');
+};
+
+const bufferedResponse = (response, text) => new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers });
+
 export const recordingFetch = (inner, apiKey) => {
   const failures = [];
   const record = (entry) => {
@@ -53,6 +177,20 @@ export const recordingFetch = (inner, apiKey) => {
     } catch (error) {
       record({ url: redact(String(url), apiKey), status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
       throw error;
+    }
+    if (response.ok && isStreamRequest(response)) {
+      for (let attempt = 1; ; attempt++) {
+        const text = await response.clone().text();
+        if (streamComplete(text) || attempt > STREAM_RETRIES) return bufferedResponse(response, repairStreamText(text));
+        record({ url: redact(String(url), apiKey), status: 0, body: 'attempt ' + attempt + ': the stream ended before its finish chunk and [DONE]; retrying the request' });
+        try {
+          response = await inner(url, init);
+        } catch (error) {
+          record({ url: redact(String(url), apiKey), status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
+          throw error;
+        }
+        if (!response.ok) break;
+      }
     }
     console.error('[fx stage] gateway-response ' + Math.round(performance.now()) + ' ' + response.status);
     globalThis.THEBIRD_FX_GATEWAY_RESPONSES = [...(globalThis.THEBIRD_FX_GATEWAY_RESPONSES ?? []), { url: redact(String(url), apiKey), status: response.status }];

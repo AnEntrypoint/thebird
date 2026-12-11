@@ -166,6 +166,9 @@ import './witness/groups/159-live-routes.mjs';
 import './witness/groups/160-warm-start-local.mjs';
 import './witness/groups/161-fx-single-instance.mjs';
 import './witness/groups/162-live-terminal-visible.mjs';
+import './witness/groups/163-live-tool-call.mjs';
+import './witness/groups/164-live-edge-os-probe.mjs';
+import './witness/groups/165-live-build-stream.mjs';
 import './witness/groups/162-panel-autostart.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {
