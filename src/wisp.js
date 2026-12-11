@@ -43,7 +43,7 @@ export const defaultPolicy = (env = process.env) => ({
   private: env.THEBIRD_WISP_ALLOW_PRIVATE === '1',
 });
 
-const onLocalPort = (policy, port) => policy.localPorts.some(([low, high]) => port >= low && port <= high);
+const onLocalPort = (policy, port) => (policy.localPorts ?? []).some(([low, high]) => port >= low && port <= high);
 
 export const permitted = (kind, policy, port) => kind === 'public'
   || (kind === 'loopback' && (policy.loopback || onLocalPort(policy, port)))
