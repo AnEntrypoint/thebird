@@ -40,7 +40,9 @@ const redact = (text, apiKey) => (apiKey ? text.split(apiKey).join('[key]') : te
 
 const STREAM_RETRIES = 2;
 
-const isStreamRequest = (response) => (response.headers.get('content-type') ?? '').includes('text/event-stream');
+const isStreamRequest = (response, init) => (response.headers.get('content-type') ?? '').includes('text/event-stream') || (typeof init?.body === 'string' && /"stream"\s*:\s*true/.test(init.body));
+
+const looksStreamed = (text) => /^\s*(data|event):/m.test(text);
 
 const streamComplete = (text) => /data:\s*\[DONE\]/.test(text) && /"finish_reason"\s*:\s*"[a-z_]+"/.test(text);
 
@@ -144,7 +146,7 @@ export const repairStreamText = (text) => {
     if (json?.choices) {
       for (const choice of json.choices) {
         for (const call of choice?.delta?.tool_calls ?? []) {
-          if (call && call.function && typeof call.function.arguments === 'string') delete call.function.arguments;
+          if (call && call.function && typeof call.function.arguments === 'string' && repaired.has(call.index ?? 0)) delete call.function.arguments;
         }
       }
       out.push('data: ' + JSON.stringify(json));
@@ -178,9 +180,10 @@ export const recordingFetch = (inner, apiKey) => {
       record({ url: redact(String(url), apiKey), status: 0, body: redact(String(error?.message ?? error), apiKey).slice(0, 400) });
       throw error;
     }
-    if (response.ok && isStreamRequest(response)) {
+    if (response.ok && isStreamRequest(response, init)) {
       for (let attempt = 1; ; attempt++) {
         const text = await response.clone().text();
+        if (!looksStreamed(text)) return response;
         if (streamComplete(text) || attempt > STREAM_RETRIES) return bufferedResponse(response, repairStreamText(text));
         record({ url: redact(String(url), apiKey), status: 0, body: 'attempt ' + attempt + ': the stream ended before its finish chunk and [DONE]; retrying the request' });
         try {
