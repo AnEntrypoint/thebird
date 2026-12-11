@@ -43,13 +43,19 @@ const STYLE = `
 #settings-toggle { bottom: 40px; }
 #features-toggle { bottom: 8px; }
 #settings-panel { position: fixed; bottom: 72px; right: 8px; z-index: 20; display: grid; gap: 6px; padding: 10px; background: #111; color: #ddd; border: 1px solid #444; font: 12px monospace; width: 320px; }
+#settings-panel[hidden] { display: none }
 #settings-panel label { display: grid; gap: 2px; }
 #settings-panel input { font: inherit; background: #000; color: #eee; border: 1px solid #555; padding: 3px; }
 #settings-panel [data-role="status"] { color: #9c9; min-height: 1em; }
 #features[data-collapsed="1"] > * { display: none; }
 `;
 
-export const mountSettings = (doc = document) => {
+const focusActiveTerminal = (doc) => {
+  const fields = [...doc.querySelectorAll('.xterm-helper-textarea')];
+  (fields.find((field) => field.offsetParent !== null) ?? fields[0])?.focus();
+};
+
+export const mountSettings = (doc = document, { focusTerminal = () => focusActiveTerminal(doc) } = {}) => {
   const style = doc.createElement('style');
   style.textContent = STYLE;
   doc.head.append(style);
@@ -103,11 +109,23 @@ export const mountSettings = (doc = document) => {
   showCount();
   if (features) new MutationObserver(showCount).observe(features, { childList: true });
 
-  toggle.addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) sync();
+  const open = () => {
+    panel.hidden = false;
+    sync();
+  };
+  const close = () => {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    focusTerminal();
+  };
+  toggle.addEventListener('click', () => (panel.hidden ? open() : close()));
+  cancel.addEventListener('click', close);
+  doc.addEventListener('keydown', (event) => {
+    if ((event.key === 'Escape' || event.key === 'Esc') && !panel.hidden) close();
+  }, true);
+  doc.addEventListener('pointerdown', (event) => {
+    if (!panel.hidden && !panel.contains(event.target) && event.target !== toggle) close();
   });
-  cancel.addEventListener('click', () => { panel.hidden = true; });
   featuresToggle.addEventListener('click', () => {
     if (features) features.dataset.collapsed = features.dataset.collapsed === '1' ? '0' : '1';
   });
@@ -115,6 +133,7 @@ export const mountSettings = (doc = document) => {
     event.preventDefault();
     const next = applyFx({ apiKey: inputs.apiKey.value.trim(), model: inputs.model.value.trim(), gatewayChatUrl: inputs.gatewayChatUrl.value.trim(), permissionMode: inputs.permissionMode.value.trim() });
     status.textContent = `Saved. API key: ${maskKey(next.apiKey)}. The next fx call uses it.`;
+    close();
   });
 
   doc.body.append(toggle, featuresToggle, panel);
