@@ -15,6 +15,8 @@ const readStored = () => {
   }
 };
 
+const liveFx = () => ({ ...readStored(), ...(globalThis.THEBIRD_FX && typeof globalThis.THEBIRD_FX === 'object' ? globalThis.THEBIRD_FX : {}) });
+
 export const maskKey = (key) => (typeof key === 'string' && key ? '\u2022'.repeat(Math.max(0, key.length - 4)) + key.slice(-4) : 'not set');
 
 export const applyFx = (patch) => {
@@ -52,7 +54,6 @@ export const mountSettings = (doc = document) => {
   style.textContent = STYLE;
   doc.head.append(style);
 
-  const stored = readStored();
   const toggle = doc.createElement('button');
   toggle.id = 'settings-toggle';
   toggle.type = 'button';
@@ -69,7 +70,6 @@ export const mountSettings = (doc = document) => {
     const input = doc.createElement('input');
     input.name = field.name;
     input.type = field.type;
-    input.value = typeof stored[field.name] === 'string' ? stored[field.name] : '';
     input.dataset.setting = field.name;
     input.autocomplete = 'off';
     label.append(input);
@@ -78,7 +78,12 @@ export const mountSettings = (doc = document) => {
   }
   const status = doc.createElement('div');
   status.dataset.role = 'status';
-  status.textContent = `API key: ${maskKey(stored.apiKey)}`;
+  const sync = () => {
+    const current = liveFx();
+    for (const field of FIELDS) inputs[field.name].value = typeof current[field.name] === 'string' ? current[field.name] : '';
+    status.textContent = `API key: ${maskKey(current.apiKey)}`;
+  };
+  sync();
   const save = doc.createElement('button');
   save.type = 'submit';
   save.textContent = 'Save';
@@ -98,7 +103,10 @@ export const mountSettings = (doc = document) => {
   showCount();
   if (features) new MutationObserver(showCount).observe(features, { childList: true });
 
-  toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) sync();
+  });
   cancel.addEventListener('click', () => { panel.hidden = true; });
   featuresToggle.addEventListener('click', () => {
     if (features) features.dataset.collapsed = features.dataset.collapsed === '1' ? '0' : '1';

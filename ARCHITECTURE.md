@@ -19,7 +19,7 @@ The prompt shows the working directory, read back from the session file after ea
 | `bin/thebird-relay.js` | Node entry point; reads `--port` and `--host`, starts the server. |
 | `src/relay.js` | Node static server on 127.0.0.1 (see Relay). |
 | `web/terminal.html` | Page markup: the full-window `#terminal` element, the xterm stylesheet and an empty favicon. |
-| `web/terminal.js` | Page logic: creates the xterm.js terminal with its fit and WebGL addons, connects it to the adapter, handles `?run`, and sets `data-engine`, `data-busy`, `data-done` and `data-renderer` on the body. |
+| `web/terminal.js` | Page logic: creates the xterm.js terminal with its fit addon and the DOM renderer (the WebGL addon paints black on some GPU stacks), connects it to the adapter, handles `?run`, and sets `data-engine`, `data-busy`, `data-done` and `data-renderer` on the body. |
 | `web/pty-adapter.js` | PTY-style adapter: keystrokes and paste in, output bytes out. Keeps the input line, cursor, history, Tab, the Ctrl keys and the run queue; `resize` sends the column and row count to the shell as the COLUMNS and LINES shell variables. |
 | `web/shell-client.js` | Page-side client for the worker: `run`, `complete`, `cwd`, `cancel`, `onOutput`, `ready`. Its `cancel` sets the shared cancel word on an isolated page and replaces the worker if a cancelled run does not answer within 1.5 s. |
 | `web/shell-worker.js` | Web Worker: hydrates OPFS, creates the shell, refuses background jobs, flushes OPFS. |

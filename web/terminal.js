@@ -17,7 +17,6 @@ await isolateThroughWorker();
 
 import { Terminal } from './vendor/xterm/xterm.mjs';
 import { FitAddon } from './vendor/xterm/addon-fit.mjs';
-import { WebglAddon } from './vendor/xterm/addon-webgl.mjs';
 import { Unicode11Addon } from './vendor/xterm/addon-unicode11.mjs';
 import { shellClient } from './shell-client.js';
 import { createPtyAdapter } from './pty-adapter.js';
@@ -67,14 +66,7 @@ term.loadAddon(new Unicode11Addon());
 term.unicode.activeVersion = '11';
 term.open(document.getElementById('terminal'));
 fit.fit();
-try {
-  const webgl = new WebglAddon();
-  webgl.onContextLoss(() => webgl.dispose());
-  term.loadAddon(webgl);
-  document.body.dataset.renderer = 'webgl';
-} catch {
-  document.body.dataset.renderer = 'dom';
-}
+document.body.dataset.renderer = 'dom';
 
 const edgePrewarm = prewarmEdge().then((marks) => {
     document.body.dataset.edgePrewarmMs = String(marks.bash);
