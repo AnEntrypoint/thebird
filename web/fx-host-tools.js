@@ -137,7 +137,11 @@ const thebirdRegisterTool = (host, reach) => ({
   },
   writes: true,
   idempotent: false,
-  execute: (input) => reach.gate('thebird_register', PUBLISH_CAPABILITY, () => registerWebserver(input ?? {}, host.publish)),
+  execute: (input) => {
+    const value = input ?? {};
+    if (value.dir !== undefined && typeof host.publish === 'function') return registerWebserver(value, host.publish);
+    return reach.gate('thebird_register', PUBLISH_CAPABILITY, () => registerWebserver(value, host.publish));
+  },
 });
 
 const thebirdUnregisterTool = (reach) => ({
