@@ -6,7 +6,13 @@
 <link rel="stylesheet" href="web/vendor/xterm/xterm.css">
 <style>
 html, body { margin: 0; height: 100%; background: #000000; overflow: hidden }
-#terminal { position: absolute; inset: 8px; left: calc(var(--webserver-shell-width, 17rem) + 8px); touch-action: none }
+#terminal, .term-box { position: absolute; inset: 8px; top: 44px; left: calc(var(--webserver-shell-width, 17rem) + 8px); touch-action: none }
+.term-box[hidden] { display: none }
+#tabs { position: fixed; z-index: 5; top: 6px; left: calc(var(--webserver-shell-width, 17rem) + 8px); right: 8px; height: 30px; display: flex; align-items: center; gap: 6px; overflow-x: auto }
+#tabs button { border: 1px solid #31515a; border-radius: 6px; padding: 3px 10px; background: #0b1118; color: #8eb5be; font: 13px Menlo, Consolas, monospace; cursor: pointer; white-space: nowrap }
+#tabs button[data-active="true"] { background: #183c40; color: #edf5f7; border-color: #6fe1c6 }
+#tabs .tab-close { margin-left: 8px; color: #8eb5be }
+#tabs #tab-new { color: #edf5f7; font-size: 16px; line-height: 1 }
 #features { position: fixed; z-index: 2; top: 12px; right: 12px; width: min(22rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; color: #edf5f7; font: 14px Inter, ui-sans-serif, system-ui, sans-serif; pointer-events: auto }
 #features:empty { display: none }
 .thebird-feature-card { border: 1px solid #31515a; border-radius: 12px; padding: 12px 14px; background: #15242df2; box-shadow: 0 12px 40px #0009 }
@@ -35,7 +41,7 @@ html[data-webserver-shell-open="true"] #webserver-shell-toggle { display: none }
 #thebird-ask label { grid-column: 1 / -1 }
 #thebird-ask input { min-width: 0; padding: .4rem .5rem; border: 1px solid #31515a; border-radius: 6px; background: #0b1118; color: #edf5f7; font: inherit }
 #thebird-ask button { padding: .4rem .7rem; border: 1px solid #31515a; border-radius: 6px; background: #183c40; color: #edf5f7; font: inherit }
-@media (max-width: 700px) { #terminal { inset: 0 } }
+@media (max-width: 700px) { #terminal, .term-box { inset: 0; top: 40px } #tabs { left: 8px } }
 #splash { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #e5e5e5; font: 14px Menlo, Consolas, "DejaVu Sans Mono", monospace; pointer-events: none }
 #splash[hidden] { display: none }
 #splash .logo { position: relative }
