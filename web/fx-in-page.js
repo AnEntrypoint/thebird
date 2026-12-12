@@ -7,6 +7,7 @@ import { treeSyncedBridge } from './edge-builtin.js';
 import { PAGE_HOST_TOOLS, createPageHostTools } from './fx-host-tools.js';
 import { THEBIRD_FX_SYSTEM_PROMPT, fxPromptFor } from './fx-capabilities.js';
 import { DEFAULT_MODEL, providerFetch, providerOf, recordingFetch, withGatewayFailure } from './fx-provider.js';
+import { rateLimitedFetch } from './fx-rate-limit.js';
 
 const WASM_URL = new URL('./vendor/fx/fx-core.wasm', import.meta.url).href;
 const MANIFEST_URL = new URL('./vendor/fx/manifest.json', import.meta.url).href;
@@ -61,7 +62,7 @@ const ask = async (argv, signal, exec) => {
   console.error('[fx stage] ask-start ' + Math.round(performance.now()) + ' epoch=' + Date.now());
   globalThis.__askStart = Math.round(performance.now());
   const provider = providerOf(options);
-  const transport = recordingFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), options.apiKey);
+  const transport = recordingFetch(rateLimitedFetch(provider ? providerFetch(provider, options.apiKey) : globalThis.fetch.bind(globalThis), { fallbackModels: options.fallbackModels ?? [] }), options.apiKey);
   const journaledFetch = async (input, init) => {
     journal('model.request', { method: init?.method ?? 'GET' });
     const repaired = typeof init?.body === 'string' && /completions|responses/.test(String(input?.url ?? input)) ? { ...init, body: ensureMaxTokens(repairHistoryBody(init.body, (name, id) => journal('provider.history_drop', { name, id }))) } : init;
