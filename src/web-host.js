@@ -8,6 +8,8 @@ import { createSupervisor } from './app-supervisor.js';
 import { parseSitePath, siteBase, proxyHttp, proxyUpgrade } from './app-proxy.js';
 import { WISP_PATH, handleWispUpgrade } from './wisp.js';
 import { createThebirdMcp } from './thebird-mcp.js';
+import { createCraftWebRelay } from './craft-web-relay.js';
+import { Readable } from 'node:stream';
 
 export const DEFAULT_HOST = '127.0.0.1';
 export const DEFAULT_PORT = 4173;
@@ -64,6 +66,7 @@ export async function createThebirdHandler({ projectRoot, isolated = true } = {}
   await ensureCraftApps(projectRoot);
   const supervisor = createSupervisor({ projectRoot });
   const thebirdMcp = createThebirdMcp({ supervisor });
+  const craftWeb = createCraftWebRelay();
   const hasApp = async (id) => {
     const registry = await readRegistry(projectRoot);
     if (!registry.servers.some((entry) => entry.id === id)) return false;
@@ -96,6 +99,22 @@ export async function createThebirdHandler({ projectRoot, isolated = true } = {}
     if (pathname === '/__thebird/events' && req.method === 'GET') { const headers = { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' }; if (isolated) { headers['cross-origin-opener-policy'] = 'same-origin'; headers['cross-origin-embedder-policy'] = 'require-corp'; } res.writeHead(200, headers); res.write('event: webservers\ndata: ' + JSON.stringify({ type: 'connected', servers: (await registrySnapshot()).servers }) + '\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return true; }
     if (pathname === '/__thebird/progress' && req.method === 'POST') { const body = await bodyJson(req); broadcast('progress', body); json(res, { ok: true, progress: body }, 200, isolated); return true; }
     if (pathname === '/__thebird/mcp' && req.method === 'GET') { json(res, { version: 1, endpoints: (await statusServers(projectRoot)).map((server) => '/__thebird/mcp/' + server.id) }, 200, isolated); return true; }
+    if (pathname === '/__thebird/craft-web/manifest.json' && req.method === 'GET') {
+      try { json(res, await craftWeb.manifest(), 200, isolated); } catch (error) { json(res, { error: error.message }, 502, isolated); }
+      return true;
+    }
+    const craftAsset = /^\/__thebird\/craft-web\/([a-z]+)\/([^/]+\.zip)$/.exec(pathname);
+    if (craftAsset && req.method === 'GET') {
+      try {
+        const found = await craftWeb.asset(craftAsset[1], craftAsset[2]);
+        if (!found) { json(res, { error: 'not in the craft manifest' }, 404, isolated); return true; }
+        res.writeHead(200, { 'content-type': found.type, ...(found.length ? { 'content-length': found.length } : {}), ...isolationHeaders(isolated) });
+        Readable.fromWeb(found.body).pipe(res);
+      } catch (error) {
+        json(res, { error: error.message }, 502, isolated);
+      }
+      return true;
+    }
     if (pathname === '/__thebird/craft' && req.method === 'GET') { json(res, { version: 1, lazy: true, status: await craftStatus(projectRoot), intent: { sheet: 'gridcraft', doc: 'wordcraft', pdf: 'pdfcraft' } }, 200, isolated); return true; }
     if (pathname === '/__thebird/craft/intent' && req.method === 'POST') { const body = await bodyJson(req); const app = appForIntent(body.text ?? body.file ?? ''); const suggestions = app ? [await craftDescriptor(projectRoot, app)] : []; json(res, { ok: Boolean(app), app: app?.id ?? null, descriptors: suggestions }, 200, isolated); return true; }
     if (pathname === '/__thebird/craft/task' && req.method === 'POST') { const body = await bodyJson(req); await createSamples(projectRoot); const app = appForIntent(body.text ?? body.file ?? '') ?? appForFile(body.file ?? ''); if (!app) { json(res, { error: 'no craft app for task' }, 400, isolated); return true; } const method = body.method ?? (app.kind === 'sheet' ? 'cat' : 'text'); const result = await callCraft(projectRoot, app.id, method, { file: body.file ? body.file.split('/').pop() : undefined }); broadcast('document', { id: app.id, file: result.file, status: 'open', preview: result.preview, stdout: result.stdout.slice(0, 500) }); json(res, { ok: result.ok, task: body.text ?? body.file, app: app.id, result }, 200, isolated); return true; }

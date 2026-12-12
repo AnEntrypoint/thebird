@@ -23,7 +23,7 @@ export const pickWebRelease = (id, releases) => {
     if (release.draft || release.prerelease) continue;
     const version = versionOf(release.tag_name);
     const asset = (release.assets ?? []).find((item) => item.name === webAssetName(id, version));
-    if (asset) return { app: id, tag: release.tag_name, version, asset: asset.name, url: asset.browser_download_url, size: asset.size };
+    if (asset) return { app: id, tag: release.tag_name, version, asset: asset.name, url: asset.browser_download_url, size: asset.size, digest: asset.digest ?? null };
   }
   return null;
 };
