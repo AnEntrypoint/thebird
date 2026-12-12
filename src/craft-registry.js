@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile, stat, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { registerServer, serverFolder, readRegistry, writeRegistry } from './webserver-registry.js';
+import { CRAFT_WEB_APPS } from './craft-web-releases.js';
 
 export const CRAFT_CONFIG = '.thebird/craft-apps.json';
 export const CRAFT_APPS = {
@@ -22,6 +23,16 @@ export const CRAFT_APPS = {
     tools: ['pdfcraft.info', 'pdfcraft.text', 'pdfcraft.render', 'pdfcraft.check', 'pdfcraft.audit', 'pdfcraft.open'],
   },
 };
+
+for (const id of Object.keys(CRAFT_WEB_APPS)) {
+  if (CRAFT_APPS[id]) continue;
+  const meta = CRAFT_WEB_APPS[id];
+  CRAFT_APPS[id] = {
+    id, title: meta.title, kind: meta.kind, extensions: meta.extensions,
+    binary: process.env[id.toUpperCase() + '_CLI'] ?? null,
+    tools: [id + '.info', id + '.open'],
+  };
+}
 
 export const appForFile = (file) => {
   const ext = extname(String(file ?? '')).toLowerCase();
