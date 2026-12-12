@@ -25,6 +25,25 @@ const modules = [
   'xterm.js',
 ];
 
+
+const IMPORT_PATTERN = /(?:import|export)\s[^'"`]*?from\s*['"]\.\/([^'"]+)['"]|import\s*\(\s*['"]\.\/([^'"]+)['"]\s*\)|import\s*['"]\.\/([^'"]+)['"]/g;
+
+export const moduleClosure = (seeds, sdkDir) => {
+  const seen = new Set();
+  const queue = [...seeds];
+  while (queue.length) {
+    const name = queue.shift();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const source = readFileSync(join(sdkDir, name), 'utf8');
+    for (const match of source.matchAll(IMPORT_PATTERN)) {
+      const dep = match[1] ?? match[2] ?? match[3];
+      if (dep && !dep.includes('/') && dep.endsWith('.js')) queue.push(dep);
+    }
+  }
+  return [...seen].sort();
+};
+
 const zig = () => {
   const candidates = [process.env.ZIG, '/usr/local/bin/zig', '/usr/bin/zig'];
   const found = candidates.find((path) => path && existsSync(path));
@@ -36,6 +55,7 @@ const run = (command, args) => execFileSync(command, args, { cwd: fxRepo, stdio:
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export async function vendorFx() {
+  const sdkModules = moduleClosure(modules, join(fxRepo, 'sdk'));
   const prebuilt = process.env.FX_PREBUILT_DIR;
   if (prebuilt) return vendorPrebuilt(prebuilt);
   const wasm = join(fxRepo, 'zig-out', 'bin', 'fx-core.wasm');
@@ -48,20 +68,21 @@ export async function vendorFx() {
   mkdirSync(out, { recursive: true });
   copyFileSync(wasm, join(out, 'fx-core.wasm'));
   copyFileSync(termWasm, join(out, 'fx-term.wasm'));
-  for (const name of modules) copyFileSync(join(fxRepo, 'sdk', name), join(out, name));
+  for (const name of sdkModules) copyFileSync(join(fxRepo, 'sdk', name), join(out, name));
   const manifest = {
     generator: 'scripts/vendor-fx.mjs',
     source: process.env.FX_COMMIT ? `fx ${process.env.FX_COMMIT}` : 'local fx checkout',
     sdkApiVersion: 2,
     wasm: { name: 'fx-core.wasm', sha256: sha256(join(out, 'fx-core.wasm')) },
     term: { name: 'fx-term.wasm', surface: 'term', sha256: sha256(join(out, 'fx-term.wasm')) },
-    modules: modules.map((name) => ({ name, sha256: sha256(join(out, name)) })),
+    modules: sdkModules.map((name) => ({ name, sha256: sha256(join(out, name)) })),
   };
   writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return { out, manifest };
 }
 
 function vendorPrebuilt(dir) {
+  const sdkModules = moduleClosure(modules, join(fxRepo, 'sdk'));
   const commit = process.env.FX_COMMIT;
   if (!commit) throw new Error('FX_PREBUILT_DIR needs FX_COMMIT: the fx commit the wasm was built from');
   const core = join(dir, 'fx-core.wasm');
@@ -71,14 +92,14 @@ function vendorPrebuilt(dir) {
   mkdirSync(out, { recursive: true });
   copyFileSync(core, join(out, 'fx-core.wasm'));
   copyFileSync(term, join(out, 'fx-term.wasm'));
-  for (const name of modules) copyFileSync(join(fxRepo, 'sdk', name), join(out, name));
+  for (const name of sdkModules) copyFileSync(join(fxRepo, 'sdk', name), join(out, name));
   const manifest = {
     generator: 'scripts/vendor-fx.mjs',
     source: `fx ${commit}`,
     sdkApiVersion: 2,
     wasm: { name: 'fx-core.wasm', sha256: sha256(join(out, 'fx-core.wasm')) },
     term: { name: 'fx-term.wasm', surface: 'term', sha256: sha256(join(out, 'fx-term.wasm')) },
-    modules: modules.map((name) => ({ name, sha256: sha256(join(out, name)) })),
+    modules: sdkModules.map((name) => ({ name, sha256: sha256(join(out, name)) })),
   };
   writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return { out, manifest };

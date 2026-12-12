@@ -1109,6 +1109,7 @@ export function edgeImports(edge, instanceOf, wasm = WebAssembly) {
       },
       fx_js_result_release() { pendingReport = null; },
       fx_js_cancel(idPtr, idLen) {
+        abortHostEffects();
         if (typeof edge?.cancel !== "function") return -1;
         try { return edge.cancel(text(idPtr, idLen)) === 0 ? 0 : -1; } catch { return -1; }
       },

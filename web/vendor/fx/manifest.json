@@ -1,32 +1,36 @@
 {
   "generator": "scripts/vendor-fx.mjs",
-  "source": "local fx checkout",
+  "source": "fx 198326104",
   "sdkApiVersion": 2,
   "wasm": {
     "name": "fx-core.wasm",
-    "sha256": "b33827147e53c1ce02f11061192ffb251348288ab7ee41abe00b8ae9cb362816"
+    "sha256": "74dba9590cf6c48829565cdb9ee385fc4e7d39721e44b16d668da084dc549da6"
   },
   "term": {
     "name": "fx-term.wasm",
     "surface": "term",
-    "sha256": "10bb653c04e9da9dae111249c1801ee10498a401fec8be99c02c2b65379342db"
+    "sha256": "d3a79d4eb82642b939b95d9f0a224468ea07d8524aa801a19278f21d6871d67c"
   },
   "modules": [
     {
-      "name": "core-output.js",
-      "sha256": "82c52a52a3d66ec4a456250e05bf240487e14c3cb81035db50b1c974e1d5f9fa"
+      "name": "browser-agent.js",
+      "sha256": "44ddf867ea7c1422addf72804ceeb983bac6cf00b72d0b9467bd60e6dd7be5d6"
     },
     {
       "name": "chatgpt.js",
       "sha256": "1c8d0287b3b5c52f8dfb4d28a92e687502b0032f803e6304427f2056c4766be0"
     },
     {
-      "name": "custom-provider.js",
-      "sha256": "6102600ed9f3b6b3ba69819e2ac247511e6877cf4449c9b2bc2c77976f332d25"
+      "name": "core-output.js",
+      "sha256": "82c52a52a3d66ec4a456250e05bf240487e14c3cb81035db50b1c974e1d5f9fa"
     },
     {
-      "name": "browser-agent.js",
-      "sha256": "44ddf867ea7c1422addf72804ceeb983bac6cf00b72d0b9467bd60e6dd7be5d6"
+      "name": "curl-fetch.js",
+      "sha256": "dc68a2e64ad3163aeb71d979cd723053be8852ec6a14c6c70493f6d791afc897"
+    },
+    {
+      "name": "custom-provider.js",
+      "sha256": "6102600ed9f3b6b3ba69819e2ac247511e6877cf4449c9b2bc2c77976f332d25"
     },
     {
       "name": "durable.js",
@@ -34,15 +38,15 @@
     },
     {
       "name": "engine.js",
-      "sha256": "48ff3ea051dca7924c204cdd6677ed4165d89f55932baaa97bfeacd67fae7bbf"
-    },
-    {
-      "name": "fx-harness.js",
-      "sha256": "77e053720178e49ff6b231069ced8b1ff2764c39dbaf5e6d43b50c09cd4622b9"
+      "sha256": "7f4d41a9f8e4d9fd2081db5f32969003f82baaa56dd50ac6fca92141fc473e41"
     },
     {
       "name": "fetch-cleanup.js",
       "sha256": "616e19b7ec744eab05dfc6971212ef743b1b89b10188f4fab9b2a2aef2c6d8cf"
+    },
+    {
+      "name": "fx-harness.js",
+      "sha256": "77e053720178e49ff6b231069ced8b1ff2764c39dbaf5e6d43b50c09cd4622b9"
     },
     {
       "name": "grok.js",
@@ -62,7 +66,7 @@
     },
     {
       "name": "wasm-runtime.js",
-      "sha256": "8a7acaed6134b21581742145df7ea1ae64805af46ffee7125fd13c9958e80ebb"
+      "sha256": "cf8560e2275f7f103d91ae95c154191b6d494ca0ab8710eddc09951a325a03e4"
     },
     {
       "name": "wasm-terminal.js",
