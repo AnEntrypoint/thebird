@@ -54,6 +54,8 @@ jobs:
           FX_REBUILD: '1'
         run: |
           export FX_COMMIT="$(git -C "$FX_REPO" rev-parse HEAD)"
+          export ZIG="$(command -v zig)"
+          test -x "$ZIG"
           node scripts/vendor-fx.mjs
           test -s web/vendor/fx/fx-core.wasm
           node -e "const m=require('./web/vendor/fx/manifest.json'); if (m.wasm.name !== 'fx-core.wasm' || !/^[0-9a-f]{64}$/.test(m.wasm.sha256)) process.exit(1)"
