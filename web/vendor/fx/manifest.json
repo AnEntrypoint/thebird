@@ -1,15 +1,15 @@
 {
   "generator": "scripts/vendor-fx.mjs",
-  "source": "fx 198326104",
+  "source": "fx 58ade417d",
   "sdkApiVersion": 2,
   "wasm": {
     "name": "fx-core.wasm",
-    "sha256": "74dba9590cf6c48829565cdb9ee385fc4e7d39721e44b16d668da084dc549da6"
+    "sha256": "61551b3788ec6d8148897d785c733e69ae9cf4787e8935c5f2b63c0449565873"
   },
   "term": {
     "name": "fx-term.wasm",
     "surface": "term",
-    "sha256": "d3a79d4eb82642b939b95d9f0a224468ea07d8524aa801a19278f21d6871d67c"
+    "sha256": "c9d8c8fb8a1b929dfe65ecd2bcb53bf1b031abc88eff97e192b5099355e96632"
   },
   "modules": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "name": "engine.js",
-      "sha256": "7f4d41a9f8e4d9fd2081db5f32969003f82baaa56dd50ac6fca92141fc473e41"
+      "sha256": "d9285f60ffd0364b2526504d08c3cc1e57e226ab49fd1ab213b78f4c5626f366"
     },
     {
       "name": "fetch-cleanup.js",

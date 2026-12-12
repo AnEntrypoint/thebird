@@ -17,6 +17,10 @@ import { startFxStubGateway, FX_STUB_KEY } from '../fx-stub-gateway.mjs';
 import { PAGE_HOST_TOOL_NAMES } from '../../web/fx-host-tools.js';
 
 export const PAGE_TOOLS = [...PAGE_HOST_TOOL_NAMES].sort();
+export const FX_STAGE7 = process.env.FX_STAGE7 === '1';
+export const FX_SUPERAGENT = process.env.THEBIRD_FX_SUPERAGENT === '1';
+export const EXPECTED_ASK_TOOLS = [...PAGE_TOOLS, ...(FX_STAGE7 ? (FX_SUPERAGENT ? ['run_code'] : []) : ['run_code'])].sort();
+export const FX_CTRL_C_UPSTREAM_OPEN = !FX_STAGE7;
 export const FX_TUI_TOOLS = [...PAGE_TOOLS, 'shell'].sort();
 
 export const reapBrowserTrees = (reason) => {
@@ -269,7 +273,7 @@ export async function runGroup(entry) {
 
 export const TUI_SCREEN = `(() => { const b = globalThis.thebird.term.buffer.active; const rows = []; for (let i = 0; i < b.length; i++) rows.push(b.getLine(i).translateToString(true)); return rows.join('\\n'); })()`;
 export const TUI_STATE = `JSON.stringify((() => { const t = globalThis.thebird.term; const b = t.buffer.active; return { cols: t.cols, rows: t.rows, alt: b.type, cursorX: b.cursorX, cursorY: b.cursorY, tui: document.body.dataset.tui ?? null }; })())`;
-export const TUI_TITLE = `JSON.stringify((() => { const b = globalThis.thebird.term.buffer.active; for (let y = 0; y < b.length; y++) { const line = b.getLine(y); if (line.translateToString(true).includes('v0.0.16')) return [0, 2].map((x) => { const c = line.getCell(x); return { x, fg: c.getFgColor(), palette: c.isFgPalette(), bold: !!c.isBold() }; }); } return null; })())`;
+export const TUI_TITLE = `JSON.stringify((() => { const b = globalThis.thebird.term.buffer.active; for (let y = 0; y < b.length; y++) { const line = b.getLine(y); if (line.translateToString(true).match(/v\\d+\\.\\d+\\.\\d+/)) return [0, 2].map((x) => { const c = line.getCell(x); return { x, fg: c.getFgColor(), palette: c.isFgPalette(), bold: !!c.isBold() }; }); } return null; })())`;
 export const TUI_RESIZE_SETTLED = `globalThis.thebird.term.cols === 70 && globalThis.thebird.term.rows === 24 && globalThis.thebird.text().split('\\n').some((line) => /^─{70}$/.test(line))`;
 export const TUI_PALETTE_RESIZE_SETTLED = `(() => { const t = globalThis.thebird.term; const b = t.buffer.active; if (t.cols !== 70 || t.rows !== 24) return false; for (let i = 0; i < b.length; i++) if ([...b.getLine(i).translateToString(true)].length > 70) return false; return globalThis.thebird.text().split('\\n').some((line) => line.startsWith('┃')); })()`;
 export const GRAPHEMES = 'é \u{1F44D}\u{1F3FD} \u{1F468}‍\u{1F469}‍\u{1F467}';

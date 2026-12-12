@@ -172,6 +172,9 @@ import './witness/groups/165-live-build-stream.mjs';
 import './witness/groups/166-live-tabs.mjs';
 import './witness/groups/167-live-observe-widget.mjs';
 import './witness/groups/168-live-settings-close.mjs';
+import './witness/groups/169-live-panel-host.mjs';
+import './witness/groups/170-live-register-publish.mjs';
+import './witness/groups/171-fx-probe.mjs';
 import './witness/groups/162-panel-autostart.mjs';
 
 const argv = Object.fromEntries(process.argv.slice(2).map((arg) => {

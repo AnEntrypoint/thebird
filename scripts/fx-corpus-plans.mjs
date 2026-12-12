@@ -104,7 +104,7 @@ export const PLANS = {
       }
     ],
     "answer": "SHOW-DONE",
-    "checkPage": "fetch('sites/showcase/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: document.querySelector('[data-webserver-id=\"showcase\"]') !== null }); }, (error) => { globalThis.__pageCheck = JSON.stringify({ error: String(error) }); })"
+    "checkPage": "(async () => { let html = ''; let route = 'page'; try { if (navigator.serviceWorker?.controller) { route = 'service-worker'; html = await fetch('sites/showcase/', { signal: AbortSignal.timeout(8000) }).then((response) => response.text()); } else { const site = globalThis.THEBIRD_PAGE_SITES?.showcase; html = site ? atob(site.files['index.html'].data) : ''; } globalThis.__pageCheck = JSON.stringify({ served: html.includes('Showcase page'), shell: document.querySelector('[data-webserver-id=showcase]') !== null, route }); } catch (error) { globalThis.__pageCheck = JSON.stringify({ error: String(error), route }); } })()",
   },
   "progress-gui": {
     "steps": [
@@ -128,6 +128,6 @@ export const PLANS = {
       }
     ],
     "answer": "PROGRESS-DONE",
-    "checkPage": "fetch('sites/progress/').then((response) => response.text()).then((html) => { globalThis.__pageCheck = JSON.stringify({ served: html.includes('Work progress'), shell: document.querySelector('[data-webserver-id=\"progress\"]') !== null }); });"
+    "checkPage": "(async () => { let html = ''; let route = 'page'; try { if (navigator.serviceWorker?.controller) { route = 'service-worker'; html = await fetch('sites/progress/', { signal: AbortSignal.timeout(8000) }).then((response) => response.text()); } else { const site = globalThis.THEBIRD_PAGE_SITES?.progress; html = site ? atob(site.files['index.html'].data) : ''; } globalThis.__pageCheck = JSON.stringify({ served: html.includes('Work progress'), shell: document.querySelector('[data-webserver-id=progress]') !== null, route }); } catch (error) { globalThis.__pageCheck = JSON.stringify({ error: String(error), route }); } })()",
   }
 };

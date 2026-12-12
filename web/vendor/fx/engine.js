@@ -2104,6 +2104,9 @@ export async function createFxEngine(options = {}, defaultRuntimeFactory = undef
           ...toolStartInput(update.rawInput),
         };
       }
+      if (update.sessionUpdate === "tool_call_update" && typeof update._meta?.fx?.argumentsDelta === "string") {
+        return { type: "tool_input_delta", id: update.toolCallId, name: update._meta.fx.toolName ?? "tool", delta: update._meta.fx.argumentsDelta };
+      }
       if (update.sessionUpdate === "tool_call_update" &&
         (update.status === "completed" || update.status === "failed")) {
         const content = update.content?.find((entry) => entry.content?.type === "text")?.content?.text;

@@ -8,6 +8,11 @@
 html, body { margin: 0; height: 100%; background: #000000; overflow: hidden }
 #terminal, .term-box { position: absolute; inset: 8px; top: 44px; left: calc(var(--webserver-shell-width, 17rem) + 8px); touch-action: none }
 .term-box[hidden] { display: none }
+#panels { position: fixed; z-index: 4; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 80px); overflow-y: auto; width: min(26rem, calc(100vw - 24px)) }
+#panels:empty { display: none }
+.thebird-panel { border: 1px solid #31515a; border-radius: 10px; background: #0b1118; overflow: hidden }
+.thebird-panel header { padding: 6px 10px; font: 12px Menlo, Consolas, monospace; color: #6fe1c6; border-bottom: 1px solid #31515a }
+.thebird-panel iframe { display: block; width: 100%; height: 220px; border: 0; background: #fff }
 #tabs { position: fixed; z-index: 5; top: 6px; left: calc(var(--webserver-shell-width, 17rem) + 8px); right: 8px; height: 30px; display: flex; align-items: center; gap: 6px; overflow-x: auto }
 #tabs button { border: 1px solid #31515a; border-radius: 6px; padding: 3px 10px; background: #0b1118; color: #8eb5be; font: 13px Menlo, Consolas, monospace; cursor: pointer; white-space: nowrap }
 #tabs button[data-active="true"] { background: #183c40; color: #edf5f7; border-color: #6fe1c6 }

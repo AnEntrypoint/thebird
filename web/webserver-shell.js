@@ -1,4 +1,5 @@
 import sdk from '../sdk/browser/index.js';
+import { pageSiteList } from './publish-webserver.js';
 
 const phoneMedia = matchMedia('(max-width: 700px)');
 const shell = document.getElementById('webserver-shell') ?? document.createElement('aside');
@@ -54,7 +55,11 @@ phoneMedia.addEventListener('change', (event) => {
   applyLayout();
 });
 toggle.addEventListener('click', toggleShell);
-const refresh = async () => render(await sdk.registry());
+const refresh = async () => {
+  const registry = await sdk.registry().catch(() => ({ servers: [] }));
+  render({ servers: [...(registry.servers ?? []), ...pageSiteList()] });
+};
+globalThis.addEventListener('thebird-pages-changed', () => refresh());
 globalThis.THEBIRD_WEBSERVER_SHELL = { refresh, render, toggle: toggleShell };
 sdk.events(async () => refresh());
 refresh().catch((error) => { shell.dataset.hmr = 'failed'; shell.dataset.error = String(error?.message ?? error).slice(0, 200); });

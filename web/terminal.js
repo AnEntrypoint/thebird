@@ -35,6 +35,8 @@ import { startEdge } from './edge-in-page.js';
 import { backgroundRequest, hasBackground, startBackground } from './edge-server.js';
 import { prewarmEdge } from './npm-edge.js';
 import { mountSettings, restoreFx } from './settings-panel.js';
+import { startPanelHost } from './panel-host.js';
+import { publishOnPage } from './publish-webserver.js';
 restoreFx();
 mountSettings(document);
 import { registerFxProgressStatus } from './fx-program-status.js';
@@ -80,7 +82,7 @@ const mountSession = ({ box, primary }) => {
   const fxTools = createPageHostTools({
     bash: fxBash,
     ask: createPageAsk(),
-    publish: (payload) => client.publish(payload),
+    publish: (payload) => publishOnPage(payload),
     localState: () => localThebirdSnapshot({ term, current: observed.current }),
   });
   const fxWorkspace = pageWorkspace(fxBash);
@@ -223,6 +225,7 @@ const plainValue = (value) => (value === undefined ? null : JSON.parse(JSON.stri
 
 const primaryBox = document.getElementById('terminal');
 const primarySession = mountSession({ box: primaryBox, primary: true });
+startPanelHost({ doc: document });
 
 const featureBoot = (async () => {
   const requestCount = await globalThis.THEBIRD_FEATURE_READY.catch((error) => {
