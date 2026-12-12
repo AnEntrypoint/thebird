@@ -65,6 +65,8 @@ jobs:
           node -e "const m=require('./web/vendor/fx/manifest.json'); if (m.wasm.name !== 'fx-core.wasm' || !/^[0-9a-f]{64}$/.test(m.wasm.sha256)) process.exit(1)"
       - name: Check committed fx against its manifest
         run: node scripts/vendor-fx.mjs --verify
+      - name: Fail the build when web/vendor/fx is behind fx main
+        run: node scripts/check-fx-current.mjs
       - name: Build floosie browser bundle from latest floosie main
         env:
           FLOOSIE_REPO: ${{ github.workspace }}/floosie
